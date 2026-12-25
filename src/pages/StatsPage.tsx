@@ -2,14 +2,15 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { nflQuery } from '../api/queries.ts'
 import { ChartTitle } from '../components/ChartTitle.tsx'
-import { LossBars, RecordRanges } from '../components/charts.tsx'
+import { LossBars, RecordRanges, SizeTable } from '../components/charts.tsx'
 import propStyles from '../components/props.module.css'
 import { expectedChance } from '../lib/model/groupRecord.ts'
 import { ticketResult } from '../lib/tickets.ts'
-import { breakdown, DIMENSIONS, missesPerTicket, nearMisses, SAFE_CHANCE, saferProps, settledLegs, standouts, type DimensionId, type SettledLeg } from '../lib/insights.ts'
+import { botScoreboard, breakdown, DIMENSIONS, missesPerTicket, nearMisses, repeatOffenders, SAFE_CHANCE, saferProps, settledLegs, standouts, ticketSizes, type Tally, type DimensionId, type SettledLeg } from '../lib/insights.ts'
 import { MARKETS } from '../lib/model/markets.ts'
 import { formatPercent } from '../lib/odds.ts'
-import { useGroupTickets } from '../state/tickets.ts'
+import { weekLabel } from '../lib/season.ts'
+import { useBotTickets, useGroupTickets } from '../state/tickets.ts'
 import type { NflData } from '../lib/model/nflFile.ts'
 import type { Ticket } from '../types.ts'
 import ui from '../ui.module.css'
@@ -47,9 +48,12 @@ export default function StatsPage() {
             </label>
           </div>
           <Tiles tickets={inSeason} legs={legs} />
+          <BotScore tickets={inSeason} />
           {nfl && <Safer legs={legs} data={nfl} />}
           <Standouts legs={legs} />
+          <Repeats legs={legs} />
           <Breakdown legs={legs} />
+          <Sizes tickets={inSeason} legs={legs} />
           <SunkTickets tickets={inSeason} />
         </>
       )}
@@ -85,6 +89,79 @@ function Safer({ legs, data }: { legs: SettledLeg[]; data: NflData }) {
       <RecordRanges rows={[{ ...touchdowns, label: `${MARKETS.td.label} (what we picked)` }, ...safer]} />
       <p>At our touchdown rate, all {TYPICAL_PICKS} picks on a ticket hit {oneIn(touchdowns.hitRate)}. At {formatPercent(SAFE_CHANCE)} a pick it is {oneIn(SAFE_CHANCE)}, but the payout is far smaller.</p>
       <p className={ui.muted}>We have no old prices for those lines, so this shows how often they hit, not whether they make more money.</p>
+    </section>
+  )
+}
+
+/** Fewer picks than this says more about luck than skill. */
+const ENOUGH = 40
+
+function BotScore({ tickets }: { tickets: Ticket[] }) {
+  const { tickets: bot } = useBotTickets()
+  const { ours, bots, weeks } = botScoreboard(tickets, bot)
+  const rate = ({ hits, picks }: Tally) => (picks === 0 ? null : hits / picks)
+  const cell = (tally: Tally) => (tally.picks === 0 ? 'to play' : `${tally.hits} of ${tally.picks}`)
+  const [ourRate, botRate] = [rate(ours), rate(bots)]
+  return (
+    <section className={`${ui.card} ${ui.tight}`}>
+      <h3>Us against the bot</h3>
+      <p className={ui.muted}>The bot's picks are saved before each kickoff and can't change after it. Only weeks where we both have a ticket count.</p>
+      {weeks.length === 0 ? <p>This starts with week 16 of 2026. The first score shows up once that week's ticket is in.</p> : (
+        <>
+          <dl className={ui.tiles}>
+            {[{ name: 'Us', tally: ours }, { name: '🤖 The bot', tally: bots }].map(({ name, tally }) => (
+              <div key={name} className={ui.tile}><dt>{name}</dt><dd>{formatPercent(rate(tally))}</dd><dd>{tally.hits} of {tally.picks} hit{tally.expected !== null && `, expected ${formatPercent(tally.expected)}`}</dd></div>
+            ))}
+          </dl>
+          {ourRate !== null && botRate !== null && (
+            <p>
+              {ourRate === botRate ? "It's a tie so far." : `${ourRate > botRate ? 'We are' : 'The bot is'} ahead by ${Math.round(Math.abs(ourRate - botRate) * 100)} points.`}
+              {Math.min(ours.picks, bots.picks) < ENOUGH && ' It takes about 40 picks each before that means much.'} Harder picks hit less often, so compare each side with what it expected too.
+            </p>
+          )}
+          <div className={ui.scroll}>
+            <table>
+              <thead><tr><th scope="col">Week</th><th scope="col">Us</th><th scope="col">The bot</th></tr></thead>
+              <tbody>{weeks.map(({ ticket, ours: us, bots: them }) => <tr key={ticket.id}><th scope="row">{weekLabel(ticket)}</th><td>{cell(us)}</td><td>{cell(them)}</td></tr>)}</tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
+
+function Repeats({ legs }: { legs: SettledLeg[] }) {
+  const titles = { player: 'Players', team: 'Teams' }
+  return (
+    <section className={`${ui.card} ${ui.tight}`}>
+      <h3>Repeat offenders</h3>
+      <p className={ui.muted}>Who we keep going back to, and who keeps missing. Players need two picks and teams need four.</p>
+      <div className={propStyles.columns}>
+        {repeatOffenders(legs).map(({ dimension, rows }) => (
+          <div key={dimension} className={ui.tight}>
+            <h4>{titles[dimension]}</h4>
+            {rows.length === 0 && <p className={ui.muted}>Nobody yet.</p>}
+            <ul className={ui.tight}>
+              {rows.map(({ label, hits, picks, expected }) => <li key={label}><b>{label}</b>: {hits} of {picks} hit{expected !== null && <span className={ui.muted}>, expected {formatPercent(expected)}</span>}</li>)}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function Sizes({ tickets, legs }: { tickets: Ticket[]; legs: SettledLeg[] }) {
+  const hitRate = legs.filter(({ hit }) => hit).length / legs.length
+  const bySize = [...Map.groupBy(tickets, ({ legs: picks }) => picks.length)].sort(([, first], [, second]) => second.length - first.length)
+  const usual = bySize[0]?.[0] ?? 0
+  return (
+    <section className={`${ui.card} ${ui.tight}`}>
+      <ChartTitle lesson="sizes">How many picks is too many?</ChartTitle>
+      <p>We hit {formatPercent(hitRate)} of our picks.{hitRate > 0 && hitRate < 1 && ` At that rate, each extra pick makes a ticket about ${(1 / hitRate).toFixed(1)} times harder to win.`}</p>
+      <SizeTable rows={ticketSizes(tickets, hitRate)} usual={usual} rate={hitRate} />
+      <p className={ui.muted}>"Our tickets" keeps only the likeliest picks from each past ticket. A smaller ticket also pays less.</p>
     </section>
   )
 }

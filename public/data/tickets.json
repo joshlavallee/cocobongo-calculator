@@ -901,7 +901,7 @@
     "line": 5,
     "actual": 0,
     "odds": 400,
-    "modelProbability": 0.060080686066732,
+    "modelProbability": 0.058675848177091816,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -991,7 +991,7 @@
     "line": 80,
     "actual": 110,
     "odds": 125,
-    "modelProbability": 0.2977850591794695,
+    "modelProbability": 0.30016147031307727,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false

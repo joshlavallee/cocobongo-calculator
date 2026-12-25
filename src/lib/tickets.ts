@@ -35,28 +35,40 @@ export function gradeLeg(leg: Leg, game: GameResult): Leg {
     resultSource: result === 'pending' ? null : 'auto',
   })
   if (!game.completed) return settle('pending')
-  if (leg.market === 'total') return game.totalPoints === null ? leg : settle(game.totalPoints >= leg.line ? 'hit' : 'miss', false, game.totalPoints)
+  if (leg.market === 'total' ? game.totalPoints === null : leg.market !== 'sacks' && leg.playerId === null) return leg
+  const actual = countIn(leg, game)
+  return actual === null ? settle('pending', true) : settle(actual >= leg.line ? 'hit' : 'miss', false, actual)
+}
+
+/** What a pick has reached in this game's box score so far. Null when the player isn't in it. */
+function countIn(leg: Leg, game: GameResult): number | null {
+  if (leg.market === 'total') return game.totalPoints
   if (leg.market === 'sacks') {
     // Defenders aren't in the player list, so they are found by name in the box score.
     const defender = Object.keys(game.playerNames).find((id) => game.playerNames[id] === leg.playerName)
-    if (defender === undefined) return settle('pending', true)
-    const sacks = game.sacksByPlayerId[defender] ?? 0
-    return settle(sacks >= leg.line ? 'hit' : 'miss', false, sacks)
+    return defender === undefined ? null : (game.sacksByPlayerId[defender] ?? 0)
   }
-  if (leg.playerId === null) return leg
+  if (leg.playerId === null) return null
   if (leg.market !== 'td') {
     const stats = game.statsByPlayerId[leg.playerId]
-    if (!stats) return settle('pending', true)
-    const actual = MARKETS[leg.market].value(stats)
-    return settle(actual >= leg.line ? 'hit' : 'miss', false, actual)
+    return stats ? MARKETS[leg.market].value(stats) : null
   }
   const recorded = game.touchdownsByPlayerId[leg.playerId] ?? 0
   const described =
     // Fumble returns and blocked kicks appear only in the play text, which starts with the scorer.
     game.touchdownDescriptions.filter((description) => description.startsWith(`${leg.playerName} `)).length
   const touchdowns = Math.max(recorded, described)
-  if (touchdowns === 0 && !(leg.playerId in game.playerNames)) return settle('pending', true)
-  return settle(touchdowns >= leg.line ? 'hit' : 'miss', false, touchdowns)
+  return touchdowns === 0 && !(leg.playerId in game.playerNames) ? null : touchdowns
+}
+
+/** A pick whose game is being played. Nothing is settled until it ends: yards can still be lost. */
+export interface LivePick { actual: number; reached: boolean; statusText: string }
+
+export function livePick(leg: Leg, games: GameResult[]): LivePick | null {
+  const game = games.find(({ eventId, state }) => eventId === leg.eventId && state === 'in')
+  if (!game || leg.result !== 'pending') return null
+  const actual = countIn(leg, game) ?? 0
+  return { actual, reached: actual >= leg.line, statusText: game.statusText }
 }
 
 export function gradeTicket(ticket: Ticket, games: GameResult[]): Ticket {

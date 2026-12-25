@@ -63,6 +63,7 @@ export async function loadHistory(firstSeason: number) {
         pa: toNumber(row.attempts), pc: toNumber(row.completions), py: toNumber(row.passing_yards), pt: toNumber(row.passing_tds),
         ra: toNumber(row.carries), ry: toNumber(row.rushing_yards), rt: toNumber(row.rushing_tds),
         tg: toNumber(row.targets), rc: toNumber(row.receptions), cy: toNumber(row.receiving_yards), ct: toNumber(row.receiving_tds),
+        ay: toNumber(row.receiving_air_yards),
       },
     }]
   }).sort((first, second) => first.season - second.season || first.week - second.week)

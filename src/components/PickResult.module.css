@@ -11,3 +11,15 @@
 .track[data-over='true'] .fill { background: var(--good-mark); }
 .marker { position: absolute; top: -5px; width: 3px; height: 18px; margin-left: -1.5px; border-radius: 2px; background: var(--text); box-shadow: 0 0 0 2px var(--card); }
 .needed { position: absolute; top: 14px; transform: translateX(-50%); color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+
+.mark[data-result='live'] circle { fill: var(--primary); }
+.mark[data-result='live'] circle + circle { fill: var(--card); }
+.track[data-live='true'][data-over='false'] .fill { background: var(--primary); }
+.live { color: var(--muted); font-size: 0.8rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+/* Each pick turns over in order when a week opens, and its bar fills to where the player finished. */
+.mark { animation: turn 320ms ease-out both; animation-delay: calc(var(--order, 0) * 55ms); }
+.fill { animation: grow 650ms cubic-bezier(0.2, 0.8, 0.3, 1) both; animation-delay: calc(var(--order, 0) * 55ms + 120ms); }
+.pulse { animation: pulse 1.8s ease-in-out infinite; }
+@keyframes turn { from { transform: rotateY(90deg) scale(0.7); opacity: 0; } }
+@keyframes grow { from { width: 0; } }
+@keyframes pulse { 50% { opacity: 0.55; } }

@@ -5,13 +5,15 @@ import type { TicketWeek } from '../lib/season.ts'
 import type { Game } from '../types.ts'
 import { PastGame } from './GameBoard.tsx'
 import { PickDots, PickList, WeekTicket } from './SeasonWeeks.tsx'
+import { Replay } from './Replay.tsx'
+import { matchColours } from './teamColours.ts'
 import styles from './GameBoard.module.css'
 import ui from '../ui.module.css'
 
 /** A past week: our picks, then every score. Pointing at a game highlights our picks in it, and choosing it shows who scored. */
 export function WeekRecap({ entry }: { entry: TicketWeek }) {
-  const { season, week, tickets } = entry
-  const { data: games, isError } = useQuery(weekQuery({ season, seasonType: 2, week }))
+  const { season, seasonType, week, label, tickets } = entry
+  const { data: games, isError } = useQuery(weekQuery({ season, seasonType, week }))
   const [chosenId, setChosenId] = useState<string | null>(null)
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   const legs = tickets.flatMap((ticket) => ticket.legs)
@@ -22,6 +24,7 @@ export function WeekRecap({ entry }: { entry: TicketWeek }) {
   return (
     <>
       <WeekTicket entry={entry} showsPayout={false} highlighted={pointedAt && picksIn(pointedAt)} />
+      {tickets.map((ticket) => <Replay key={ticket.id} ticket={ticket} />)}
       <section className={`${styles.section} ${ui.tight}`}>
         <div>
           <h4>Games</h4>
@@ -30,14 +33,14 @@ export function WeekRecap({ entry }: { entry: TicketWeek }) {
         {isError && <p role="alert" className={ui.warn}>Couldn't load this week's scores. Close and open the week to try again.</p>}
         {!games && !isError && <p role="status" className={ui.muted}>Loading scores…</p>}
         {games && (
-          <div className={styles.strip} role="group" aria-label={`Week ${week} games`}>
+          <div className={styles.strip} role="group" aria-label={`${label} games`}>
             {games.map((game) => {
               const isChosen = game.id === chosenId
               const picks = picksIn(game)
               return (
                 <Fragment key={game.id}>
                   <button
-                    type="button" className={styles.chip} aria-pressed={isChosen} onClick={() => setChosenId(isChosen ? null : game.id)}
+                    type="button" className={styles.chip} style={matchColours(game)} aria-pressed={isChosen} onClick={() => setChosenId(isChosen ? null : game.id)}
                     onPointerEnter={({ pointerType }) => { if (pointerType !== 'touch') setHoveredId(game.id) }} onPointerLeave={() => setHoveredId(null)}
                   >
                     {[game.away, game.home].map((team, index, [away, home]) => (

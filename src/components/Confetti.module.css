@@ -1,0 +1,4 @@
+.sky { position: fixed; inset: 0; z-index: 80; overflow: hidden; pointer-events: none; animation: linger 5.6s linear; }
+.sky i { position: absolute; top: -20px; width: 9px; height: 14px; border-radius: 2px; animation: fall linear both; }
+@keyframes linger { to { visibility: visible; } }
+@keyframes fall { to { transform: translate(var(--drift), 105vh) rotate(900deg) rotateX(540deg); } }

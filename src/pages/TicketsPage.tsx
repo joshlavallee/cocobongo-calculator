@@ -13,18 +13,18 @@ import ui from '../ui.module.css'
 
 /** This week has nothing to open until its ticket is in: its games are on This Week. */
 const canOpen = ({ status }: TicketWeek) => status !== 'due'
-const keyOf = ({ season, week }: TicketWeek) => `${season}-${week}`
+const keyOf = ({ season, seasonType, week }: TicketWeek) => `${season}-${seasonType}-${week}`
 
 export default function TicketsPage() {
   const { tickets, failed } = useGroupTickets()
   const { data: scoreboard, dataUpdatedAt } = useQuery(currentScoreboardQuery)
-  const { waiting, isFetching, error, refetch } = useAutoGrade()
+  const { waiting, isFetching, failed: unchecked, error, refetch } = useAutoGrade()
   const current = scoreboard?.current
   const years = [...new Set([...tickets.map(({ season }) => season), ...(current ? [current.season] : [])])].sort((first, second) => second - first)
   const seasons = years.map((season) => ({
     season,
     // A season that is over shows every week. Until we know the current week, only weeks with a ticket show.
-    weeks: ticketWeeks(tickets, current?.season === season ? current : { season, seasonType: 3, week: 1 }, dataUpdatedAt)
+    weeks: ticketWeeks(tickets, current?.season === season ? current : { season, seasonType: 3, week: 4 }, dataUpdatedAt)
       .filter((entry) => current || entry.tickets.length > 0).reverse(),
   })).filter(({ weeks }) => weeks.length > 0)
   const withTickets = seasons.flatMap(({ weeks }) => weeks.filter((entry) => entry.tickets.length > 0).map(keyOf))
@@ -54,6 +54,7 @@ export default function TicketsPage() {
         </div>
       </div>
       {error && <p role="alert" className={ui.warn}>{error.message} Will try again shortly.</p>}
+      {!error && unchecked > 0 && <p role="alert" className={ui.warn}>Couldn't check {unchecked} {unchecked === 1 ? 'game' : 'games'}. Will try again shortly.</p>}
       {failed && <p role="alert" className={ui.warn}>Some tickets couldn't be loaded. Reload to try again.</p>}
       {seasons.map(({ season, weeks }) => <Season key={season} season={season} weeks={weeks} open={open} onToggle={toggle} />)}
     </div>
@@ -71,7 +72,7 @@ function Season({ season, weeks, open, onToggle }: { season: number; weeks: Tick
         <span className={ui.muted}>{won} won · {hits} of {settled} picks hit</span>
       </div>
       <ul className={styles.list}>
-        {weeks.map((entry) => <Week key={entry.week} entry={entry} isOpen={open.has(keyOf(entry))} onToggle={() => onToggle(keyOf(entry))} />)}
+        {weeks.map((entry) => <Week key={keyOf(entry)} entry={entry} isOpen={open.has(keyOf(entry))} onToggle={() => onToggle(keyOf(entry))} />)}
       </ul>
     </section>
   )
@@ -80,7 +81,7 @@ function Season({ season, weeks, open, onToggle }: { season: number; weeks: Tick
 function Week({ entry, isOpen, onToggle }: { entry: TicketWeek; isOpen: boolean; onToggle: () => void }) {
   const [ticket] = entry.tickets
   const payout = ticket ? ticketPayout(ticket) : null
-  const title = <span className={styles.title}><b>Week {entry.week}</b> <small>{sundayOf(entry)}</small></span>
+  const title = <span className={styles.title}><b>{entry.label}</b> <small>{sundayOf(entry)}</small></span>
   if (!canOpen(entry)) {
     return <li className={styles.week} data-status={entry.status}><div className={styles.head}>{title}<span className={styles.status}>{weekStatus(entry)}</span></div></li>
   }

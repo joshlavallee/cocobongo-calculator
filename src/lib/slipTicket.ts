@@ -3,9 +3,12 @@ import { isModelled } from './model/markets.ts'
 import type { NflData } from './model/nflFile.ts'
 import { draftToLeg, pricesMatchPayout, pricesOf, readSlip, type Draft } from './readSlip.ts'
 import { isSharedWeek } from './schedule.ts'
+import { LAST_WEEK, weekFromNumber, weekNumber } from './season.ts'
 import { GROUP_STAKE } from './tickets.ts'
 
 export interface SlipSource {
+  /** For tickets that don't come from the folder. */
+  id?: string
   /** The file or folder name, which also identifies the ticket. */
   name: string
   text: string
@@ -16,6 +19,7 @@ export interface SlipSource {
 export interface PlannedTicket {
   source: SlipSource
   season: number
+  /** Counts on into the playoffs: the Wild Card round is 19. */
   week: number
   payout: number | null
   drafts: Draft[]
@@ -34,15 +38,25 @@ export function parseNotes(notes: string): { text: string; voided: string[] } {
   }
 }
 
+/** For a picture whose dates can't be read, the file's name can say the week. */
+function weekInName(name: string): number | null {
+  const rounds: [RegExp, number][] = [[/wild[\s_-]*card/i, 1], [/division/i, 2], [/conference/i, 3], [/super[\s_-]*bowl/i, 4]]
+  const round = rounds.find(([pattern]) => pattern.test(name))?.[1]
+  if (round) return weekNumber({ seasonType: 3, week: round })
+  const number = Number(/week[\s_-]*(\d{1,2})/i.exec(name)?.[1])
+  return number >= 1 && number <= LAST_WEEK ? number : null
+}
+
 /** A plan, or the reason the slip can't become a group ticket. */
 export function planTicket(source: SlipSource, data: NflData): PlannedTicket | string {
-  const named = /week[\s_-]*(\d{1,2})/i.exec(source.name)?.[1]
+  const named = weekInName(source.name)
   const namedSeason = Number(/20\d\d/.exec(source.name)?.[0] ?? data.season)
-  const slip = readSlip(source.text, data, namedSeason, Number(named ?? data.throughWeek))
-  const when = slip.week ?? (named ? { season: namedSeason, week: Number(named) } : null)
+  const slip = readSlip(source.text, data, namedSeason, named ?? data.throughWeek)
+  const when = slip.week ?? (named ? { season: namedSeason, week: named } : null)
   if (slip.drafts.length === 0) return 'no picks could be read.'
   if (!when) return 'no date could be read. Put the week in the name, such as "2026 week 12".'
-  const isShared = isSharedWeek(when.season, 2, when.week)
+  const { seasonType, week } = weekFromNumber(when.season, when.week)
+  const isShared = isSharedWeek(when.season, seasonType, week)
   if (!isShared && slip.stake !== null && slip.stake <= SMALL_STAKE) return `it is for $${slip.stake}, so it looks like a personal parlay.`
   const warnings = [...slip.problems]
   const usualStake = isShared ? SMALL_STAKE : GROUP_STAKE
@@ -62,7 +76,7 @@ export const needsSchedule = ({ season, week, drafts }: PlannedTicket, data: Nfl
 
 export function buildTicket(plan: PlannedTicket, data: NflData, games: Game[] | undefined): { ticket: Ticket; warnings: string[] } | string {
   const { source, season, week, payout, drafts } = plan
-  const id = `folder-${source.name}`
+  const id = source.id ?? `folder-${source.name}`
   const warnings = [...plan.warnings]
   const legs: Leg[] = []
   for (const [index, draft] of drafts.entries()) {
@@ -75,7 +89,7 @@ export function buildTicket(plan: PlannedTicket, data: NflData, games: Game[] | 
   return {
     warnings,
     ticket: {
-      id, season, seasonType: 2, week, payout, legs,
+      id, ...weekFromNumber(season, week), payout, legs,
     },
   }
 }
@@ -99,6 +113,6 @@ export function settleBySnaps(ticket: Ticket, snapsFor: (leg: Leg) => number | n
 
 /** Two pictures of the same bet. */
 export function isSameTicket(first: Ticket, second: Ticket): boolean {
-  const picksOf = ({ season, week, legs }: Ticket) => `${season}|${week}|${legs.map(({ playerId, playerName, market, line }) => `${playerId ?? playerName}:${market}:${line}`).sort().join()}`
+  const picksOf = ({ season, legs, ...ref }: Ticket) => `${season}|${weekNumber(ref)}|${legs.map(({ playerId, playerName, market, line }) => `${playerId ?? playerName}:${market}:${line}`).sort().join()}`
   return picksOf(first) === picksOf(second)
 }

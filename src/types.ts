@@ -24,6 +24,8 @@ export interface GameTeam {
   name: string
   shortName: string
   logo: string | null
+  /** Six hex digits, main colour first. */
+  colors: string[]
   score: number | null
 }
 
@@ -66,6 +68,9 @@ export interface KickoffWeather extends Weather {
 export interface GameResult {
   eventId: string
   completed: boolean
+  state: Game['state']
+  /** "8:22 - 3rd", "Final". */
+  statusText: string
   /** Rushing, receiving, return and defensive touchdowns. Passing touchdowns never count. */
   touchdownsByPlayerId: Record<string, number>
   statsByPlayerId: Record<string, StatLine>

@@ -6,6 +6,7 @@ import type { Game, GameTeam, KickoffWeather } from '../types.ts'
 import { ChartTitle } from './ChartTitle.tsx'
 import { GameFacts } from './Conditions.tsx'
 import { HeatGrid, HeatLegend } from './HeatGrid.tsx'
+import { matchColours } from './teamColours.ts'
 import styles from './GameBoard.module.css'
 import propStyles from './props.module.css'
 import ui from '../ui.module.css'
@@ -84,7 +85,7 @@ function Matchup({ game }: { game: Game }) {
   const upcoming = game.state === 'pre'
   const totals = upcoming ? impliedTotals(game.overUnder, game.homeSpread) : null
   return (
-    <header className={styles.matchup}>
+    <header className={styles.matchup} style={matchColours(game)}>
       <TeamName team={game.away} points={totals?.away} />
       <div className={styles.middle}>
         {game.away.score !== null && game.home.score !== null && !upcoming

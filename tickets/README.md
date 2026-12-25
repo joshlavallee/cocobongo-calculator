@@ -1,5 +1,7 @@
 # Group tickets
 
+Tickets can also be posted on Discord: see the main README. A ticket in this folder wins over Discord's for the same week.
+
 Put each week's $40 bet365 screenshot here, then run `npm run tickets`.
 
 - **One picture is one ticket.** Any file name works, because the week comes from the dates on the slip.
@@ -18,6 +20,8 @@ Put each week's $40 bet365 screenshot here, then run `npm run tickets`.
 - **No screenshot?** A text file on its own works too.
 
 Same Game Parlays, sacks and game totals ("Over 48.5") are read too. A player without any stats counts as a miss if they were on the field, and as a refund if they never played.
+
+Playoff tickets work the same way. If a picture's date can't be read, put the round in its name, such as `wild card.png` or `super bowl.png`.
 
 The Past Tickets page shows which weeks still have no ticket.
 

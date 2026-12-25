@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
-import { CalibrationChart, GameBars, HeatTable, LossBars, RecordRanges } from '../components/charts.tsx'
+import { CalibrationChart, GameBars, HeatTable, LossBars, RecordRanges, SizeTable } from '../components/charts.tsx'
 import { HeatGrid, HeatLegend } from '../components/HeatGrid.tsx'
 import { EXAMPLE_PROPS } from '../lib/exampleProps.ts'
-import { likelyRange, type RecordRow } from '../lib/insights.ts'
+import { likelyRange, SAFE_CHANCE, type RecordRow } from '../lib/insights.ts'
 import { LESSONS, type LessonId } from '../lib/lessons.ts'
 import styles from './PlaybookPage.module.css'
 import ui from '../ui.module.css'
@@ -31,6 +31,9 @@ const CALIBRATION = [
   { chance: 0.1, happened: 0.11, count: 900 }, { chance: 0.3, happened: 0.31, count: 1200 }, { chance: 0.5, happened: 0.49, count: 1100 },
   { chance: 0.7, happened: 0.6, count: 800 }, { chance: 0.9, happened: 0.91, count: 500 },
 ]
+
+const WON = [6, 4, 2, 1, 1, 0, 0]
+const SIZES = WON.map((won, index) => ({ picks: index + 1, atOurRate: 0.4 ** (index + 1), atSafeRate: SAFE_CHANCE ** (index + 1), tickets: 10, won }))
 
 /** How to read each chart on the site, next to a working copy of it. */
 export default function PlaybookPage({ section }: { section: string | undefined }) {
@@ -88,6 +91,9 @@ export default function PlaybookPage({ section }: { section: string | undefined 
       <PageHeading href="#/stats">Insight</PageHeading>
       <Lesson id="ranges" isTarget={section === 'ranges'}>
         <RecordRanges rows={[record('Touchdowns', 12, 40, 0.32), record('Receptions', 14, 18, 0.6), record('Rushing yards', 3, 4, 0.58)]} />
+      </Lesson>
+      <Lesson id="sizes" isTarget={section === 'sizes'}>
+        <SizeTable rate={0.4} usual={7} rows={SIZES} />
       </Lesson>
       <Lesson id="losses" isTarget={section === 'losses'}>
         <LossBars counts={[{ misses: 1, tickets: 1 }, { misses: 2, tickets: 2 }, { misses: 3, tickets: 3 }, { misses: 4, tickets: 6 }]} />

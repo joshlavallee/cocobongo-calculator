@@ -16,9 +16,10 @@ import { BotTicket } from '../components/BotTicket.tsx'
 import { useIsWide } from '../state/useIsWide.ts'
 import { useWeekProps, type WeekProps } from '../state/useWeekProps.ts'
 import { isSharedWeek, placerFor } from '../lib/schedule.ts'
-import { useGroupTickets } from '../state/tickets.ts'
-import type { Game, KickoffWeather, WeekRef } from '../types.ts'
+import { useBotTickets, useGroupTickets } from '../state/tickets.ts'
+import type { Game, KickoffWeather, Leg, WeekRef } from '../types.ts'
 import { WeekTicket } from '../components/SeasonWeeks.tsx'
+import { matchColours } from '../components/teamColours.ts'
 import { ticketWeeks, type TicketWeek } from '../lib/season.ts'
 import styles from './WeekPage.module.css'
 import ui from '../ui.module.css'
@@ -43,10 +44,13 @@ export function WeekPage() {
   const isWide = useIsWide()
   const [open, setOpen] = useState<OpenProp | null>(null)
   const openProp = (prop: Prop, line: number) => setOpen({ prop, line })
-  const hasSide = isWide && board.hasUpcoming
+  const { tickets: botTickets } = useBotTickets()
+  const upcomingIds = new Set(board.upcoming.map(({ id }) => id))
+  const botStarted = (botTickets.find((ticket) => sameWeek(ticket, current))?.legs ?? []).filter(({ eventId }) => !upcomingIds.has(eventId ?? ''))
+  const hasSide = isWide && (board.hasUpcoming || botStarted.length > 0)
   const { tickets } = useGroupTickets()
   const ticketWeek = useMemo(
-    () => (current.seasonType === 2 ? ticketWeeks(tickets, current, dataUpdatedAt).find(({ week }) => week === current.week) : undefined),
+    () => ticketWeeks(tickets, current, dataUpdatedAt).find((entry) => sameWeek(entry, current)),
     [tickets, current, dataUpdatedAt],
   )
 
@@ -54,9 +58,9 @@ export function WeekPage() {
     <div className={styles.layout} data-side={hasSide}>
       <WeekGames
         key={`${current.season}-${current.seasonType}-${current.week}`}
-        current={current} label={label} games={games} ticketWeek={ticketWeek} board={board} onOpen={openProp}
+        current={current} label={label} games={games} ticketWeek={ticketWeek} board={board} botStarted={botStarted} onOpen={openProp}
       />
-      {hasSide && <div className={styles.side}><BotTicket picks={board.botPicks} games={board.upcoming.length} startsOpen onOpen={openProp} /></div>}
+      {hasSide && <div className={styles.side}><BotTicket picks={board.botPicks} games={board.upcoming.length} started={botStarted} startsOpen onOpen={openProp} /></div>}
       {open && (
         <PlayerDialog key={open.prop.key} props={board.propsByGame.get(open.prop.game.id) ?? []} initial={open} onClose={() => setOpen(null)} />
       )}
@@ -70,10 +74,11 @@ interface WeekGamesProps {
   games: Game[]
   ticketWeek: TicketWeek | undefined
   board: WeekProps
+  botStarted: Leg[]
   onOpen: (prop: Prop, line: number) => void
 }
 
-function WeekGames({ current, label, games, ticketWeek, board, onOpen }: WeekGamesProps) {
+function WeekGames({ current, label, games, ticketWeek, board, botStarted, onOpen }: WeekGamesProps) {
   const [style, setStyle] = useState<Style>('balanced')
   const [markets, setMarkets] = useState<ReadonlySet<MarketId>>(new Set(MARKET_IDS))
   const [gameId, setGameId] = useState<string | null>(null)
@@ -112,11 +117,11 @@ function WeekGames({ current, label, games, ticketWeek, board, onOpen }: WeekGam
       {games.length === 0 && <p>No games are scheduled for this week yet.</p>}
       {ticketWeek && ticketWeek.status !== 'due' && (
         <section className={`${ui.card} ${ui.tight}`}>
-          <h3>How our ticket did</h3>
+          <h3>{ticketWeek.status === 'pending' ? 'Our ticket' : 'How our ticket did'}</h3>
           <WeekTicket entry={ticketWeek} />
         </section>
       )}
-      {!isWide && hasUpcoming && <BotTicket picks={botPicks} games={upcoming.length} startsOpen={false} onOpen={onOpen} />}
+      {!isWide && (hasUpcoming || botStarted.length > 0) && <BotTicket picks={botPicks} games={upcoming.length} started={botStarted} startsOpen={false} onOpen={onOpen} />}
       {games.length > 0 && <GameStrip games={games} chosen={gameId} onChoose={setGameId} weather={weather.data} />}
       <div className={ui.stack}>
         {game ? (
@@ -144,7 +149,7 @@ function GameStrip({ games, chosen, onChoose, weather }: { games: Game[]; chosen
     <div className={boardStyles.strip} role="group" aria-label="Games">
       <button type="button" className={boardStyles.chip} aria-pressed={chosen === null} onClick={() => onChoose(null)}><b>All games</b><small>Hottest picks</small></button>
       {games.map((game) => (
-        <button key={game.id} type="button" className={boardStyles.chip} aria-pressed={chosen === game.id} onClick={() => onChoose(game.id)}>
+        <button key={game.id} type="button" className={boardStyles.chip} style={matchColours(game)} aria-pressed={chosen === game.id} onClick={() => onChoose(game.id)}>
           <b>{game.away.abbreviation} at {game.home.abbreviation}</b>
           <small>{game.state === 'pre' ? dayFormat.format(new Date(game.kickoff)) : game.statusText}</small>
           {game.state === 'pre' && <small><ConditionIcons game={game} weather={weather?.[game.id]} /></small>}

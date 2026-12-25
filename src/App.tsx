@@ -1,5 +1,6 @@
 import { Suspense, lazy } from 'react'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
+import { MenuDrawer } from './components/MenuDrawer.tsx'
 import { ThemeToggle } from './components/ThemeToggle.tsx'
 import { WeekPage } from './pages/WeekPage.tsx'
 import { useAutoGrade } from './state/useAutoGrade.ts'
@@ -24,6 +25,11 @@ const NAVIGATION = [
 
 export function App() {
   const route = useRoute()
+  const links = NAVIGATION.map(({ page, label, href }) => (
+    <a key={page} href={href} aria-current={route.page === page ? 'page' : undefined}>
+      {label}
+    </a>
+  ))
   return (
     <>
       <header className={styles.header}>
@@ -33,14 +39,13 @@ export function App() {
             <span>Coco Bongo Calculator</span>
           </h1>
           <nav className={styles.nav} aria-label="Main">
-            {NAVIGATION.map(({ page, label, href }) => (
-              <a key={page} href={href} aria-current={route.page === page ? 'page' : undefined}>
-                {label}
-              </a>
-            ))}
+            {links}
           </nav>
           <div className={styles.theme}>
             <ThemeToggle />
+          </div>
+          <div className={styles.menu}>
+            <MenuDrawer><nav aria-label="Main">{links}</nav></MenuDrawer>
           </div>
         </div>
       </header>

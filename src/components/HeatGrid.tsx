@@ -31,6 +31,17 @@ const CONFIDENT = 0.65
 /** The furthest line that is still hot, or the easiest one when none is. */
 const edgeOfHeat = (prop: Prop, columns: readonly number[]) => columns.findLast((line) => chanceAt(prop, line) >= CONFIDENT) ?? columns[0]!
 
+/** Written straight to the page, because scrolling shouldn't redraw the table. */
+const markMore = (scroller: HTMLElement) => {
+  scroller.parentElement!.dataset.more = String(scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 8)
+}
+const watchEdge = (scroller: HTMLDivElement | null) => {
+  if (!scroller) return
+  const observer = new ResizeObserver(() => markMore(scroller))
+  observer.observe(scroller)
+  return () => observer.disconnect()
+}
+
 export function HeatGrid({ rows, columns, caption, corner, onOpen, onChoose, chosen }: HeatGridProps) {
   const [focus, setFocus] = useState<Focus | null>(null)
   const tipId = useId()
@@ -59,17 +70,18 @@ export function HeatGrid({ rows, columns, caption, corner, onOpen, onChoose, cho
 
   return (
     <div className={styles.wrap}>
+      <p className={styles.hint} aria-hidden="true">Swipe for higher lines →</p>
       {/* The cells are real buttons; these handlers only share one tooltip between them. */}
       {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
       <div
-        className={styles.scroll}
+        ref={watchEdge} className={styles.scroll}
         onPointerOver={(event: PointerEvent) => { if (event.pointerType !== 'touch') show(event.target) }}
         onPointerLeave={() => setFocus((current) => (current?.pinned ? current : null))}
         onPointerDown={(event) => { usedTouch.current = event.pointerType === 'touch' }}
         onFocus={(event) => { if (!usedTouch.current) show(event.target) }}
         onBlur={() => setFocus((current) => (current?.pinned ? current : null))}
         onKeyDown={move}
-        onScroll={() => setFocus(null)}
+        onScroll={(event) => { markMore(event.currentTarget); setFocus(null) }}
       >
         <table className={styles.grid}>
           <caption className="visually-hidden">{caption}</caption>
@@ -168,7 +180,7 @@ export function HeatTip({ id, focus: { prop, line, box, pinned }, beside = false
 
 export function HeatLegend() {
   return (
-    <ul className={styles.legend} aria-label="Heat colours">
+    <ul className={styles.legend} aria-label="What the colours mean">
       {HEAT_LEVELS.map(({ level, from, label }) => <li key={level}><span className={styles.swatch} data-heat={level} />{label} <small>{from === 0 ? 'under 20%' : `${from * 100}%+`}</small></li>)}
     </ul>
   )

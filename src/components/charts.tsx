@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import type { RecordRow } from '../lib/insights.ts'
+import { SAFE_CHANCE, type RecordRow } from '../lib/insights.ts'
 import { formatPercent } from '../lib/odds.ts'
 import styles from './charts.module.css'
 import ui from '../ui.module.css'
@@ -181,6 +181,29 @@ export function CalibrationChart({ points }: { points: { chance: number; happene
       </svg>
       {readout}
       <p className={styles.legend}><span><i className={styles.swatchDot} /> What happened</span><span>Dashed line: perfect</span></p>
+    </div>
+  )
+}
+
+export interface SizeRow { picks: number; atOurRate: number; atSafeRate: number; tickets: number; won: number }
+
+/** Percentages stop meaning much when they get small, so those become "1 in 460". */
+const winRate = (chance: number) => (chance <= 0 ? 'never' : chance >= 0.1 ? formatPercent(chance) : `1 in ${Number((1 / chance).toPrecision(2)).toLocaleString('en-US')}`)
+
+/** What each extra pick does to the chance of the whole ticket hitting. */
+export function SizeTable({ rows, usual, rate }: { rows: SizeRow[]; usual: number; rate: number }) {
+  return (
+    <div className={ui.scroll}>
+      <table className={styles.sizes}>
+        <thead><tr><th scope="col">Picks</th><th scope="col">At our {formatPercent(rate)}</th><th scope="col">At {formatPercent(SAFE_CHANCE)} a pick</th><th scope="col">Our tickets</th></tr></thead>
+        <tbody>
+          {rows.map(({ picks, atOurRate, atSafeRate, tickets, won }) => (
+            <tr key={picks} data-usual={picks === usual}>
+              <th scope="row">{picks}{picks === usual && <small> our usual</small>}</th><td>{winRate(atOurRate)}</td><td>{winRate(atSafeRate)}</td><td>{tickets === 0 ? '–' : `${won} of ${tickets}`}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   )
 }

@@ -1,0 +1,36 @@
+import type { Leg, Ticket, WeekRef } from '../types.ts'
+import { lineText } from './describe.ts'
+import type { BotPick } from './model/bot.ts'
+
+const hasStarted = ({ kickoff }: Leg, now: number) => kickoff !== null && Date.parse(kickoff) <= now
+const botId = ({ season, seasonType, week }: WeekRef) => `bot-${season}-${seasonType}-${week}`
+
+export const legFromPick = ({ prop, line, chance }: BotPick): Leg => ({
+  id: `bot-${prop.game.id}`, playerId: prop.player.id, playerName: prop.player.name, position: prop.player.position,
+  teamAbbreviation: prop.player.team, opponentAbbreviation: prop.opponent.abbreviation, eventId: prop.game.id, kickoff: prop.game.kickoff,
+  market: prop.market, line, actual: null, odds: null, modelProbability: Number(chance.toFixed(3)),
+  result: 'pending', resultSource: null, needsReview: false,
+})
+
+/**
+ * Adds this week's picks to the saved ones. A pick can change until its game kicks off, and never after,
+ * so the bot can't pick with hindsight. Where two histories disagree about a started game, the first one wins.
+ */
+export function mergeBotPicks(histories: Ticket[][], current: WeekRef, fresh: Leg[], now: number): Ticket[] {
+  const merged = new Map<string, Ticket>()
+  for (const ticket of histories.flat()) {
+    const known = merged.get(ticket.id)
+    const added = ticket.legs.filter(({ eventId }) => !known?.legs.some((leg) => leg.eventId === eventId))
+    merged.set(ticket.id, { ...ticket, legs: [...(known?.legs ?? []), ...added] })
+  }
+  const id = botId(current)
+  const locked = (merged.get(id)?.legs ?? []).filter((leg) => hasStarted(leg, now))
+  const open = fresh.filter((leg) => !hasStarted(leg, now) && !locked.some(({ eventId }) => eventId === leg.eventId))
+  const legs = [...locked, ...open].sort((first, second) => (first.kickoff ?? '').localeCompare(second.kickoff ?? ''))
+  merged.delete(id)
+  if (legs.length > 0) merged.set(id, { id, ...current, payout: null, legs })
+  return [...merged.values()]
+}
+
+/** "Emanuel Wilson, 90+ rushing & receiving yards" */
+export const pickText = ({ playerName, market, line }: Leg) => `${playerName}, ${market === 'td' && line === 1 ? 'anytime touchdown' : lineText(market, line)}`

@@ -1,6 +1,11 @@
 import { formatMoney } from '../lib/odds.ts'
 import type { TicketWeek } from '../lib/season.ts'
+import { recapOf } from '../lib/recap.ts'
 import { ticketPayout } from '../lib/tickets.ts'
+import { useGroupTickets } from '../state/tickets.ts'
+import { useLivePick } from '../state/useAutoGrade.ts'
+import { Confetti } from './Confetti.tsx'
+import type { CSSProperties } from 'react'
 import type { Leg } from '../types.ts'
 import { PickResult } from './PickResult.tsx'
 import styles from './SeasonWeeks.module.css'
@@ -27,32 +32,38 @@ export function PickDots({ legs }: { legs: Leg[] }) {
 }
 
 /** Highlighted picks get a border in their result's colour. */
-export function PickList({ legs, highlighted }: { legs: Leg[]; highlighted: Leg[] }) {
+export function PickList({ legs, highlighted = [] }: { legs: Leg[]; highlighted?: Leg[] }) {
+  const liveOf = useLivePick()
   return (
     <ul className={styles.picks}>
-      {legs.map((leg) => <li key={leg.id} data-highlight={highlighted.includes(leg) ? leg.result : undefined}><PickResult leg={leg} /></li>)}
+      {legs.map((leg, order) => (
+        <li key={leg.id} style={{ '--order': order } as CSSProperties} data-highlight={highlighted.includes(leg) ? leg.result : undefined}><PickResult leg={leg} live={liveOf(leg)} /></li>
+      ))}
     </ul>
   )
 }
 
 /** The picks of one week, or where to look when the ticket is missing. */
 export function WeekTicket({ entry, showsPayout = true, highlighted = [] }: { entry: TicketWeek; showsPayout?: boolean; highlighted?: Leg[] }) {
+  const { tickets } = useGroupTickets()
   if (entry.status === 'due') return <p className={ui.muted}>This week's ticket isn't in yet. It goes in before the early kickoffs on {sundayOf(entry)}.</p>
   if (entry.status === 'missing') {
-    return <p><b className={ui.warn}>We don't have the week {entry.week} ticket.</b> It was placed on {sundayOf(entry)}.</p>
+    return <p><b className={ui.warn}>We don't have the {entry.label} ticket.</b> It was placed on {sundayOf(entry)}.</p>
   }
   return entry.tickets.map((ticket) => {
     const payout = ticketPayout(ticket)
-    const misses = ticket.legs.filter(({ result }) => result === 'miss').length
+    const waiting = ticket.legs.filter(({ result }) => result === 'pending').length
+    const recap = recapOf(ticket, tickets)
     return (
       <div key={ticket.id} className={ui.tight}>
         <p>
-          <b>{entry.status === 'win' ? 'Won' : `${ticket.legs.filter(({ result }) => result === 'hit').length} of ${ticket.legs.length} picks hit`}</b>
-          {misses > 0 && `, ${misses} ${misses === 1 ? 'pick' : 'picks'} short`}.{' '}
+          {recap || <><b>{entry.status === 'win' ? 'Won' : `${ticket.legs.filter(({ result }) => result === 'hit').length} of ${ticket.legs.length} picks hit`}</b>
+          {waiting > 0 && `, ${waiting} still to come`}.</>}{' '}
           <span className={ui.muted}>
             {showsPayout && payout !== null && `${entry.status === 'win' ? 'Paid' : entry.status === 'loss' ? 'Would have paid' : 'Pays'} ${formatMoney(payout)}.`}
           </span>
         </p>
+        {entry.status === 'win' && <Confetti ticketId={ticket.id} />}
         <PickList legs={ticket.legs} highlighted={highlighted} />
       </div>
     )

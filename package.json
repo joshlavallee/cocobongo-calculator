@@ -10,7 +10,11 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "data": "node --experimental-strip-types --no-warnings scripts/update-data.ts",
+    "data": "npm run stats && npm run bot",
+    "stats": "node --experimental-strip-types --no-warnings scripts/update-data.ts",
+    "bot": "node --experimental-strip-types --no-warnings scripts/save-bot.ts",
+    "discord": "node --experimental-strip-types --no-warnings scripts/post-discord.ts",
+    "discord-tickets": "node --experimental-strip-types --no-warnings scripts/discord-tickets.ts",
     "tickets": "node --experimental-strip-types --no-warnings scripts/read-tickets.ts",
     "fit": "node --experimental-strip-types --no-warnings scripts/fit-model.ts"
   },

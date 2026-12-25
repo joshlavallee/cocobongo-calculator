@@ -8,6 +8,8 @@ export interface StatLine {
   ra: number; ry: number; rt: number
   /** Targets, receptions, receiving yards, receiving touchdowns. */
   tg: number; rc: number; cy: number; ct: number
+  /** How far downfield those targets were thrown, added up. */
+  ay: number
 }
 
 export type MarketId = 'td' | 'recYds' | 'rec' | 'rushYds' | 'rushRecYds' | 'passYds' | 'passTds' | 'cmp'

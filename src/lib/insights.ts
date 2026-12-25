@@ -1,11 +1,16 @@
 import type { Leg, Ticket } from '../types.ts'
 import { expectedChance } from './model/groupRecord.ts'
-import { LEG_MARKETS, MARKET_IDS, MARKETS } from './model/markets.ts'
+import { LEG_MARKETS, MARKET_IDS, MARKETS, type MarketId } from './model/markets.ts'
 import { typicalChance } from './model/candidates.ts'
-import type { NflData, PlayerLog } from './model/nflFile.ts'
+import type { NflData, PlayerHistory, PlayerLog } from './model/nflFile.ts'
+import { weekNumber } from './season.ts'
+import { ticketResult } from './tickets.ts'
 
 /** A settled leg with the facts of the game it was played in, when we have them. */
 export interface SettledLeg { leg: Leg; ticket: Ticket; hit: boolean; log: PlayerLog | null }
+
+const logOf = (player: PlayerHistory | undefined, ticket: Ticket) =>
+  player?.logs.find((log) => log.season === ticket.season && log.week === weekNumber(ticket)) ?? null
 
 export function settledLegs(tickets: Ticket[], data: NflData | undefined): SettledLeg[] {
   return tickets.flatMap((ticket) =>
@@ -13,7 +18,7 @@ export function settledLegs(tickets: Ticket[], data: NflData | undefined): Settl
       .filter((leg) => leg.result === 'hit' || leg.result === 'miss')
       .map((leg) => ({
         leg, ticket, hit: leg.result === 'hit',
-        log: (leg.playerId && ticket.seasonType === 2 && data?.byId.get(leg.playerId)?.logs.find((log) => log.season === ticket.season && log.week === ticket.week)) || null,
+        log: (leg.playerId && logOf(data?.byId.get(leg.playerId), ticket)) || null,
       })),
   )
 }
@@ -115,6 +120,15 @@ export function missesPerTicket(tickets: Ticket[]) {
 /** The chance a safer line should have, from the player's form going into that week. */
 export const SAFE_CHANCE = 0.6
 
+/** The highest line we'd have rated at SAFE_CHANCE or better, using only games before that ticket. */
+function safeLine(player: PlayerHistory, id: MarketId, ticket: Ticket): { line: number; chance: number } | null {
+  const { columns, lowest } = MARKETS[id]
+  return columns.filter((line) => line >= lowest).flatMap((line) => {
+    const chance = typicalChance(player, id, line, ticket.season, weekNumber(ticket))
+    return chance !== null && chance >= SAFE_CHANCE ? [{ line, chance }] : []
+  }).at(-1) ?? null
+}
+
 /**
  * What the touchdown scorers we picked did in other props: for each one, the highest line we'd have
  * rated at SAFE_CHANCE or better using only earlier games, and whether they reached it.
@@ -123,17 +137,13 @@ export function saferProps(legs: SettledLeg[], data: NflData): RecordRow[] {
   const picks = legs.flatMap(({ leg, log, ticket }) => {
     const player = leg.market === 'td' && leg.playerId ? data.byId.get(leg.playerId) : undefined
     // Settled without stats means they played and did nothing.
-    return player && ticket.seasonType === 2 ? [{ player, log, ticket }] : []
+    return player ? [{ player, log, ticket }] : []
   })
   return MARKET_IDS.flatMap((id) => {
     const market = MARKETS[id]
     if (id === 'td') return []
     const tries = picks.flatMap(({ player, log, ticket }) => {
-      const lines = market.columns.filter((line) => line >= market.lowest).flatMap((line) => {
-        const chance = typicalChance(player, id, line, ticket.season, ticket.week)
-        return chance !== null && chance >= SAFE_CHANCE ? [{ line, chance }] : []
-      })
-      const safest = lines.at(-1)
+      const safest = safeLine(player, id, ticket)
       return safest ? [{ chance: safest.chance, hit: log !== null && market.value(log.line) >= safest.line }] : []
     })
     if (tries.length < MINIMUM_PICKS) return []
@@ -143,4 +153,79 @@ export function saferProps(legs: SettledLeg[], data: NflData): RecordRow[] {
       expected: tries.reduce((sum, { chance }) => sum + chance, 0) / tries.length, ...likelyRange(hits, tries.length),
     }]
   }).sort((first, second) => second.hitRate - first.hitRate)
+}
+
+export const SWAPS = ['rec', 'recYds', 'rushYds'] as const satisfies readonly MarketId[]
+export type Swap = (typeof SWAPS)[number] | 'best'
+
+/** The same ticket with each touchdown pick swapped for that player's safe line. Picks without one stay as they were. */
+export function replayTicket(ticket: Ticket, data: NflData, swap: Swap): { legs: Leg[]; swapped: number } {
+  let swapped = 0
+  const legs = ticket.legs.map((leg): Leg => {
+    const player = leg.playerId ? data.byId.get(leg.playerId) : undefined
+    if (leg.market !== 'td' || !player || (leg.result !== 'hit' && leg.result !== 'miss')) return leg
+    const options = (swap === 'best' ? SWAPS : [swap]).flatMap((market) => {
+      const safe = safeLine(player, market, ticket)
+      return safe ? [{ market, ...safe }] : []
+    })
+    const choice = options.sort((first, second) => second.chance - first.chance)[0]
+    if (!choice) return leg
+    swapped += 1
+    const log = logOf(player, ticket)
+    const actual = log ? MARKETS[choice.market].value(log.line) : 0
+    return { ...leg, id: `${leg.id}-swap`, market: choice.market, line: choice.line, odds: null, modelProbability: choice.chance, actual, result: actual >= choice.line ? 'hit' : 'miss' }
+  })
+  return { legs, swapped }
+}
+
+const REPEATED = { player: 2, team: 4 }
+
+/** Players and teams we keep going back to that hit less often than expected, most misses first. */
+export function repeatOffenders(legs: SettledLeg[]) {
+  return (['player', 'team'] as const).map((dimension) => ({
+    dimension,
+    rows: breakdown(legs, dimension)
+      .filter(({ label, picks, hitRate, expected }) => picks >= REPEATED[dimension] && !['Unknown', 'Not a player'].includes(label) && hitRate < (expected ?? 0.5) && hitRate <= 0.34)
+      .sort((first, second) => (second.picks - second.hits) - (first.picks - first.hits) || first.hits - second.hits)
+      .slice(0, 6),
+  }))
+}
+
+/** For each ticket size: the chance of a clean sweep, and which past tickets would have won with only their likeliest picks. */
+export function ticketSizes(tickets: Ticket[], hitRate: number, largest = 10) {
+  const settled = tickets.filter(({ legs }) => ['win', 'loss'].includes(ticketResult(legs)) && legs.every(({ result }) => result !== 'pending'))
+    .map(({ legs }) => legs.filter(({ result }) => result !== 'void').toSorted((first, second) => (expectedChance(second) ?? 0) - (expectedChance(first) ?? 0)))
+  return Array.from({ length: largest }, (_, index) => {
+    const picks = index + 1
+    const longEnough = settled.filter((legs) => legs.length >= picks)
+    return {
+      picks, atOurRate: hitRate ** picks, atSafeRate: SAFE_CHANCE ** picks, tickets: longEnough.length,
+      won: longEnough.filter((legs) => legs.slice(0, picks).every(({ result }) => result === 'hit')).length,
+    }
+  })
+}
+
+export interface Tally { hits: number; picks: number; expected: number | null }
+
+/** Settled picks only, with what our estimates or the odds expected of them. */
+export function tally(legs: Leg[]): Tally {
+  const settled = legs.filter(({ result }) => result === 'hit' || result === 'miss')
+  const expected = settled.flatMap((leg) => expectedChance(leg) ?? [])
+  return {
+    hits: settled.filter(({ result }) => result === 'hit').length, picks: settled.length,
+    expected: expected.length === 0 ? null : expected.reduce((sum, chance) => sum + chance, 0) / expected.length,
+  }
+}
+
+/** Us against the bot, only in the weeks both have a ticket. Latest first. */
+export function botScoreboard(group: Ticket[], bot: Ticket[]) {
+  const sameWeek = (first: Ticket, second: Ticket) => first.season === second.season && weekNumber(first) === weekNumber(second)
+  const weeks = bot.flatMap((ticket) => {
+    const ours = group.filter((other) => sameWeek(ticket, other)).flatMap(({ legs }) => legs)
+    return ours.length > 0 ? [{ ticket, ours, bots: ticket.legs }] : []
+  }).sort((first, second) => second.ticket.season - first.ticket.season || weekNumber(second.ticket) - weekNumber(first.ticket))
+  return {
+    ours: tally(weeks.flatMap(({ ours }) => ours)), bots: tally(weeks.flatMap(({ bots }) => bots)),
+    weeks: weeks.map(({ ticket, ours, bots }) => ({ ticket, ours: tally(ours), bots: tally(bots) })),
+  }
 }

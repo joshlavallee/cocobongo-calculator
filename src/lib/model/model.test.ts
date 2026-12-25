@@ -26,7 +26,7 @@ const file: NflFile = {
   defences: { AAA: { 'recYds:WR': [1.2, 1, 1] }, BBB: { 'recYds:WR': [1, 1, 1] } },
 }
 const data = unpackNfl(file)
-const team = (abbreviation: string) => ({ id: abbreviation, abbreviation, name: abbreviation, shortName: abbreviation, logo: null, score: null })
+const team = (abbreviation: string) => ({ id: abbreviation, abbreviation, name: abbreviation, shortName: abbreviation, logo: null, colors: [], score: null })
 const game: Game = {
   id: '100', season: 2026, seasonType: 2, week: 16, kickoff: '2026-12-27T18:00Z', state: 'pre', completed: false, statusText: '',
   venue: { id: '3798', name: 'Lambeau', city: null, indoor: false }, home: team('AAA'), away: team('BBB'), overUnder: 44, homeSpread: -4, oddsProvider: null,
@@ -105,10 +105,10 @@ describe('who is missing', () => {
     expect(yards(find()).lineup).toMatchObject({ ...FULL_STRENGTH, receiverRank: 1, corners: expect.closeTo(-0.05), blockers: 0 })
   })
   it('gives equal percentages the same heat', () => {
-    expect(heatOf(0.6451).label).toBe('Hot')
-    expect(heatOf(0.6549).label).toBe('Hot')
-    expect(heatOf(0.644).label).toBe('Warm')
-    expect(heatOf(0).label).toBe('Cold')
+    expect(heatOf(0.6451).label).toBe('Likely')
+    expect(heatOf(0.6549).label).toBe('Likely')
+    expect(heatOf(0.644).label).toBe('Better than even')
+    expect(heatOf(0).label).toBe('Long shot')
   })
   it('counts how often a line was reached in similar games', () => {
     expect(trackRecord(yards(find()), 65)).toEqual(['7 of last 10', '7 of 12 at home'])

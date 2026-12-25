@@ -9,7 +9,7 @@
 .bar { max-width: 1400px; margin: 0 auto; padding: 0.6rem 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.25rem; }
 .logo { display: flex; align-items: center; gap: 0.5rem; font-size: 1.1rem; letter-spacing: -0.015em; }
 .logo span:last-child { background: linear-gradient(90deg, var(--primary), var(--pink)); background-clip: text; color: transparent; }
-.nav { display: flex; gap: 0.25rem; order: 3; }
+.nav { display: flex; gap: 0.25rem; }
 .nav a { padding: 0.4rem 0.9rem; border-radius: 99px; color: var(--muted); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
 .nav a { white-space: nowrap; }
 .nav a:hover { color: var(--text); background: var(--raised); }
@@ -17,8 +17,13 @@
 .theme { margin-left: auto; }
 .theme button { width: 38px; padding: 0; }
 .main { max-width: 1400px; margin: 0 auto; padding: 1.75rem 1rem 3rem; }
-@media (min-width: 700px) { .nav { order: 0; } }
+.menu { display: none; }
+.menu > button { width: 38px; padding: 0; }
 @media (max-width: 699px) {
-  .nav { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; gap: 0.15rem 0.25rem; }
-  .nav a { padding: 0.3rem; font-size: 0.88rem; text-align: center; }
+  .bar { flex-wrap: nowrap; gap: 0.5rem; }
+  .nav { display: none; }
+  /* Both controls sit at the left, the menu to the right of the theme. */
+  .theme { order: -2; margin: 0; }
+  .menu { display: block; order: -1; }
+  .logo { margin-left: 0.35rem; }
 }

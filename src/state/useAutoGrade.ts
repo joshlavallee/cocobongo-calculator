@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { eventsToGrade, gradingQuery } from '../api/queries.ts'
-import { useGroupTickets } from './tickets.ts'
+import { livePick, type LivePick } from '../lib/tickets.ts'
+import type { Leg } from '../types.ts'
+import { useBotTickets, useGroupTickets } from './tickets.ts'
 
 const currentMinute = () => Math.floor(Date.now() / 60_000) * 60_000
 
@@ -18,7 +20,14 @@ export function useClock(): number {
 /** Looks up results for legs whose games have started. */
 export function useAutoGrade() {
   const { tickets } = useGroupTickets()
-  const eventIds = eventsToGrade(tickets, useClock())
-  const { isFetching, error, refetch } = useQuery(gradingQuery(eventIds))
-  return { waiting: eventIds.length, isFetching, error, refetch }
+  const { tickets: bots } = useBotTickets()
+  const now = useClock()
+  const { data, isFetching, error, refetch } = useQuery(gradingQuery(eventsToGrade([...tickets, ...bots], now)))
+  return { waiting: eventsToGrade(tickets, now).length, isFetching, failed: data?.failed ?? 0, live: data?.live ?? [], error, refetch }
+}
+
+/** How a pick is doing while its game is being played. */
+export function useLivePick(): (leg: Leg) => LivePick | null {
+  const { live } = useAutoGrade()
+  return (leg) => livePick(leg, live)
 }

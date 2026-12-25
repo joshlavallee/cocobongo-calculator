@@ -3,7 +3,7 @@ import type { StatLine } from './markets.ts'
 import type { DefenceRating, FitKey, GameLog, Weather } from './projection.ts'
 
 /** The compact file written by scripts/update-data.ts, and how the app unpacks it. */
-export const LINE_KEYS = ['pa', 'pc', 'py', 'pt', 'ra', 'ry', 'rt', 'tg', 'rc', 'cy', 'ct'] as const satisfies readonly (keyof StatLine)[]
+export const LINE_KEYS = ['pa', 'pc', 'py', 'pt', 'ra', 'ry', 'rt', 'tg', 'rc', 'cy', 'ct', 'ay'] as const satisfies readonly (keyof StatLine)[]
 
 /** null: under a roof. 0: outdoors, weather unknown. Otherwise temperature, wind, rain, snow. */
 type PackedWeather = null | 0 | number[]

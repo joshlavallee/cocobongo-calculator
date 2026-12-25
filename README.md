@@ -20,13 +20,15 @@ It doesn't place bets or build tickets. It's a tool for the group call.
 
 ### This Week
 
-The current week only. A heat map shows each player's chance of reaching each line, from red (80% or more) down to grey. Hover a square, or tap it on a phone, to see what moved the number: form, defence, injuries on both sides, weather, expected points, and home or away.
+The current week only. A heat map shows each player's chance of reaching each line, in purple: the more a square stands out, the likelier it is. Green and red are kept for results. Hover a square, or tap it on a phone, to see what moved the number: form, defence, injuries on both sides, weather, expected points, and home or away.
 
 Choose a game for its kickoff, weather, betting line and who is missing, and whom that helps.
 
 <img src="docs/screenshots/game.webp" alt="A game page for Packers at Bears with weather, betting line and missing players" width="900">
 
-**CogoBongo Bot Ticket** picks one prop per game that is likely this week but would be out of the ordinary for that player, and says why.
+**CogoBongo Bot Ticket** picks one prop per game that is likely this week but would be out of the ordinary for that player, and says why. Its picks are saved before each kickoff, so its record can't be improved with hindsight.
+
+Once games start, **our ticket updates live**: how far each pick has got, how far it has to go, and the time left in the game.
 
 **Best pick in each game** finds the strongest prop at the risk you choose. **Tune the algorithm** sets how much each factor counts.
 
@@ -34,13 +36,13 @@ Choose a game for its kickoff, weather, betting line and who is missing, and who
 
 ### Past Tickets
 
-Every week's ticket, with what hit, what missed and what it would have paid. Open a week for every final score. Hover a game to highlight our picks in it, in green or red.
+Every week's ticket, with what hit, what missed and what it would have paid. Open a week for every final score. Hover a game to highlight our picks in it, in green or red. Each week also gets a short recap, and a replay that swaps our touchdowns for the same players' catches or yards.
 
 <img src="docs/screenshots/past-tickets.webp" alt="A past ticket with 5 of 9 picks hit, and two picks highlighted for the Titans and Lions game" width="900">
 
 ### Insight and Research
 
-**Insight** looks for our habits: whether yards or catches would have beaten our touchdowns, our hit rate by prop, position, odds and weather, and how tickets were lost. **Research** covers the league: who keeps reaching a line, which defences to target, what injuries and weather do, and how accurate the estimates are.
+**Insight** looks for our habits: how we do against the bot, who keeps letting us down, what each extra pick costs, whether yards or catches would have beaten our touchdowns, our hit rate by prop, position, odds and weather, and how tickets were lost. **Research** covers the league: who keeps reaching a line, which defences to target, what injuries and weather do, and how accurate the estimates are.
 
 | Insight | Research |
 |---|---|
@@ -52,7 +54,7 @@ Every week's ticket, with what hit, what missed and what it would have paid. Ope
 
 ### On a phone
 
-<img src="docs/screenshots/phone.webp" alt="This Week, the heat map and Past Tickets on a phone" width="900">
+<img src="docs/screenshots/phone.webp" alt="This Week on a phone, and the menu in the dark and light themes" width="900">
 
 ## Run it yourself
 
@@ -65,8 +67,11 @@ npm run dev        # http://localhost:5173
 
 | Command | What it does |
 |---|---|
-| `npm run data` | Refreshes player history and defence ratings. Run it each week. |
+| `npm run data` | Refreshes player history and defence ratings, then saves the bot's picks. Run it each week. |
+| `npm run stats`, `npm run bot` | The two halves of `npm run data` |
+| `npm run discord -- picks` | Shows the Discord message without sending it. Also `results`. |
 | `npm run tickets` | Reads and grades the pictures in `tickets/` |
+| `npm run discord-tickets` | Adds the tickets posted on Discord. The publish step runs it. |
 | `npm run fit` | Measures the model again. Once a year is enough. |
 | `npm test`, `npm run typecheck`, `npm run lint` | The checks that run before publishing |
 | `npm run build` | Builds static files in `dist/`, which work at any path |
@@ -77,9 +82,11 @@ Built with React, TypeScript and Vite. There is no server: the site is static fi
 
 Pictures in `tickets/` become the group's history, which ships with the site so everyone sees the same record. `tickets/README.md` explains the folder. The pictures are never committed: only the picks and results in `public/data/tickets.json` are.
 
+Once the Discord bot is set up, whoever places the bet can post the screenshot there instead. See [Discord](#discord).
+
 ## Publishing
 
-`.github/workflows/site.yml` publishes to GitHub Pages after every push to `main` and once a day in season. It refreshes player data, runs the checks and builds. The weekly routine, on the computer that has the pictures:
+`.github/workflows/site.yml` publishes to GitHub Pages after every push to `main` and once a day in season. It refreshes player data, saves the bot's picks, runs the checks and builds. The published site keeps the bot's record between commits: each run reads the picks back from it, changes only the ones whose games haven't started, and stops if it can't. The weekly routine, on the computer that has the pictures:
 
 ```
 npm run data       # latest player stats
@@ -89,17 +96,45 @@ git add -A && git commit -m "Add this week's ticket" && git push
 
 The site updates a few minutes later. In the repository's settings, Pages must have its source set to "GitHub Actions".
 
+## Discord
+
+One bot does two jobs. Neither runs until it is set up.
+
+- **Reads the group's ticket.** Post the screenshot in the tickets channel. On weekends in season, GitHub looks for new posts about every 15 minutes from 7 AM to 2 PM Eastern, and the morning run catches the rest. GitHub's schedule can run late, so post early. Once the site is updated, the bot marks the post ✅ and replies with every pick it read, or marks it ⚠️ and says why it couldn't.
+- **Posts messages.** The bot ticket on Sunday mornings, and the week's results on Tuesdays.
+
+How tickets in the channel work:
+
+- Several pictures in one post count as one ticket.
+- The newest post for a week replaces an older one. Deleting a post removes its ticket at the next publish.
+- No clear picture? Type it: a first line that says `Ticket week 17`, then one pick per line.
+- A `void: Player Name` line beside the picture refunds that pick.
+- A ticket in the `tickets/` folder wins over Discord's for the same week.
+- $5 slips are skipped until week 17, as in the folder. From then on any $5 slip counts as the group's, so keep side parlays out of this channel.
+- Pictures aren't saved, and the site never shows who posted.
+
+### Setting it up
+
+1. At https://discord.com/developers/applications, create an application and open its **Bot** page. Turn off **Public Bot** and turn on **Message Content Intent**, which lets it see pictures.
+2. On the same page, reset the token and copy it. In this repository on GitHub, open Settings, then Secrets and variables, then Actions. Save it as a secret named `DISCORD_BOT_TOKEN`. Anyone with the token controls the bot, so don't share it.
+3. On the application's **OAuth2** page, tick the `bot` scope and these permissions: View Channels, Send Messages, Read Message History, Add Reactions. Open the link it makes to add the bot to the server.
+4. Make a channel only for the group's tickets. If it's private, add the bot to it.
+5. In Discord's settings, under Advanced, turn on Developer Mode. Right-click a channel to copy its ID. On the **Variables** tab beside the secrets, save `DISCORD_TICKETS_CHANNEL` for tickets and `DISCORD_POSTS_CHANNEL` for the bot's messages.
+
+GitHub pauses schedules after 60 days without a commit, so check the Actions page before each season.
+
 ## How a pick is scored
 
 ```
-projection = own recent average × form × defence × teammates out × defenders out × team total × weather × home or away
+projection = own recent average × form and workload × defence × teammates out × defenders out × team total × weather × home or away
 blended    = projection pulled toward the sportsbook's line
 chance     = how often players with that projection reached the line
 ```
 
 - `scripts/fit-model.ts` measures every strength on 2022 to 2025 and tests on 2026, which the fit never sees. The slider value 1.0 means "as measured".
 - On 2026, the chances were close to what happened. The Research page has the full comparison.
-- The single best-looking pick per game runs a few points hopeful: said 77%, hit 75%; said 62%, hit 58%; said 48%, hit 46%.
+- The single best-looking pick per game: said 77%, hit 77%; said 62%, hit 60%; said 48%, hit 48%.
+- Workload counts targets, how far downfield they were thrown, and carries. It made every catch and yardage estimate better on both 2025 and 2026. Carries and targets near the goal line were tested for touchdowns too, and made those estimates worse, so they were left out.
 - Sportsbook lines beat the model on their own for every yardage and catch prop, so picks lean on them.
 - The group's own record moves the ranking only. It never changes a chance, and small samples are pulled hard toward zero.
 
@@ -107,7 +142,7 @@ chance     = how often players with that projection reached the line
 
 A pick must be at least 40% likely this week, above the player's average, and less than 50% likely in a normal game for them. The bot takes the line this week helps most, prefers players the game itself helps (injuries, matchup, form) over ones only the sportsbook line favours, and mixes the kinds of prop.
 
-On 192 games of 2026 it said 56% and hit 60%, for lines those players normally reach 31% of the time. On 2025 it said 51% and hit 51%, but the model was fitted on that season. `src/lib/model/bot.ts` holds the rule.
+On 192 games of 2026 it said 56% and hit 56%, for lines those players normally reach 30% of the time. On 2025 it said 52% and hit 50%, but the model was fitted on that season. `src/lib/model/bot.ts` holds the rule.
 
 ## Where to change things
 
@@ -122,17 +157,18 @@ On 192 games of 2026 it said 56% and hit 60%, for lines those players normally r
 | Source | Used for | Refreshed |
 |---|---|---|
 | nflverse | Player games, snap counts, defence ratings | `npm run data` |
-| ESPN | Schedule, results, injuries, DraftKings lines | Live |
+| ESPN | Schedule, live and final results, injuries, team colours, DraftKings lines | Live |
 | Open-Meteo | Forecasts and past weather | Live, and `npm run data` |
 
-`public/data/nfl.json` and `src/lib/model/fit.json` are generated. Downloads are kept in `.cache/`.
+`public/data/nfl.json`, `public/data/bot.json` and `src/lib/model/fit.json` are generated. Downloads are kept in `.cache/`.
 
 ## Limitations
 
 - **The sportsbook line behind the estimates is DraftKings'**, and it comes without prices, so nothing here proves a profit. Turn its slider to 0 to leave it out.
 - **Double coverage isn't measured.** Box scores don't show it. The model uses what did show up: a missing corner helps the top two receivers most.
 - **Screenshot reading was tuned on this group's bet365 slips**, so other layouts may need a correction by hand. `src/lib/readSlip.ts` holds the rules.
-- **Screenshots work for the regular season only.** Playoff slips aren't read yet.
+- **No real playoff slip has been read yet.** The dates and rounds are tested with made-up ones.
+- **Live numbers follow ESPN's box score**, so they can trail the broadcast, and a pick that is "there now" can still slip back until the game ends.
 - **Overs only.** Unders, kickers, defences and first-scorer props aren't supported.
 - **Absences are inferred** from injury reports and who played last week, so late news can be missed.
 - **A player with no recorded stats** waits until `npm run tickets` can tell from snap counts whether they played.

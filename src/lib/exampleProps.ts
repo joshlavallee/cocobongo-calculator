@@ -7,14 +7,14 @@ import type { FactorId } from './model/projection.ts'
 
 /* Made-up receivers for the Playbook, built like real ones so the heat map and its reasons work as usual. */
 
-const team = (name: string): GameTeam => ({ id: name, abbreviation: name, name, shortName: name, logo: null, score: null })
+const team = (name: string): GameTeam => ({ id: name, abbreviation: name, name, shortName: name, logo: null, colors: [], score: null })
 const game: Game = {
   id: 'example', season: 2026, seasonType: 2, week: 11, kickoff: '2026-11-22T18:00Z', state: 'pre', completed: false, statusText: '',
   venue: null, home: team('Team A'), away: team('Team B'), overUnder: null, homeSpread: null, oddsProvider: null,
 }
 const news = (out: KeyPlayer[] = []): TeamNews => ({ offence: new Map(), missing: { corners: 0, safeties: 0, front: 0, blockers: 0 }, out, back: [] })
 const starterOut: KeyPlayer = { id: 'starter', name: 'Player D', position: 'WR', unit: 'offence', share: 0.24, work: 'targets', status: 'Out' }
-const EMPTY: StatLine = { pa: 0, pc: 0, py: 0, pt: 0, ra: 0, ry: 0, rt: 0, tg: 0, rc: 0, cy: 0, ct: 0 }
+const EMPTY: StatLine = { pa: 0, pc: 0, py: 0, pt: 0, ra: 0, ry: 0, rt: 0, tg: 0, rc: 0, cy: 0, ct: 0, ay: 0 }
 const NO_CHANGE: Record<FactorId, number> = { form: 1, matchup: 1, teammates: 1, defenders: 1, scoring: 1, weather: 1, venue: 1 }
 
 function receiver(name: string, receiverRank: number, yards: number[], changes: Partial<Record<FactorId, number>>, out: KeyPlayer[] = []): Prop {

@@ -5,6 +5,8 @@ on:
   schedule:
     # Every morning in season, after the overnight stats update.
     - cron: '0 13 * 9-12,1,2 *'
+    # Looks for a new ticket on Discord every 15 minutes, 7 AM to 2 PM Eastern on weekends (an hour later in summer time).
+    - cron: '7,22,37,52 12-18 * 9-12,1,2 0,6'
   workflow_dispatch:
 
 permissions:
@@ -12,12 +14,36 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: pages
-  cancel-in-progress: true
-
 jobs:
+  # The frequent runs stop here unless someone has posted a ticket.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      publish: ${{ github.event.schedule != '7,22,37,52 12-18 * 9-12,1,2 0,6' || steps.posts.outputs.new == 'true' }}
+    steps:
+      - if: github.event.schedule == '7,22,37,52 12-18 * 9-12,1,2 0,6'
+        uses: actions/checkout@v7
+      - if: github.event.schedule == '7,22,37,52 12-18 * 9-12,1,2 0,6'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - id: posts
+        if: github.event.schedule == '7,22,37,52 12-18 * 9-12,1,2 0,6'
+        run: npm run discord-tickets -- check
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_TICKETS_CHANNEL: ${{ vars.DISCORD_TICKETS_CHANNEL }}
+
   publish:
+    needs: check
+    if: needs.check.outputs.publish == 'true'
+    # A run that is answering posts must be able to finish.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
@@ -36,8 +62,15 @@ jobs:
           restore-keys: downloads-
       - run: npm ci
       # If a source is down, publish with the player data already in the repository.
-      - run: npm run data
+      - run: npm run stats
         continue-on-error: true
+      # Must not be skipped: it carries over the picks already published. If it fails, the live site stays as it is.
+      - run: npm run bot
+      # Must not be skipped either, for the same reason.
+      - run: npm run discord-tickets
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_TICKETS_CHANNEL: ${{ vars.DISCORD_TICKETS_CHANNEL }}
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
@@ -47,3 +80,15 @@ jobs:
           path: dist
       - id: deploy
         uses: actions/deploy-pages@v5
+      - run: npm run discord-tickets -- reply
+        continue-on-error: true
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_TICKETS_CHANNEL: ${{ vars.DISCORD_TICKETS_CHANNEL }}
+      # Only the morning run posts, or the same message would go out every 15 minutes.
+      - if: github.event.schedule == '0 13 * 9-12,1,2 *'
+        run: npm run discord
+        continue-on-error: true
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_POSTS_CHANNEL: ${{ vars.DISCORD_POSTS_CHANNEL }}

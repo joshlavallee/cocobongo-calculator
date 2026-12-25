@@ -2,7 +2,7 @@ import { queryOptions } from '@tanstack/react-query'
 import type { Game, WeekRef } from '../types.ts'
 import { unpackNfl, type NflFile } from '../lib/model/nflFile.ts'
 import { eventsToGrade, gradeTicket } from '../lib/tickets.ts'
-import { groupTickets } from '../state/groupTickets.ts'
+import { botTickets, groupTickets } from '../state/groupTickets.ts'
 import {
   fetchBookLines,
   fetchCurrentScoreboard,
@@ -109,15 +109,15 @@ export const gradingQuery = (eventIds: string[]) =>
       )
       const games = checks.flatMap((check) => (check.status === 'fulfilled' ? check.value : []))
       if (games.some((game) => game.completed)) {
-        groupTickets.update((tickets) => tickets.map((ticket) => gradeTicket(ticket, games)))
+        for (const store of [groupTickets, botTickets]) store.update((tickets) => tickets.map((ticket) => gradeTicket(ticket, games)))
       }
       const failed = checks.length - games.length
-      if (failed > 0) throw new Error(`Couldn't check ${failed} of ${checks.length} games.`)
-      return { checkedAt: Date.now() }
+      if (failed === checks.length) throw new Error("Couldn't check any scores.")
+      return { failed, live: games.filter(({ state }) => state === 'in') }
     },
     enabled: eventIds.length > 0,
-    refetchInterval: 2 * MINUTE,
-    staleTime: MINUTE,
+    refetchInterval: MINUTE,
+    staleTime: MINUTE / 2,
   })
 
 export { eventsToGrade }

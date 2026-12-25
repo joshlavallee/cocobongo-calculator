@@ -77,8 +77,17 @@ export interface MarketFit {
 export type FitKey = `${MarketId}:${Position}`
 export type ModelFit = Partial<Record<FitKey, MarketFit>>
 
-const TOUCHDOWNS_PER_TARGET = 0.047
-const TOUCHDOWNS_PER_CARRY = 0.03
+/**
+ * What a player's work is usually worth, whatever came of it: a growing role shows here before the yards do.
+ * Carries and targets near the goal line were tried for touchdowns too, and made the estimates worse.
+ */
+const WORK: Partial<Record<MarketId, (line: StatLine) => number>> = {
+  td: (line) => line.tg * 0.047 + line.ra * 0.03,
+  recYds: (line) => line.tg * 5.2 + line.ay * 0.3,
+  rec: (line) => line.tg * 0.66,
+  rushYds: (line) => line.ra * 4.3,
+  rushRecYds: (line) => line.ra * 4.3 + line.tg * 5.8,
+}
 const LOOKBACK_GAMES = 34
 
 function weightedAverage(
@@ -106,9 +115,8 @@ export function baseline(logs: GameLog[], season: number, market: MarketId, prio
     ? weightedAverage(logs, season, value, 0.96, 0.7, prior, 4)
     : weightedAverage(logs, season, value, 0.92, 0.4, prior, 0.5)
   const recent = weightedAverage(logs, season, value, 0.7, 0.4, average, isTouchdown ? 4 : 1)
-  const usage = isTouchdown
-    ? weightedAverage(logs, season, (line) => line.tg * TOUCHDOWNS_PER_TARGET + line.ra * TOUCHDOWNS_PER_CARRY, 0.85, 0.4, average, 1)
-    : average
+  const work = WORK[market]
+  const usage = work ? weightedAverage(logs, season, work, 0.85, 0.4, average, 1) : average
   const ratio = (value: number) => Math.log(Math.min(Math.max(value / average, 0.3), 3))
   return { average, form: average > 0 ? ratio(recent) : 0, usage: average > 0 ? ratio(usage) : 0 }
 }

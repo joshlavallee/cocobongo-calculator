@@ -1,5 +1,5 @@
 import type { Game, Leg } from '../types.ts'
-import { REGULAR_SEASON_WEEKS, weekStart } from './season.ts'
+import { weekNumberOf } from './season.ts'
 import { typicalChance } from './model/candidates.ts'
 import { isModelled, MARKETS, type LegMarket } from './model/markets.ts'
 import type { NflData, PlayerHistory } from './model/nflFile.ts'
@@ -100,7 +100,7 @@ export interface ReadSlip {
   drafts: Draft[]
   stake: number | null
   payout: number | null
-  /** The week the slip's own dates fall in. */
+  /** The week number the slip's own dates fall in. The Wild Card round is 19. */
   week: { season: number; week: number } | null
   problems: string[]
 }
@@ -142,12 +142,6 @@ const teamIn = (line: string) => line.toLowerCase().split(/[^a-z0-9]+/).map((wor
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
-const DAY = 86_400_000
-
-function weekOf(time: number, season: number): number | null {
-  const week = Math.floor((time - weekStart(season, 1)) / (7 * DAY)) + 1
-  return week >= 1 && week <= REGULAR_SEASON_WEEKS ? week : null
-}
 
 /** Slips leave out the year, but the weekday and date together match only one recent season. */
 function readWeek(text: string, latestSeason: number): ReadSlip['week'] {
@@ -159,7 +153,7 @@ function readWeek(text: string, latestSeason: number): ReadSlip['week'] {
       const monthIndex = MONTHS.indexOf(match[order[1]]!.toLowerCase())
       for (const season of [latestSeason, latestSeason - 1, latestSeason - 2]) {
         const time = Date.UTC(monthIndex < 6 ? season + 1 : season, monthIndex, Number(match[order[0]]))
-        const week = weekOf(time, season)
+        const week = weekNumberOf(time, season)
         if (week !== null && new Date(time).getUTCDay() === weekday) return { season, week }
       }
       return []

@@ -7,7 +7,7 @@ import { eventsToGrade, gradeLeg, ticketPayout, ticketResult } from './tickets.t
 
 const game = (changes: Partial<GameResult> = {}): GameResult => ({
   eventId: '100',
-  completed: true,
+  completed: true, state: 'post', statusText: 'Final',
   touchdownsByPlayerId: {},
   statsByPlayerId: {},
   sacksByPlayerId: {},
@@ -66,7 +66,7 @@ describe('grading', () => {
     expect(gradeLeg(leg(), game({ playerNames: {} }))).toMatchObject({ result: 'pending', needsReview: true })
   })
   it('grades yardage lines and keeps the real number', () => {
-    const stats = { pa: 0, pc: 0, py: 0, pt: 0, ra: 14, ry: 61, rt: 0, tg: 3, rc: 2, cy: 18, ct: 0 }
+    const stats = { pa: 0, pc: 0, py: 0, pt: 0, ra: 14, ry: 61, rt: 0, tg: 3, rc: 2, cy: 18, ct: 0, ay: 0 }
     const played = game({ statsByPlayerId: { '1': stats } })
     expect(gradeLeg(leg({ market: 'rushYds', line: 60 }), played)).toMatchObject({ result: 'hit', actual: 61 })
     expect(gradeLeg(leg({ market: 'rushRecYds', line: 80 }), played)).toMatchObject({ result: 'miss', actual: 79 })

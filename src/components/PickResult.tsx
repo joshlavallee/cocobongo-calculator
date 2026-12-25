@@ -1,6 +1,7 @@
 import { lineText } from '../lib/describe.ts'
 import { LEG_MARKETS } from '../lib/model/markets.ts'
 import { formatAmerican } from '../lib/odds.ts'
+import type { LivePick } from '../lib/tickets.ts'
 import type { Leg, LegResult } from '../types.ts'
 import styles from './PickResult.module.css'
 import ui from '../ui.module.css'
@@ -21,6 +22,15 @@ export function ResultMark({ result }: { result: LegResult }) {
   )
 }
 
+/** Being played now: a pulsing ring that turns green once the pick is there. */
+function LiveMark({ reached }: { reached: boolean }) {
+  return (
+    <svg className={`${styles.mark} ${styles.pulse}`} data-result={reached ? 'hit' : 'live'} viewBox="0 0 24 24" role="img" aria-label={reached ? 'There now, still being played' : 'Being played'}>
+      <circle cx="12" cy="12" r="11" />{reached ? <path d={MARKS.hit.path} /> : <circle cx="12" cy="12" r="3.5" />}
+    </svg>
+  )
+}
+
 /** Touchdowns and sacks either happen or don't. Everything else is a distance to a marker. */
 const isYesOrNo = (leg: Leg) => leg.market === 'sacks' || (leg.market === 'td' && leg.line === 1)
 
@@ -30,7 +40,7 @@ function outcome(leg: Leg, actual: number): string {
 }
 
 /** How far the player got against the number we needed. */
-function Scale({ leg, actual }: { leg: Leg; actual: number }) {
+function Scale({ leg, actual, isLive }: { leg: Leg; actual: number; isLive: boolean }) {
   // Room past the marker, so clearing it is visible.
   const end = Math.max(leg.line * 1.3, actual * 1.08)
   const place = (value: number) => `${(Math.max(0, value) / end) * 100}%`
@@ -40,8 +50,8 @@ function Scale({ leg, actual }: { leg: Leg; actual: number }) {
   const gap = Math.abs(actual - needed)
   return (
     <div className={styles.scale}>
-      <p><b className={isOver ? ui.good : ui.bad}>{actual} {unit}</b> <span className={ui.muted}>{gap === 0 ? 'right on the number' : `${gap} ${isOver ? 'over' : 'short'}`}</span></p>
-      <div className={styles.track} data-over={isOver} aria-hidden="true">
+      <p><b className={isOver ? ui.good : isLive ? undefined : ui.bad}>{actual} {actual === 1 ? unit.replace(/s$/, '') : unit}</b> <span className={ui.muted}>{gap === 0 ? 'right on the number' : `${gap} ${isOver ? 'over' : isLive ? 'to go' : 'short'}`}</span></p>
+      <div className={styles.track} data-over={isOver} data-live={isLive} aria-hidden="true">
         <i className={styles.fill} style={{ width: place(actual) }} />
         <i className={styles.marker} style={{ left: place(needed) }} />
         <span className={styles.needed} style={{ left: place(needed) }}>{needed}</span>
@@ -51,12 +61,12 @@ function Scale({ leg, actual }: { leg: Leg; actual: number }) {
 }
 
 /** One pick: a check or a cross, and for yards or catches a scale with what the player really got. */
-export function PickResult({ leg }: { leg: Leg }) {
-  const { actual } = leg
+export function PickResult({ leg, live = null }: { leg: Leg; live?: LivePick | null }) {
+  const actual = live ? live.actual : leg.actual
   const showsActual = actual !== null && leg.result !== 'void'
   return (
     <div className={styles.pick}>
-      <ResultMark result={leg.result} />
+      {live ? <LiveMark reached={live.reached} /> : <ResultMark result={leg.result} />}
       <div className={styles.body}>
         <div>
           <b>{leg.playerName}</b>{leg.odds !== null && ` ${formatAmerican(leg.odds)}`}{' '}
@@ -66,9 +76,10 @@ export function PickResult({ leg }: { leg: Leg }) {
         </div>
         <div>
           {lineText(leg.market, leg.line)}
-          {showsActual && isYesOrNo(leg) && <span className={leg.result === 'hit' ? ui.good : ui.bad}> · {outcome(leg, actual)}</span>}
+          {showsActual && isYesOrNo(leg) && <span className={live ? (live.reached ? ui.good : ui.muted) : leg.result === 'hit' ? ui.good : ui.bad}> · {outcome(leg, actual)}{live && !live.reached && ' yet'}</span>}
         </div>
-        {showsActual && !isYesOrNo(leg) && <Scale leg={leg} actual={actual} />}
+        {showsActual && !isYesOrNo(leg) && <Scale leg={leg} actual={actual} isLive={live !== null} />}
+        {live && <div className={styles.live}>{live.reached ? 'There now' : 'Live'} · {live.statusText}</div>}
         {leg.needsReview && <div className={ui.warn}>No stats recorded. If they didn't play, it is probably void.</div>}
       </div>
     </div>

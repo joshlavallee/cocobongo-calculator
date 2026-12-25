@@ -44,3 +44,6 @@
 .barFill { position: absolute; top: 0; height: 10px; }
 .bar output { text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) { .svg text { font-size: 20px; } }
+.sizes { max-width: 640px; }
+.sizes tr[data-usual='true'] > * { background: var(--tint); }
+.sizes small { color: var(--muted); font-weight: 400; }

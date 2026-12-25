@@ -15,11 +15,11 @@ export const LESSONS = {
     points: [
       ['Each row', 'is a player, and each column is a line to reach.'],
       ['The number', 'is the percent chance they reach it this week. 62 means about 6 times in 10.'],
-      ['Red', 'is very likely, then orange and yellow. Blue and grey are long shots.'],
-      ['Left to right', 'gets harder, so the numbers always drop. A row that stays warm for longer has a higher ceiling.'],
+      ['Purple', 'means it could happen, and the more a square stands out, the likelier it is. Grey is a long shot. Green and red are kept for results.'],
+      ['Left to right', 'gets harder, so the numbers always drop. A row that stays strong for longer has a higher ceiling.'],
       ['Hover or tap a square', 'to see why: injuries, the defence, recent form, the weather and more.'],
     ],
-    takeaway: "Player A is safe up to about 50 yards, then it's closer to a coin flip. Player B only averages 22, but 30+ is a 46% chance this week because a starter is out. In a normal week it would be 27%. That's the kind of pick to look for.",
+    takeaway: "Player A is safe up to about 50 yards, then it's closer to a coin flip. Player B only averages 22, but 30+ is a 45% chance this week because a starter is out. In a normal week it would be 26%. That's the kind of pick to look for.",
   },
   reliable: {
     title: 'Who keeps reaching a line',
@@ -80,6 +80,17 @@ export const LESSONS = {
       ['The upright tick', 'is what the odds or our estimates expected.'],
     ],
     takeaway: "Receptions are a real strength: the whole band is past the tick. Rushing yards look just as good at 75%, but that's 3 of 4 and the band still covers the tick, so it could be luck.",
+  },
+  sizes: {
+    title: 'How many picks is too many',
+    question: 'What does each extra pick cost us?',
+    points: [
+      ['Each row', 'is a ticket size. Every pick on it has to hit.'],
+      ['At our rate', 'is how often a ticket that size wins if we keep hitting as often as we do now.'],
+      ['At 60% a pick', 'is the same ticket with safer picks.'],
+      ['Our tickets', "is how many past tickets would have won if we'd kept only that many of their likeliest picks."],
+    ],
+    takeaway: "At 40% a pick, going from 3 picks to 7 turns 1 win in 16 into 1 in 610. The payout grows too, so smaller isn't automatically better value, but it wins far more often.",
   },
   losses: {
     title: 'How tickets were lost',

@@ -70,7 +70,7 @@ const league = {
 } as unknown as NflData
 const read = (text: string) => readSlip(text, league, 2026, 11)
 const result = (changes: Partial<GameResult>): GameResult => ({
-  eventId: '100', completed: true, touchdownsByPlayerId: {}, statsByPlayerId: {}, sacksByPlayerId: {}, totalPoints: null, playerNames: {}, touchdownDescriptions: [], ...changes,
+  eventId: '100', completed: true, state: 'post', statusText: 'Final', touchdownsByPlayerId: {}, statsByPlayerId: {}, sacksByPlayerId: {}, totalPoints: null, playerNames: {}, touchdownDescriptions: [], ...changes,
 })
 
 describe('unusual bets on real slips', () => {
@@ -122,7 +122,7 @@ describe('weeks with and without a ticket', () => {
     expect(statuses({ seasonType: 2, week: 3 }, ticketDeadline(2026, 3) - 1)).toEqual(['missing', 'loss', 'due'])
     expect(statuses({ seasonType: 2, week: 3 }, ticketDeadline(2026, 3))).toEqual(['missing', 'loss', 'missing'])
     expect(statuses({ seasonType: 1, week: 3 }, 0)).toEqual([])
-    expect(statuses({ seasonType: 3, week: 1 }, ticketDeadline(2027, 1))).toHaveLength(18)
+    expect(statuses({ seasonType: 3, week: 1 }, ticketDeadline(2027, 1))).toHaveLength(19)
   })
   it('leaves refunds out of the hit count', () => {
     expect(ticketWeeks([group], { season: 2026, seasonType: 2, week: 2 }, 0)[1]).toMatchObject({ hits: 1, settled: 2 })

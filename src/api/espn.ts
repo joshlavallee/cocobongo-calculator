@@ -22,6 +22,8 @@ interface RawTeam {
   displayName: string
   shortDisplayName?: string
   logo?: string
+  color?: string
+  alternateColor?: string
 }
 interface RawCompetitor {
   homeAway: 'home' | 'away'
@@ -74,6 +76,7 @@ function parseTeam(competitor: RawCompetitor, state: Game['state']): GameTeam {
     name: team.displayName,
     shortName: team.shortDisplayName ?? team.abbreviation,
     logo: team.logo ?? null,
+    colors: [team.color, team.alternateColor].filter((color) => color !== undefined && /^[0-9a-f]{6}$/i.test(color)) as string[],
     score: state === 'pre' || Number.isNaN(points) ? null : points,
   }
 }
@@ -187,7 +190,7 @@ export async function fetchInjuries(signal?: AbortSignal): Promise<InjuryReport>
 }
 
 export interface RawSummary {
-  header: { id: string; competitions: { date: string; status: { type: { completed: boolean } }; competitors?: { score?: string }[] }[] }
+  header: { id: string; competitions: { date: string; status: { type: { completed: boolean; state?: Game['state']; shortDetail?: string } }; competitors?: { score?: string }[] }[] }
   boxscore?: {
     players?: {
       team: { id: string }
@@ -214,7 +217,7 @@ const STAT_COLUMNS: Record<string, Partial<Record<keyof StatLine, string>>> = {
   rushing: { ra: 'rushingAttempts', ry: 'rushingYards', rt: 'rushingTouchdowns' },
   receiving: { rc: 'receptions', cy: 'receivingYards', ct: 'receivingTouchdowns', tg: 'receivingTargets' },
 }
-const emptyLine = (): StatLine => ({ pa: 0, pc: 0, py: 0, pt: 0, ra: 0, ry: 0, rt: 0, tg: 0, rc: 0, cy: 0, ct: 0 })
+const emptyLine = (): StatLine => ({ pa: 0, pc: 0, py: 0, pt: 0, ra: 0, ry: 0, rt: 0, tg: 0, rc: 0, cy: 0, ct: 0, ay: 0 })
 
 export function parseGameResult(raw: RawSummary): GameResult {
   const touchdownsByPlayerId: Record<string, number> = {}
@@ -246,6 +249,8 @@ export function parseGameResult(raw: RawSummary): GameResult {
   return {
     eventId: raw.header.id,
     completed: competition?.status.type.completed === true,
+    state: competition?.status.type.state ?? 'pre',
+    statusText: competition?.status.type.shortDetail ?? '',
     touchdownsByPlayerId,
     statsByPlayerId,
     sacksByPlayerId,

@@ -7,12 +7,12 @@ import type { PlayerLog } from './model/nflFile.ts'
 import type { FactorId } from './model/projection.ts'
 
 export const HEAT_LEVELS = [
-  { from: 0.8, level: 6, label: 'Very hot' },
-  { from: 0.65, level: 5, label: 'Hot' },
-  { from: 0.5, level: 4, label: 'Warm' },
-  { from: 0.35, level: 3, label: 'Mild' },
-  { from: 0.2, level: 2, label: 'Cool' },
-  { from: 0, level: 1, label: 'Cold' },
+  { from: 0.8, level: 6, label: 'Very likely' },
+  { from: 0.65, level: 5, label: 'Likely' },
+  { from: 0.5, level: 4, label: 'Better than even' },
+  { from: 0.35, level: 3, label: 'Under even' },
+  { from: 0.2, level: 2, label: 'Unlikely' },
+  { from: 0, level: 1, label: 'Long shot' },
 ] as const
 /** Judged on the rounded percentage people see, so equal numbers always share a colour. */
 export const heatOf = (chance: number) => HEAT_LEVELS.find(({ from }) => Math.round(chance * 100) >= from * 100) ?? HEAT_LEVELS.at(-1)!
