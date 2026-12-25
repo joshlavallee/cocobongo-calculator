@@ -19,11 +19,9 @@
 .main { max-width: 1400px; margin: 0 auto; padding: 1.75rem 1rem 3rem; }
 .menu { display: none; }
 .menu > button { width: 38px; padding: 0; }
-@media (max-width: 699px) {
+/* The full bar needs about 850px, so an upright tablet gets the menu and a sideways one the bar. */
+@media (max-width: 899px) {
   .bar { flex-wrap: nowrap; gap: 0.5rem; }
   .nav { display: none; }
-  /* Both controls sit at the left, the menu to the right of the theme. */
-  .theme { order: -2; margin: 0; }
-  .menu { display: block; order: -1; }
-  .logo { margin-left: 0.35rem; }
+  .menu { display: block; }
 }

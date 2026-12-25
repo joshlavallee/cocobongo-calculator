@@ -3,7 +3,7 @@ import { Icon } from './icons.tsx'
 import styles from './MenuDrawer.module.css'
 import ui from '../ui.module.css'
 
-/** The phone menu. A native dialog keeps focus inside, closes on Escape and hands focus back. */
+/** The menu on phones and upright tablets. A native dialog keeps focus inside, closes on Escape and hands focus back. */
 export function MenuDrawer({ children }: { children: ReactNode }) {
   const drawer = useRef<HTMLDialogElement>(null)
   const close = () => drawer.current?.close()
