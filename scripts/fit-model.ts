@@ -1,0 +1,238 @@
+/**
+ * Measures how much each factor matters and writes src/lib/model/fit.json.
+ * Fitted on 2022 to 2025, then scored on the season after, which the fit never sees.
+ *   npm run fit      (once a year is plenty; the weekly refresh is npm run data)
+ */
+import { writeFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
+import { MARKET_IDS, MARKETS, type MarketId } from '../src/lib/model/markets.ts'
+import { blendWithLine, chanceOfReaching, FEATURE_IDS, features, liftOverUsual, lineNearTarget, meanForLine, project, type FitKey, type MarketFit, type ModelFit } from '../src/lib/model/projection.ts'
+import { loadHistory, measurePriors, replay, type Sample } from './nfl/history.ts'
+import { cached } from './nfl/source.ts'
+
+const TEST_SEASON = 2026
+const round = (value: number, digits: number) => Number(value.toFixed(digits))
+const { appearances } = await loadHistory(2021)
+const priors = measurePriors(appearances.filter((appearance) => appearance.season < 2023))
+const samples = replay(appearances, priors).samples.filter(({ appearance }) => appearance.season >= 2022)
+const isTest = ({ appearance }: Sample) => appearance.season === TEST_SEASON
+
+function solve(matrix: number[][], target: number[]): number[] {
+  const size = target.length
+  for (let pivot = 0; pivot < size; pivot++) {
+    for (let row = pivot + 1; row < size; row++) {
+      const share = matrix[row]![pivot]! / matrix[pivot]![pivot]!
+      for (let column = pivot; column < size; column++) matrix[row]![column]! -= share * matrix[pivot]![column]!
+      target[row]! -= share * target[pivot]!
+    }
+  }
+  for (let row = size - 1; row >= 0; row--) {
+    for (let column = row + 1; column < size; column++) target[row]! -= matrix[row]![column]! * target[column]!
+    target[row]! /= matrix[row]![row]!
+  }
+  return target
+}
+
+/** Poisson-style regression on log effects. Small effects need strong evidence to move off zero. */
+function fitEffects(training: Sample[]): number[] {
+  const believable = (feature: string) => (['form', 'usage', 'defence', 'defenceSite', 'defenceRole', 'targetsGone', 'carriesGone', 'points'].includes(feature) ? 0.35 : 0.08)
+  const rows = training.map(({ base, appearance, defence, actual }) => {
+    const values = features(base, appearance.conditions, defence, appearance.lineup)
+    return { inputs: [1, ...FEATURE_IDS.map((feature) => values[feature])], average: base.average, actual }
+  })
+  const size = FEATURE_IDS.length + 1
+  const strengths = Array<number>(size).fill(0)
+  let noise = 1
+  for (let pass = 0; pass < 12; pass++) {
+    const matrix = Array.from({ length: size }, () => Array<number>(size).fill(0))
+    const target = Array<number>(size).fill(0)
+    let error = 0
+    for (const { inputs, average, actual } of rows) {
+      const mean = average * Math.exp(inputs.reduce((sum, input, index) => sum + input * strengths[index]!, 0))
+      error += (actual - mean) ** 2 / mean
+      inputs.forEach((input, row) => {
+        target[row]! += (input * (actual - mean)) / noise
+        inputs.forEach((other, column) => { matrix[row]![column]! += (input * other * mean) / noise })
+      })
+    }
+    noise = error / rows.length
+    FEATURE_IDS.forEach((feature, index) => {
+      const certainty = 1 / believable(feature) ** 2
+      matrix[index + 1]![index + 1]! += certainty
+      target[index + 1]! -= strengths[index + 1]! * certainty
+    })
+    solve(matrix, target).forEach((change, index) => { strengths[index]! += Math.max(-0.5, Math.min(0.5, change)) })
+  }
+  return strengths
+}
+
+const logLoss = (chance: number, happened: boolean) => -Math.log(happened ? chance : 1 - chance)
+const isCount = (market: MarketId) => ['td', 'passTds', 'rec', 'cmp'].includes(market)
+const projected = (fit: MarketFit, { base, appearance, defence }: Sample) => project(fit, base, appearance.conditions, defence, undefined, appearance.lineup).mean
+
+function fitCountSpread(fit: MarketFit, market: MarketId, training: Sample[]): number {
+  const checks = training.flatMap((sample) => {
+    const mean = projected(fit, sample)
+    const lines = market === 'td' || market === 'passTds' ? [1, 2] : [0.7, 1, 1.4].map((share) => Math.max(1, Math.round(mean * share)))
+    return lines.map((line) => ({ mean, line, happened: sample.actual >= line }))
+  })
+  const options = [0, 0.02, 0.04, 0.06, 0.08, 0.1, 0.13, 0.16, 0.2, 0.25, 0.3, 0.4]
+  const loss = (spread: number) => checks.reduce((sum, { mean, line, happened }) => sum + logLoss(chanceOfReaching({ ...fit, spread }, mean, line), happened), 0)
+  return options.map((spread) => ({ spread, loss: loss(spread) })).reduce((best, next) => (next.loss < best.loss ? next : best)).spread
+}
+
+function measureYardSpread(fit: MarketFit, training: Sample[]): MarketFit['spread'] {
+  const results = training.map((sample) => ({ mean: projected(fit, sample), actual: Math.max(0, sample.actual) })).sort((first, second) => first.mean - second.mean)
+  const groups = Math.min(5, Math.floor(results.length / 250))
+  return Array.from({ length: groups }, (_, group) => {
+    const members = results.slice(Math.floor((group * results.length) / groups), Math.floor(((group + 1) * results.length) / groups))
+    const reached = members.map(({ mean, actual }) => actual / mean).sort((first, second) => first - second)
+    const ratios = Array.from({ length: 40 }, (_, step) => round(reached[Math.floor(((step + 0.5) / 40) * reached.length)]!, 3))
+    for (let step = 1; step < 40; step++) ratios[step] = round(Math.max(ratios[step]!, ratios[step - 1]! + 0.001), 3)
+    return { at: round(members[members.length >> 1]!.mean, 1), ratios }
+  })
+}
+
+const fit: ModelFit = {}
+for (const [key, group] of Map.groupBy(samples, (sample) => sample.key)) {
+  const training = group.filter((sample) => !isTest(sample))
+  const [scale = 0, ...strengths] = fitEffects(training)
+  const market = group[0]!.market
+  const draft: MarketFit = {
+    prior: round(priors[key]!, 3), scale: round(Math.exp(scale), 4), spread: 0,
+    effects: Object.fromEntries(FEATURE_IDS.map((feature, index) => [feature, round(strengths[index]!, 3)])),
+  }
+  fit[key] = { ...draft, spread: isCount(market) ? fitCountSpread(draft, market, training) : measureYardSpread(draft, training) }
+}
+
+// --- Report card, on the season the fit never saw -------------------------------
+const test = samples.filter(isTest)
+const buckets = Array.from({ length: 10 }, () => ({ chance: 0, happened: 0, count: 0 }))
+for (const sample of test) {
+  const mean = projected(fit[sample.key]!, sample)
+  const lines = sample.market === 'td' ? [1] : sample.market === 'passTds' ? [1, 2, 3] : [0.5, 0.75, 1, 1.4].map((share) => Math.max(1, Math.round(mean * share)))
+  for (const line of lines) {
+    const chance = chanceOfReaching(fit[sample.key]!, mean, line)
+    const bucket = buckets[Math.min(9, Math.floor(chance * 10))]!
+    bucket.chance += chance
+    bucket.happened += Number(sample.actual >= line)
+    bucket.count += 1
+  }
+}
+
+/** Opening lines, because ESPN overwrites "current" ones while the game is being played. */
+const LINE_TYPES: Record<string, MarketId> = { 8: 'passYds', 9: 'cmp', 10: 'passTds', 12: 'rushYds', 13: 'recYds', 14: 'rec', 20: 'rushRecYds' }
+interface RawProp { athlete?: { $ref: string }; type: { id: string }; open?: { target?: { value?: number } } }
+const openingLines = new Map<string, number>()
+const eventIds = [...new Set(test.map(({ appearance }) => appearance.game.espn!))]
+await Promise.all(Array.from({ length: 6 }, async () => {
+  for (let eventId = eventIds.pop(); eventId; eventId = eventIds.pop()) {
+    const address = `https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/events/${eventId}/competitions/${eventId}/odds/100/propBets?limit=1000`
+    const body = await cached(`props/${eventId}.json`, address, false).catch(() => null)
+    for (const prop of body ? (JSON.parse(body.toString()) as { items: RawProp[] }).items : []) {
+      const market = LINE_TYPES[prop.type.id]
+      const playerId = /athletes\/(\d+)/.exec(prop.athlete?.$ref ?? '')?.[1]
+      if (market && playerId && prop.open?.target?.value !== undefined) openingLines.set(`${eventId}|${playerId}|${market}`, prop.open.target.value)
+    }
+  }
+}))
+const lineTrust: Partial<Record<MarketId, number>> = {}
+const againstLines = MARKET_IDS.flatMap((market) => {
+  const rows = test.filter((sample) => sample.market === market).flatMap((sample) => {
+    const line = openingLines.get(`${sample.appearance.game.espn}|${sample.appearance.playerId}|${market}`)
+    if (line === undefined) return []
+    const own = projected(fit[sample.key]!, sample)
+    const books = meanForLine(fit[sample.key]!, line)
+    return [{ sample, own, books, bookLine: line, early: sample.appearance.week <= 9 }]
+  })
+  if (rows.length < 100) return []
+  const loss = (trust: number, early: boolean) => {
+    const checks = rows.filter((row) => row.early === early).flatMap(({ sample, own, books, bookLine }) =>
+      [0.5, 0.75, 1, 1.4].map((share) => {
+        const line = Math.max(1, Math.round(books * share))
+        return logLoss(chanceOfReaching(fit[sample.key]!, blendWithLine(fit[sample.key]!, own, bookLine, trust).mean, line), sample.actual >= line)
+      }))
+    return checks.reduce((sum, value) => sum + value, 0) / checks.length
+  }
+  // Chosen on weeks 1 to 9, reported on the weeks after.
+  const trust = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1].reduce((best, next) => (loss(next, true) < loss(best, true) ? next : best))
+  lineTrust[market] = trust
+  return [{ market, players: rows.length, trust, ours: round(loss(0, false), 4), books: round(loss(1, false), 4), blended: round(loss(trust, false), 4) }]
+})
+
+// --- Would the suggested tickets have hit as often as they claimed? ---------------
+// Picking the best-looking prop favours our own mistakes, so this is checked separately.
+const byGame = Map.groupBy(test, ({ appearance }) => appearance.game.game_id!)
+const suggestions = [0.8, 0.65, 0.5].map((target) => {
+  const picks = [...byGame.values()].flatMap((group) => {
+    const options = group.flatMap((sample) => {
+      if (sample.base.average < MARKETS[sample.market].minimum) return []
+      const marketFit = fit[sample.key]!
+      const own = projected(marketFit, sample)
+      const bookLine = openingLines.get(`${sample.appearance.game.espn}|${sample.appearance.playerId}|${sample.market}`)
+      const { mean, edge } = bookLine === undefined
+        ? { mean: own, edge: liftOverUsual(marketFit, own, sample.base.average) }
+        : blendWithLine(marketFit, own, bookLine, lineTrust[sample.market] ?? 0)
+      const choice = lineNearTarget(marketFit, sample.market, mean, target)
+      return choice ? [{ sample, edge, ...choice }] : []
+    })
+    return options.length === 0 ? [] : [options.reduce((best, option) => (option.edge > best.edge ? option : best))]
+  })
+  const markets = Object.fromEntries(MARKET_IDS.map((market) => [market, picks.filter(({ sample }) => sample.market === market).length]))
+  return {
+    target, picks: picks.length,
+    said: round(picks.reduce((sum, { chance }) => sum + chance, 0) / picks.length, 3),
+    happened: round(picks.filter(({ sample, line }) => sample.actual >= line).length / picks.length, 3),
+    markets,
+  }
+})
+
+// --- What conditions do to each prop: actual results against each player's own average ----------
+const CONDITIONS: { id: string; label: string; matches: (sample: Sample) => boolean }[] = [
+  { id: 'roof', label: 'Indoors', matches: ({ appearance }) => appearance.conditions.roof === true },
+  { id: 'calm', label: 'Dry and calm', matches: ({ appearance: { conditions: { weather } } }) => weather !== null && weather.precipitationMm < 0.1 && weather.windMph < 10 && !weather.snow },
+  { id: 'wind', label: 'Wind 10 to 15 mph', matches: ({ appearance: { conditions: { weather } } }) => weather !== null && weather.windMph >= 10 && weather.windMph < 15 },
+  { id: 'strongWind', label: 'Wind over 15 mph', matches: ({ appearance: { conditions: { weather } } }) => weather !== null && weather.windMph >= 15 },
+  { id: 'rain', label: 'Light rain', matches: ({ appearance: { conditions: { weather } } }) => weather !== null && !weather.snow && weather.precipitationMm >= 0.1 && weather.precipitationMm < 1 },
+  { id: 'heavyRain', label: 'Heavy rain', matches: ({ appearance: { conditions: { weather } } }) => weather !== null && !weather.snow && weather.precipitationMm >= 1 },
+  { id: 'snow', label: 'Snow', matches: ({ appearance: { conditions: { weather } } }) => weather?.snow === true },
+  { id: 'cold', label: 'Below freezing', matches: ({ appearance: { conditions: { weather } } }) => weather !== null && weather.temperatureF < 32 },
+]
+const LINEUPS: typeof CONDITIONS = [
+  { id: 'targets', label: 'A main target is out', matches: ({ appearance: { lineup } }) => lineup.targetsGone >= 0.12 },
+  { id: 'targetsBack', label: 'A target returns', matches: ({ appearance: { lineup } }) => lineup.targetsGone <= -0.05 },
+  { id: 'carries', label: 'Lead back is out', matches: ({ appearance: { lineup } }) => lineup.carriesGone >= 0.25 },
+  { id: 'backup', label: 'Backup quarterback', matches: ({ appearance: { lineup, position } }) => lineup.backupQb && position !== 'QB' },
+  { id: 'corner', label: 'One corner out', matches: ({ appearance: { lineup } }) => lineup.corners >= 0.5 && lineup.corners < 1.1 },
+  { id: 'corners', label: 'Two corners out', matches: ({ appearance: { lineup } }) => lineup.corners >= 1.1 },
+  { id: 'front', label: 'Front starter out', matches: ({ appearance: { lineup } }) => lineup.front >= 0.5 },
+  { id: 'blockers', label: 'Own blocker out', matches: ({ appearance: { lineup } }) => lineup.blockers >= 0.5 },
+]
+const EFFECT_KEYS: FitKey[] = ['recYds:WR', 'recYds:TE', 'rec:WR', 'rushYds:RB', 'passYds:QB', 'td:WR', 'td:RB']
+const ratio = (group: Sample[]) => group.reduce((sum, { actual }) => sum + actual, 0) / group.reduce((sum, { base }) => sum + base.average, 0)
+const measure = (conditions: typeof CONDITIONS) => conditions.map(({ id, label, matches }) => ({
+  id, label,
+  effects: EFFECT_KEYS.map((key) => {
+    const all = samples.filter((sample) => sample.key === key)
+    const matching = all.filter(matches)
+    return { key, games: matching.length, change: matching.length >= 40 ? round(ratio(matching) / ratio(all) - 1, 3) : null }
+  }),
+}))
+const conditionEffects = measure(CONDITIONS)
+const lineupEffects = measure(LINEUPS)
+
+const output = {
+  fit, lineTrust,
+  report: {
+    season: TEST_SEASON,
+    throughWeek: Math.max(...test.map(({ appearance }) => appearance.week)),
+    calibration: buckets.filter(({ count }) => count > 0).map(({ chance, happened, count }) => ({ chance: round(chance / count, 3), happened: round(happened / count, 3), count })),
+    againstLines, suggestions, conditionEffects, lineupEffects,
+  },
+}
+await writeFile(fileURLToPath(new URL('../src/lib/model/fit.json', import.meta.url)), `${JSON.stringify(output)}\n`)
+console.table(Object.fromEntries(Object.entries(fit).map(([key, { effects }]) => [key, effects])))
+console.table(againstLines)
+console.table(output.report.calibration)
+console.table(suggestions.map(({ markets, ...row }) => ({ ...row, ...markets })))
+console.table([...conditionEffects, ...lineupEffects].map(({ label, effects }) => ({ label, ...Object.fromEntries(effects.map(({ key, change, games }) => [key, change === null ? '-' : `${Math.round(change * 100)}% (${games})`])) })))

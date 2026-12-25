@@ -1,0 +1,13 @@
+.pick { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 0.7rem; align-items: start; }
+.body { min-width: 0; }
+.mark { width: 26px; height: 26px; fill: none; stroke: var(--card); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.mark circle { fill: var(--muted); stroke: none; }
+.mark[data-result='hit'] circle { fill: var(--good); }
+.mark[data-result='miss'] circle { fill: var(--bad); }
+.mark[data-result='pending'] circle { fill: var(--warn); }
+.scale { padding: 0.15rem 0 1.35rem; }
+.track { position: relative; height: 8px; margin-top: 0.35rem; background: var(--raised); border-radius: 4px; }
+.fill { position: absolute; inset: 0 auto 0 0; min-width: 4px; border-radius: 4px; background: var(--bad); }
+.track[data-over='true'] .fill { background: var(--good-mark); }
+.marker { position: absolute; top: -5px; width: 3px; height: 18px; margin-left: -1.5px; border-radius: 2px; background: var(--text); box-shadow: 0 0 0 2px var(--card); }
+.needed { position: absolute; top: 14px; transform: translateX(-50%); color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }

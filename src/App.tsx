@@ -1,153 +1,83 @@
-import { useState, useEffect } from "react";
-import styled, { ThemeProvider } from "styled-components";
-import { darkTheme, lightTheme } from "./styles/theme";
-import { GlobalStyles } from "./styles/GlobalStyles";
-import { Navigation, ThemeToggle } from "./components";
-import { SeasonPage } from "./pages/SeasonPage";
-import { PerformancePage } from "./pages/PerformancePage";
+import { Suspense, lazy } from 'react'
+import { ErrorBoundary } from './components/ErrorBoundary.tsx'
+import { ThemeToggle } from './components/ThemeToggle.tsx'
+import { WeekPage } from './pages/WeekPage.tsx'
+import { useAutoGrade } from './state/useAutoGrade.ts'
+import { useRoute, type Route } from './state/route.ts'
+import styles from './App.module.css'
+import ui from './ui.module.css'
 
-const CURRENT_SEASON = 2025;
+const TicketsPage = lazy(() => import('./pages/TicketsPage.tsx'))
+const StatsPage = lazy(() => import('./pages/StatsPage.tsx'))
+const ResearchPage = lazy(() => import('./pages/ResearchPage.tsx'))
+const GroupPage = lazy(() => import('./pages/GroupPage.tsx'))
+const SharedTicketPage = lazy(() => import('./pages/SharedTicketPage.tsx'))
 
-const App = () => {
-  const [activePage, setActivePage] = useState<"season" | "performance">(
-    "season"
-  );
-  const [isDarkMode, setIsDarkMode] = useState(() => {
-    const saved = localStorage.getItem("theme");
-    return saved ? saved === "dark" : true;
-  });
+const NAVIGATION = [
+  { page: 'week', label: 'Games', href: '#/' },
+  { page: 'tickets', label: 'Tickets', href: '#/tickets' },
+  { page: 'stats', label: 'Insights', href: '#/stats' },
+  { page: 'research', label: 'Research', href: '#/research' },
+  { page: 'group', label: 'Group', href: '#/group' },
+] as const
 
-  useEffect(() => {
-    localStorage.setItem("theme", isDarkMode ? "dark" : "light");
-  }, [isDarkMode]);
-
-  const toggleTheme = () => {
-    setIsDarkMode(!isDarkMode);
-  };
-
+export function App() {
+  const route = useRoute()
   return (
-    <ThemeProvider theme={isDarkMode ? darkTheme : lightTheme}>
-      <GlobalStyles theme={isDarkMode ? darkTheme : lightTheme} />
-      <AppContainer>
-        <Header>
-          <HeaderContent>
-            <Logo>
-              <PeachIcon>🍑</PeachIcon>
-              <LogoText>Coco Bongo Calculator</LogoText>
-            </Logo>
-            <ThemeToggle isDark={isDarkMode} onToggle={toggleTheme} />
-          </HeaderContent>
-        </Header>
+    <>
+      <header className={styles.header}>
+        <div className={styles.bar}>
+          <h1 className={styles.logo}>
+            <span aria-hidden="true">🍑</span>
+            <span>Coco Bongo Calculator</span>
+          </h1>
+          <nav className={styles.nav} aria-label="Main">
+            {NAVIGATION.map(({ page, label, href }) => (
+              <a key={page} href={href} aria-current={route.page === page ? 'page' : undefined}>
+                {label}
+              </a>
+            ))}
+          </nav>
+          <div className={styles.theme}>
+            <ThemeToggle />
+          </div>
+        </div>
+      </header>
+      <main className={styles.main}>
+        <ErrorBoundary key={route.page}>
+          <Suspense fallback={<p className={ui.muted}>Loading…</p>}>
+            <AutoGrade />
+            <Page route={route} />
+          </Suspense>
+        </ErrorBoundary>
+      </main>
+      <footer className={styles.footer}>
+        Percentages are estimates from past games, not guarantees. Most parlays lose, so only bet
+        what you can afford to lose. Player history from nflverse, games and lines from ESPN, weather from Open-Meteo.
+      </footer>
+    </>
+  )
+}
 
-        <MainContent>
-          <Navigation activePage={activePage} onPageChange={setActivePage} />
+/** Keeps results up to date on every page. */
+function AutoGrade() {
+  useAutoGrade()
+  return null
+}
 
-          {activePage === "season" && <SeasonPage season={CURRENT_SEASON} />}
-          {activePage === "performance" && (
-            <PerformancePage season={CURRENT_SEASON} />
-          )}
-        </MainContent>
-
-        <Footer>
-          <FooterText>
-            Built for 2025 NFL Season · Data updates every 5 minutes
-          </FooterText>
-        </Footer>
-      </AppContainer>
-    </ThemeProvider>
-  );
-};
-
-export default App;
-
-const AppContainer = styled.div`
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-`;
-
-const Header = styled.header`
-  background: ${({ theme }) => theme.colors.background.card};
-  backdrop-filter: blur(${({ theme }) => theme.blur.xl});
-  -webkit-backdrop-filter: blur(${({ theme }) => theme.blur.xl});
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
-  box-shadow: ${({ theme }) => theme.shadows.md};
-  padding: ${({ theme }) => theme.spacing.lg} ${({ theme }) => theme.spacing.xl};
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  transition: all ${({ theme }) => theme.transitions.fast};
-`;
-
-const HeaderContent = styled.div`
-  max-width: 1600px;
-  margin: 0 auto;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-`;
-
-const Logo = styled.div`
-  display: flex;
-  align-items: center;
-  gap: ${({ theme }) => theme.spacing.md};
-  color: ${({ theme }) => theme.colors.accent};
-`;
-
-const PeachIcon = styled.div`
-  font-size: 32px;
-  line-height: 1;
-  display: flex;
-  align-items: center;
-`;
-
-const LogoText = styled.h1`
-  font-size: ${({ theme }) => theme.typography.fontSize.xxl};
-  font-weight: ${({ theme }) => theme.typography.fontWeight.bold};
-  line-height: 1.3;
-  padding-bottom: 4px;
-  background: linear-gradient(
-    90deg,
-    ${({ theme }) => theme.colors.primary},
-    ${({ theme }) => theme.colors.secondary},
-    ${({ theme }) => theme.colors.primary},
-    ${({ theme }) => theme.colors.secondary}
-  );
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  animation: gradientShift 6s linear infinite;
-
-  @keyframes gradientShift {
-    0% {
-      background-position: 0% center;
-    }
-    100% {
-      background-position: 200% center;
-    }
+function Page({ route }: { route: Route }) {
+  switch (route.page) {
+    case 'week':
+      return <WeekPage />
+    case 'tickets':
+      return <TicketsPage />
+    case 'stats':
+      return <StatsPage />
+    case 'research':
+      return <ResearchPage />
+    case 'group':
+      return <GroupPage />
+    case 'share':
+      return <SharedTicketPage key={route.payload} payload={route.payload} />
   }
-`;
-
-const MainContent = styled.main`
-  flex: 1;
-  max-width: 1600px;
-  width: 100%;
-  margin: 0 auto;
-  padding: ${({ theme }) => theme.spacing.xl};
-`;
-
-const Footer = styled.footer`
-  background: ${({ theme }) => theme.colors.background.card};
-  backdrop-filter: blur(${({ theme }) => theme.blur.xl});
-  -webkit-backdrop-filter: blur(${({ theme }) => theme.blur.xl});
-  border-top: 1px solid ${({ theme }) => theme.colors.border.light};
-  box-shadow: ${({ theme }) => theme.shadows.md};
-  padding: ${({ theme }) => theme.spacing.lg};
-  text-align: center;
-`;
-
-const FooterText = styled.p`
-  font-size: ${({ theme }) => theme.typography.fontSize.sm};
-  color: ${({ theme }) => theme.colors.text.muted};
-`;
+}

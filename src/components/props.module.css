@@ -1,0 +1,43 @@
+.signs { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.sign { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.55rem 0.2rem 0.4rem; border-radius: 99px; background: var(--raised); font-size: 0.82rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sign[data-tone='watch'] { color: var(--warn); }
+.sign[data-tone='strong'] { background: var(--warn); color: var(--on-primary); }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0.7rem; align-items: center; padding: 0.55rem 0; border-top: 1px solid var(--border); }
+.open { all: unset; cursor: pointer; display: grid; gap: 0.1rem; min-width: 0; border-radius: 6px; }
+.open:hover .name { text-decoration: underline; }
+.open:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+.name { font-weight: 700; overflow-wrap: anywhere; }
+.name small { font-weight: 500; color: var(--muted); }
+.prop { font-size: 0.92rem; }
+.reasons { display: flex; flex-wrap: wrap; gap: 0 0.7rem; font-size: 0.8rem; color: var(--muted); }
+.reasons span::before { content: '▲ '; color: var(--good); font-size: 0.7em; }
+.reasons span[data-good='false']::before { content: '▼ '; color: var(--bad); }
+.chance { display: grid; justify-items: end; gap: 0.1rem; min-width: 4.2rem; font-variant-numeric: tabular-nums; }
+.chance b { font-size: 1.1rem; }
+.chance small { color: var(--muted); font-size: 0.78rem; }
+.meter { width: 4.2rem; height: 5px; border-radius: 3px; background: var(--raised); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--primary); border-radius: 3px; }
+.segments { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 10px; background: var(--raised); }
+.segments button { border: 0; background: none; min-height: 34px; padding: 0.25rem 0.8rem; border-radius: 7px; font-weight: 600; cursor: pointer; color: var(--muted); }
+.segments button[aria-pressed='true'] { background: var(--primary); color: var(--on-primary); }
+.chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0.15rem 0.75rem; border-radius: 99px; border: 1px solid var(--border); background: none; font-size: 0.85rem; font-weight: 600; cursor: pointer; color: var(--muted); }
+.chip[aria-pressed='true'] { border-color: var(--primary); color: var(--text); background: color-mix(in oklab, var(--primary) 22%, transparent); }
+.suggest { composes: card from '../ui.module.css'; display: grid; gap: 1rem; border-color: var(--primary); }
+.controls { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: end; }
+.picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 235px), 1fr)); gap: 0 1.25rem; }
+.sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.9rem 1.5rem; }
+.sliders label { display: grid; gap: 0.1rem; font-size: 0.9rem; }
+.sliders output { float: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sliders small { color: var(--muted); }
+.dialog { width: min(860px, calc(100vw - 1.5rem)); max-height: calc(100dvh - 2rem); padding: 1.25rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); color: var(--text); overflow: auto; }
+.dialog::backdrop { background: rgb(0 0 0 / 60%); }
+.columns { display: grid; gap: 1.25rem 2rem; }
+.columns > * { align-content: start; }
+@media (min-width: 720px) { .columns { grid-template-columns: 1fr 1fr; } }
+.ladder { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 0.45rem; }
+.rung { display: grid; justify-items: center; padding: 0.4rem; border: 1px solid var(--border); border-radius: 9px; background: none; cursor: pointer; font-variant-numeric: tabular-nums; }
+.rung:hover { border-color: var(--primary); }
+.rung[aria-pressed='true'] { background: color-mix(in oklab, var(--primary) 24%, transparent); border-color: var(--primary); }
+.rung small { color: var(--muted); }
+.bare { display: inline-flex; }
+[aria-pressed='false'] .bare[data-tone='watch'], [aria-pressed='false'] .bare[data-tone='strong'] { color: var(--warn); }

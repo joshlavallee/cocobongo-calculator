@@ -1,0 +1,19 @@
+.teams { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.team { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 1.15rem; line-height: 1.2; }
+.team img { object-fit: contain; }
+.team small { display: block; color: var(--muted); font-size: 0.78rem; }
+.score { font-size: 1.4rem; }
+.box { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 34px; padding: 0.1rem 0.75rem; border: 1px solid var(--border); border-radius: 99px; background: none; color: var(--muted); font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.box:hover { border-color: var(--primary); color: var(--text); }
+.box[aria-pressed='true'] { color: var(--warn); border-color: currentColor; }
+.newsTitle { display: flex; align-items: center; gap: 0.35rem; font-size: 0.95rem; }
+.news { display: grid; gap: 0.3rem; font-size: 0.86rem; }
+.strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 0.4rem; }
+.chip { display: grid; gap: 0.1rem; padding: 0.4rem 0.5rem; border: 1px solid var(--border); border-radius: 9px; background: var(--card); cursor: pointer; text-align: left; font-size: 0.82rem; line-height: 1.25; }
+.chip:hover { border-color: var(--primary); }
+.chip b { white-space: nowrap; }
+.chip small { display: flex; align-items: center; gap: 0.3rem; color: var(--muted); }
+.chip[data-state='picked'] { border-left: 4px solid var(--good-mark); }
+.chip[data-state='boxed'] { border-style: dashed; }
+.chip[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.chip[aria-pressed='true'] small { color: inherit; }

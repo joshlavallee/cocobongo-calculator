@@ -1,0 +1,31 @@
+import type { ReactNode } from 'react'
+
+const PATHS = {
+  sun: <><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5" /></>,
+  cloud: <path d="M7 18.5h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 11 3.8 3.8 0 0 0 7 18.5Z" />,
+  rain: <><path d="M7 14.5h10a3.7 3.7 0 0 0 .5-7.35A5.6 5.6 0 0 0 6.7 7.6 3.5 3.5 0 0 0 7 14.5Z" /><path d="M9 18v2M15 18v2" /></>,
+  heavyRain: <><path d="M7 13h10a3.7 3.7 0 0 0 .5-7.35A5.6 5.6 0 0 0 6.7 6.1 3.5 3.5 0 0 0 7 13Z" /><path d="M8.5 16 7 21M12.7 16l-1.5 5M17 16l-1.5 5" /></>,
+  snow: <path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M12 6.5l-2-2M12 6.5l2-2M12 17.5l-2 2M12 17.5l2 2" />,
+  wind: <path d="M3 9h11a2.8 2.8 0 1 0-2.7-3.6M3 13h15a2.8 2.8 0 1 1-2.7 3.6M3 17h7a2.2 2.2 0 1 1-2.1 2.8" />,
+  temperature: <><path d="M10 14.2V5a2.2 2.2 0 0 1 4.4 0v9.2a4.2 4.2 0 1 1-4.4 0Z" /><path d="M12.2 9v8" /></>,
+  roof: <path d="M3 12c1.6-5 5-7.5 9-7.5s7.4 2.5 9 7.5M3 12h18M5 12v7.5h14V12" />,
+  hot: <path d="M12 3c.6 3.6 4.8 5.4 4.8 10.4A4.9 4.9 0 0 1 12 20.5a4.9 4.9 0 0 1-4.8-5c0-2.3 1.2-3.5 2-5 .8 1 1.3 1.5 1.9 1.7C11.4 9 10.7 6 12 3Z" />,
+  trend: <path d="M3 16.5 9 10.5l4 4 8-8M15.5 6.5H21V12" />,
+  injury: <path d="M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5Z" />,
+  line: <path d="M4 12h16M8 7l-4 5 4 5M16 7l4 5-4 5" />,
+  home: <path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9" />,
+  shield: <path d="M12 3.5 5 6v5.5c0 4.3 2.9 7.3 7 9 4.1-1.7 7-4.7 7-9V6l-7-2.5Z" />,
+  points: <path d="M4 19.5V13M10 19.5V8.5M16 19.5V11M21 19.5V4.5" />,
+  people: <><circle cx="9" cy="8" r="3.2" /><path d="M3 19.5c.5-3.8 2.7-5.7 6-5.7s5.5 1.9 6 5.7M16 5.2a3 3 0 0 1 0 5.7M17.5 14c2 .6 3.2 2.4 3.5 5.5" /></>,
+  box: <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="m8.5 8.5 7 7M15.5 8.5l-7 7" /></>,
+} satisfies Record<string, ReactNode>
+export type IconName = keyof typeof PATHS
+
+/** Decorative: always sits beside or inside something with a text label. */
+export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {PATHS[name]}
+    </svg>
+  )
+}

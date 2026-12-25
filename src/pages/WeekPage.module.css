@@ -1,0 +1,13 @@
+.layout { display: grid; gap: 1.25rem; }
+@media (min-width: 1100px) {
+  .layout { grid-template-columns: minmax(0, 1fr) 360px; align-items: start; }
+}
+.weeks { display: flex; gap: 0.4rem; overflow-x: auto; padding: 4px 4px 0.6rem; }
+.week { composes: button from '../ui.module.css'; flex: none; flex-direction: column; line-height: 1.25; min-width: 84px; }
+.week small { color: var(--muted); font-weight: 400; }
+.week small[data-status='missing'] { color: var(--warn); font-weight: 600; }
+.week small[data-status='win'] { color: var(--good); font-weight: 600; }
+.week[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.week[aria-pressed='true'] small, .week[aria-pressed='true'] small[data-status] { color: inherit; }
+.games { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 1rem; transition: opacity 150ms; }
+.stale { opacity: 0.5; }

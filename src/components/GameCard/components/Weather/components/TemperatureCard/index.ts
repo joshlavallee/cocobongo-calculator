@@ -1,1 +1,0 @@
-export { TemperatureCard } from "./TemperatureCard";

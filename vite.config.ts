@@ -1,11 +1,11 @@
-import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react";
+import { defineConfig } from 'vitest/config'
+import react from '@vitejs/plugin-react'
 
-// https://vitejs.dev/config/
+// Relative base, so the build works at any path (GitHub Pages included).
 export default defineConfig({
-  base: "/coco_bongo_calculator/",
+  base: './',
+  // Loaded only when someone adds a screenshot; preparing it late would reload the page mid-upload.
+  optimizeDeps: { include: ['tesseract.js'] },
   plugins: [react()],
-  optimizeDeps: {
-    exclude: ["lucide-react"],
-  },
-});
+  test: { environment: 'node', include: ['src/**/*.test.ts'] },
+})

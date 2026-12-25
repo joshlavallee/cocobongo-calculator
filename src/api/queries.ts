@@ -1,0 +1,127 @@
+import { queryOptions } from '@tanstack/react-query'
+import type { Game, WeekRef } from '../types.ts'
+import { unpackNfl, type NflFile } from '../lib/model/nflFile.ts'
+import { eventsToGrade, gradeTicket } from '../lib/tickets.ts'
+import { dataStore } from '../state/data.ts'
+import { groupTickets } from '../state/groupTickets.ts'
+import {
+  fetchBookLines,
+  fetchCurrentScoreboard,
+  fetchGameResult,
+  fetchInjuries,
+  fetchMeetings,
+  fetchWeek,
+} from './espn.ts'
+import { fetchJson } from './http.ts'
+import { fetchWeekWeather, needsForecast } from './weather.ts'
+
+const MINUTE = 60_000
+
+export const currentScoreboardQuery = queryOptions({
+  queryKey: ['scoreboard'],
+  queryFn: ({ signal }) => fetchCurrentScoreboard(signal),
+  staleTime: 5 * MINUTE,
+})
+
+const isLive = (games: Game[] | undefined) =>
+  games?.some((game) => !game.completed && Date.parse(game.kickoff) < Date.now()) === true
+
+export const weekQuery = (ref: WeekRef, initial?: { games: Game[]; updatedAt: number }) =>
+  queryOptions({
+    queryKey: ['week', ref.season, ref.seasonType, ref.week],
+    queryFn: ({ signal }) => fetchWeek(ref, signal),
+    initialData: initial?.games,
+    initialDataUpdatedAt: initial?.updatedAt,
+    staleTime: 5 * MINUTE,
+    refetchInterval: ({ state }) => (isLive(state.data) ? MINUTE : false),
+  })
+
+export const nflQuery = queryOptions({
+  queryKey: ['nfl'],
+  queryFn: async ({ signal }) => unpackNfl((await fetchJson(`${import.meta.env.BASE_URL}data/nfl.json`, signal)) as NflFile),
+  staleTime: 60 * MINUTE,
+  gcTime: Infinity,
+})
+
+export const injuriesQuery = queryOptions({
+  queryKey: ['injuries'],
+  queryFn: ({ signal }) => fetchInjuries(signal),
+  staleTime: 30 * MINUTE,
+})
+
+export const bookLinesQuery = (game: Game) =>
+  queryOptions({
+    queryKey: ['book-lines', game.id],
+    queryFn: ({ signal }) => fetchBookLines(game.id, signal),
+    enabled: game.state === 'pre',
+    staleTime: 15 * MINUTE,
+    retry: false,
+  })
+
+export const weatherQuery = (games: Game[]) => {
+  const outdoor = games.filter((game) => needsForecast(game, Date.now()))
+  return queryOptions({
+    queryKey: ['weather', outdoor.map((game) => `${game.id}@${game.kickoff}`)],
+    queryFn: ({ signal }) => fetchWeekWeather(outdoor, signal),
+    enabled: outdoor.length > 0,
+    staleTime: 30 * MINUTE,
+  })
+}
+
+export const gameResultQuery = (eventId: string, completed: boolean) =>
+  queryOptions({
+    queryKey: ['result', eventId],
+    queryFn: ({ signal }) => fetchGameResult(eventId, signal),
+    staleTime: completed ? Infinity : MINUTE,
+  })
+
+export const headToHeadQuery = (homeId: string, awayId: string, season: number) =>
+  queryOptions({
+    queryKey: ['head-to-head', homeId, awayId, season],
+    queryFn: async ({ signal, client }) => {
+      const meetings = await fetchMeetings(homeId, awayId, season, signal)
+      const results = await Promise.all(
+        meetings.map((meeting) => client.fetchQuery(gameResultQuery(meeting.eventId, true))),
+      )
+      const totals = new Map<string, { id: string; name: string; touchdowns: number }>()
+      for (const result of results) {
+        for (const [playerId, touchdowns] of Object.entries(result.touchdownsByPlayerId)) {
+          const name = result.playerNames[playerId] ?? 'Unknown player'
+          const previous = totals.get(playerId)?.touchdowns ?? 0
+          totals.set(playerId, { id: playerId, name, touchdowns: previous + touchdowns })
+        }
+      }
+      return {
+        dates: meetings.map((meeting) => meeting.date),
+        scorers: [...totals.values()].sort((first, second) => second.touchdowns - first.touchdowns),
+      }
+    },
+    staleTime: Infinity,
+  })
+
+/** Fetches finished games for unsettled legs, writes any new results, and reports when it ran. */
+export const gradingQuery = (eventIds: string[]) =>
+  queryOptions({
+    queryKey: ['grading', eventIds],
+    queryFn: async ({ signal }) => {
+      const checks = await Promise.allSettled(
+        eventIds.map((eventId) => fetchGameResult(eventId, signal)),
+      )
+      const games = checks.flatMap((check) => (check.status === 'fulfilled' ? check.value : []))
+      if (games.some((game) => game.completed)) {
+        groupTickets.update((tickets) => tickets.map((ticket) => gradeTicket(ticket, games)))
+        await dataStore.update((data) => ({
+          ...data,
+          tickets: data.tickets.map((ticket) => gradeTicket(ticket, games)),
+        }))
+      }
+      const failed = checks.length - games.length
+      if (failed > 0) throw new Error(`Couldn't check ${failed} of ${checks.length} games.`)
+      return { checkedAt: Date.now() }
+    },
+    enabled: eventIds.length > 0,
+    refetchInterval: 2 * MINUTE,
+    staleTime: MINUTE,
+  })
+
+export { eventsToGrade }

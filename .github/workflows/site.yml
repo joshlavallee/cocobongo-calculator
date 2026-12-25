@@ -1,0 +1,49 @@
+name: Publish site
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Every morning in season, after the overnight stats update.
+    - cron: '0 13 * 9-12,1,2 *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/cache@v6
+        with:
+          path: .cache
+          key: downloads-${{ github.run_id }}
+          restore-keys: downloads-
+      - run: npm ci
+      # If a source is down, publish with the player data already in the repository.
+      - run: npm run data
+        continue-on-error: true
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: deploy
+        uses: actions/deploy-pages@v5

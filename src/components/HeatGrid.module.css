@@ -1,0 +1,33 @@
+.wrap { min-width: 0; }
+.scroll { overflow-x: auto; padding: 3px; margin: -3px; }
+.grid { border-collapse: separate; border-spacing: 2px; }
+.grid th, .grid td { border: 0; padding: 0; text-align: center; }
+.grid thead th { padding: 0.2rem 0.1rem; }
+.grid thead th:first-child { text-align: left; width: 34%; }
+.grid tr > th:first-child { position: sticky; left: 0; z-index: 2; background: var(--card); }
+.grid tbody th { text-align: left; padding-right: 0.6rem; min-width: 9rem; max-width: 13rem; line-height: 1.25; }
+.grid small { display: block; color: var(--muted); font-size: 0.75rem; font-weight: 400; }
+.player { all: unset; font-weight: 600; font-size: 0.92rem; }
+button.player { cursor: pointer; }
+button.player:hover { text-decoration: underline; }
+button.player:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; border-radius: 4px; }
+.cell { display: block; width: 100%; min-width: 2.55rem; height: 2.15rem; padding: 0; border: 0; border-radius: 5px; font-size: 0.86rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
+.cell:hover { box-shadow: 0 0 0 2px var(--text); }
+.cell:focus-visible { outline: 3px solid var(--cyan); outline-offset: 1px; }
+.cell[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--primary); position: relative; z-index: 1; }
+[data-heat='6'] { background: #c42a2a; color: #ffffff; }
+[data-heat='5'] { background: #f0752e; color: #1a1b26; }
+[data-heat='4'] { background: #fbb23a; color: #1a1b26; }
+[data-heat='3'] { background: #f8e18a; color: #1a1b26; }
+[data-heat='2'] { background: var(--heat-cool); color: var(--text); }
+[data-heat='1'] { background: var(--raised); color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.8rem; }
+.legend li { display: inline-flex; align-items: center; gap: 0.35rem; }
+.legend small { color: var(--muted); }
+.swatch { width: 14px; height: 14px; border-radius: 4px; }
+.tip { position: fixed; z-index: 60; display: grid; gap: 0.45rem; padding: 0.8rem 0.9rem; background: var(--card); color: var(--text); border: 1px solid var(--primary); border-radius: 12px; box-shadow: 0 12px 32px rgb(0 0 0 / 45%); font-size: 0.88rem; line-height: 1.35; pointer-events: none; }
+.tip[data-pinned='true'] { inset: auto 0.5rem 0.5rem; pointer-events: auto; }
+.tipHead { display: flex; align-items: center; gap: 0.5rem; }
+.chip { padding: 0.15rem 0.5rem; border-radius: 6px; font-weight: 700; }
+.reasons { display: grid; gap: 0.3rem; }
+.reasons li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 0.5rem; align-items: start; }

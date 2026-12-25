@@ -1,1 +1,0 @@
-export { WindCard } from "./WindCard";
