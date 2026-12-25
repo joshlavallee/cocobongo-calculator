@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { bookLinesQuery, injuriesQuery, nflQuery, weatherQuery } from '../api/queries.ts'
-import { botTicket } from '../lib/model/bot.ts'
 import { propsForGame, type Prop } from '../lib/model/candidates.ts'
 import { recordFrom } from '../lib/model/groupRecord.ts'
 import { DEFAULT_ALGORITHM } from '../lib/validate.ts'
@@ -11,7 +10,7 @@ import { useGroupTickets } from './tickets.ts'
 
 const isUsual = (algorithm: Algorithm) => (Object.keys(DEFAULT_ALGORITHM) as (keyof Algorithm)[]).every((part) => algorithm[part] === DEFAULT_ALGORITHM[part])
 
-/** Everything the week's games need: downloads, every prop, and the bot's picks. */
+/** Everything the week's games need: downloads, every prop, and what the bot picks from. */
 export function useWeekProps(games: Game[]) {
   const { tickets } = useGroupTickets()
   const algorithm = useAlgorithm()
@@ -42,11 +41,11 @@ export function useWeekProps(games: Game[]) {
 
   // The bot waits for lines and injuries, so its picks don't change in front of people.
   const isBotReady = nfl.isSuccess && !lines.isLoading && !injuries.isLoading && !weather.isLoading
-  const botPicks = useMemo(
+  const botProps = useMemo(
     // Everyone sees the same bot, whatever their own sliders say.
-    () => (isBotReady ? botTicket([...(isUsual(algorithm) ? propsByGame : propsWith(DEFAULT_ALGORITHM)).values()]) : null),
+    () => (isBotReady ? [...(isUsual(algorithm) ? propsByGame : propsWith(DEFAULT_ALGORITHM)).values()] : null),
     [isBotReady, algorithm, propsByGame, propsWith],
   )
-  return { upcoming, hasUpcoming, nfl, weather, lines, injuries, propsByGame, botPicks }
+  return { upcoming, hasUpcoming, nfl, weather, lines, injuries, propsByGame, botProps }
 }
 export type WeekProps = ReturnType<typeof useWeekProps>

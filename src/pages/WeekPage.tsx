@@ -60,7 +60,7 @@ export function WeekPage() {
         key={`${current.season}-${current.seasonType}-${current.week}`}
         current={current} label={label} games={games} ticketWeek={ticketWeek} board={board} botStarted={botStarted} onOpen={openProp}
       />
-      {hasSide && <div className={styles.side}><BotTicket picks={board.botPicks} games={board.upcoming.length} started={botStarted} startsOpen onOpen={openProp} /></div>}
+      {hasSide && <div className={styles.side}><BotTicket props={board.botProps} games={board.upcoming.length} started={botStarted} startsOpen onOpen={openProp} /></div>}
       {open && (
         <PlayerDialog key={open.prop.key} props={board.propsByGame.get(open.prop.game.id) ?? []} initial={open} onClose={() => setOpen(null)} />
       )}
@@ -83,7 +83,7 @@ function WeekGames({ current, label, games, ticketWeek, board, botStarted, onOpe
   const [markets, setMarkets] = useState<ReadonlySet<MarketId>>(new Set(MARKET_IDS))
   const [gameId, setGameId] = useState<string | null>(null)
   const [market, setMarket] = useState<MarketId>('recYds')
-  const { upcoming, hasUpcoming, nfl, weather, lines, injuries, propsByGame, botPicks } = board
+  const { upcoming, hasUpcoming, nfl, weather, lines, injuries, propsByGame, botProps } = board
   const isWide = useIsWide()
   const allProps = useMemo(() => [...propsByGame.values()], [propsByGame])
   const picker = placerFor(current.season, current.seasonType, current.week)
@@ -121,7 +121,7 @@ function WeekGames({ current, label, games, ticketWeek, board, botStarted, onOpe
           <WeekTicket entry={ticketWeek} />
         </section>
       )}
-      {!isWide && (hasUpcoming || botStarted.length > 0) && <BotTicket picks={botPicks} games={upcoming.length} started={botStarted} startsOpen={false} onOpen={onOpen} />}
+      {!isWide && (hasUpcoming || botStarted.length > 0) && <BotTicket props={botProps} games={upcoming.length} started={botStarted} startsOpen={false} onOpen={onOpen} />}
       {games.length > 0 && <GameStrip games={games} chosen={gameId} onChoose={setGameId} weather={weather.data} />}
       <div className={ui.stack}>
         {game ? (

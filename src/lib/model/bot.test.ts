@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { botTicket, pickWithVariety, unusualLine } from './bot.ts'
+import { BOT_STYLE_IDS, botTicket, pickWithVariety, unusualLine } from './bot.ts'
 import { FIT, type Prop } from './candidates.ts'
 import type { MarketId } from './markets.ts'
 
@@ -34,6 +34,28 @@ describe('bot ticket', () => {
   it('takes one pick per game, earliest first', () => {
     const late = prop({ id: '2', game: { id: '2', kickoff: '2026-12-28T18:00Z' } as Prop['game'], mean: 60 })
     expect(botTicket([[late, prop({ id: '2', game: late.game })], [prop()]]).map(({ prop: { game } }) => game.id)).toEqual(['1', '2'])
+  })
+  describe('styles', () => {
+    const tdFit = FIT['td:RB']!
+    const scorer = (id: string, mean: number, changes: Partial<Prop> = {}) => prop({ id, market: 'td', fit: tdFit, average: 0.5, own: mean, mean, ...changes })
+    const games = [[scorer('1', 0.4), scorer('1', 0.9), prop()], [scorer('2', 0.7)], [scorer('3', 1.1)]]
+    it('TD Only takes the likeliest scorer in every game', () => {
+      expect(botTicket(games, 'td').map(({ prop: { mean }, line }) => [mean, line])).toEqual([[0.9, 1], [0.7, 1], [1.1, 1]])
+    })
+    it('Multi TD takes two or more, from the best half of the games', () => {
+      expect(botTicket(games, 'multiTd').map(({ prop: { mean }, line }) => [mean, line])).toEqual([[0.9, 2], [1.1, 2]])
+    })
+    it('Safest beats Best Bet, which beats Mongo, for the same player', () => {
+      const [safest, best, mongo] = (['safest', 'best', 'mongo'] as const).map((style) => botTicket([[prop()]], style)[0]!)
+      expect(safest!.line).toBeGreaterThanOrEqual(10)
+      expect(safest!.chance).toBeGreaterThan(best!.chance)
+      expect(best!.chance).toBeGreaterThan(mongo!.chance)
+      expect(mongo!.chance).toBeGreaterThanOrEqual(0.12)
+      expect(mongo!.chance).toBeLessThanOrEqual(0.25)
+    })
+    it('skips injured players whatever the style', () => {
+      for (const style of BOT_STYLE_IDS) expect(botTicket([[scorer('1', 0.9, { injury: { status: 'Questionable', detail: null } })]], style)).toEqual([])
+    })
   })
   it('mixes props, but keeps the best one when there is no other choice', () => {
     const option = (market: MarketId, chance: number) => ({ market, line: 1, chance, usual: 0.2 })

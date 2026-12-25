@@ -1,5 +1,5 @@
-import { useId, useRef, useState } from 'react'
-import type { BotPick } from '../lib/model/bot.ts'
+import { useId, useMemo, useRef, useState } from 'react'
+import { BOT_STYLE_IDS, BOT_STYLES, botTicket, type BotPick, type BotStyle } from '../lib/model/bot.ts'
 import type { Prop } from '../lib/model/candidates.ts'
 import type { Leg } from '../types.ts'
 import { lineText } from '../lib/describe.ts'
@@ -10,26 +10,30 @@ import { HeatTip } from './HeatGrid.tsx'
 import { PickList } from './SeasonWeeks.tsx'
 import heatStyles from './HeatGrid.module.css'
 import styles from './BotTicket.module.css'
+import propStyles from './props.module.css'
 import ui from '../ui.module.css'
 
 interface Focus { pick: BotPick; box: DOMRect; pinned: boolean }
 
 interface BotTicketProps {
-  /** Null while they are being worked out. */
-  picks: BotPick[] | null
+  /** What each game offers. Null while that is being worked out. */
+  props: Prop[][] | null
   games: number
-  /** Picks saved before kickoff, for games that have started. They can't change any more. */
+  /** Best Bet picks saved before kickoff, for games that have started. They can't change any more. */
   started: Leg[]
   startsOpen: boolean
   onOpen: (prop: Prop, line: number) => void
 }
 
-/** One pick per game that is likely this week but wouldn't be in a normal one. */
-export function BotTicket({ picks, games, started, startsOpen, onOpen }: BotTicketProps) {
+/** The bot's ticket, in the style of your choice. Only Best Bet is saved and scored against us. */
+export function BotTicket({ props, games, started, startsOpen, onOpen }: BotTicketProps) {
+  const [style, setStyle] = useState<BotStyle>('best')
+  const picks = useMemo(() => props && botTicket(props, style), [props, style])
   const [focus, setFocus] = useState<Focus | null>(null)
   const usedTouch = useRef(false)
   const tipId = useId()
   const hide = () => setFocus((current) => (current?.pinned ? current : null))
+  const isBest = style === 'best'
   const expected = picks?.reduce((sum, { chance }) => sum + chance, 0) ?? 0
 
   return (
@@ -37,9 +41,12 @@ export function BotTicket({ picks, games, started, startsOpen, onOpen }: BotTick
       <details open={startsOpen}>
         <summary className={styles.title}><h2>🤖 CogoBongo Bot Ticket</h2></summary>
         <div className={ui.tight}>
-          <p className={ui.muted}>One pick per game that's likely this week but out of the ordinary for the player. Hover a pick to see why, or tap it on a phone.</p>
-          {started.length > 0 && <div className={ui.tight}><h3>Started</h3><PickList legs={started} /></div>}
-          {games > 0 && started.length > 0 && <h3>Still to come</h3>}
+          <div className={`${propStyles.segments} ${styles.styles}`} role="group" aria-label="Kind of ticket">
+            {BOT_STYLE_IDS.map((id) => <button key={id} type="button" aria-pressed={style === id} onClick={() => { setStyle(id); setFocus(null) }}>{BOT_STYLES[id].label}</button>)}
+          </div>
+          <p className={ui.muted}>{BOT_STYLES[style].description} Hover a pick to see why, or tap it on a phone.</p>
+          {isBest && started.length > 0 && <div className={ui.tight}><h3>Started</h3><PickList legs={started} /></div>}
+          {isBest && games > 0 && started.length > 0 && <h3>Still to come</h3>}
           {games === 0 ? null : picks === null ? <p role="status" className={ui.muted}>Working out the picks…</p> : picks.length === 0 ? <p>Nothing stands out in the games left this week.</p> : (
             <>
               <ul className={styles.picks}>
@@ -67,7 +74,7 @@ export function BotTicket({ picks, games, started, startsOpen, onOpen }: BotTick
                   )
                 })}
               </ul>
-              <p className={ui.muted}>About {Math.round(expected)} of {picks.length} should hit.{games > picks.length && ` Nothing stands out in the other ${games - picks.length === 1 ? 'game' : `${games - picks.length} games`}.`} Click a pick for the player's full history.</p>
+              <p className={ui.muted}>About {expected < 1 ? 'one or none' : Math.round(expected)} of {picks.length} should hit.{style !== 'multiTd' && games > picks.length && ` Nothing stands out in the other ${games - picks.length === 1 ? 'game' : `${games - picks.length} games`}.`} Click a pick for the player's full history.</p>
             </>
           )}
         </div>

@@ -26,7 +26,7 @@ Choose a game for its kickoff, weather, betting line and who is missing, and who
 
 <img src="docs/screenshots/game.webp" alt="A game page for Packers at Bears with weather, betting line and missing players" width="900">
 
-**CogoBongo Bot Ticket** picks one prop per game that is likely this week but would be out of the ordinary for that player, and says why. Its picks are saved before each kickoff, so its record can't be improved with hindsight.
+**CogoBongo Bot Ticket** picks one prop per game that is likely this week but would be out of the ordinary for that player, and says why. Switch it to Safest, TD Only, Multi TD or Mongo (long shots) for other kinds of ticket. The Best Bet picks are saved before each kickoff, so its record can't be improved with hindsight.
 
 Once games start, **our ticket updates live**: how far each pick has got, how far it has to go, and the time left in the game.
 
@@ -143,6 +143,15 @@ chance     = how often players with that projection reached the line
 A pick must be at least 40% likely this week, above the player's average, and less than 50% likely in a normal game for them. The bot takes the line this week helps most, prefers players the game itself helps (injuries, matchup, form) over ones only the sportsbook line favours, and mixes the kinds of prop.
 
 On 192 games of 2026 it said 56% and hit 56%, for lines those players normally reach 30% of the time. On 2025 it said 52% and hit 50%, but the model was fitted on that season. `src/lib/model/bot.ts` holds the rule.
+
+That is **Best Bet**, the default, and the only one saved and scored against us. The other styles, on the same games:
+
+| Style | Picks | 2026 said / hit | 2025 said / hit |
+|---|---|---|---|
+| Safest | Likeliest pick per game, at a line of at least half the player's average | 88% / 90% | 86% / 87% |
+| TD Only | Likeliest touchdown scorer per game | 50% / 53% | 48% / 47% |
+| Multi TD | Likeliest to score twice, from the best half of the games | 21% / 26% | 19% / 22% |
+| Mongo | 12% to 25% chances that this week helps | 22% / 21% | 21% / 26% |
 
 ## Where to change things
 
