@@ -3,6 +3,7 @@ import type { KeyPlayer, TeamNews } from '../lib/model/absences.ts'
 import { impliedTotals, type Prop } from '../lib/model/candidates.ts'
 import { MARKET_IDS, MARKETS, type MarketId } from '../lib/model/markets.ts'
 import type { Game, GameTeam, KickoffWeather } from '../types.ts'
+import { BumsInGame } from './Bums.tsx'
 import { ChartTitle } from './ChartTitle.tsx'
 import { GameFacts } from './Conditions.tsx'
 import { HeatGrid, HeatLegend } from './HeatGrid.tsx'
@@ -31,6 +32,7 @@ export function GameBoard({ game, props, isLoading, weather, weatherLoading, mar
   const [showRecap, setShowRecap] = useState(false)
   const upcoming = game.state === 'pre'
   const rows = props.filter((prop) => prop.market === market).sort((first, second) => second.mean - first.mean)
+  const players = [...new Map(props.map(({ player }) => [player.id, player])).values()]
   const newsOf = (team: GameTeam) => props.find((prop) => prop.player.team === team.abbreviation)?.ownNews
 
   return (
@@ -46,6 +48,7 @@ export function GameBoard({ game, props, isLoading, weather, weatherLoading, mar
           </div>
         </section>
       )}
+      {upcoming && <BumsInGame players={players} />}
       {upcoming && (
         <section className={styles.section}>
           <ChartTitle lesson="heat">Chance of reaching each line</ChartTitle>

@@ -40,6 +40,8 @@ Every week's ticket, with what hit, what missed and what it would have paid. Ope
 
 <img src="docs/screenshots/past-tickets.webp" alt="A past ticket with 5 of 9 picks hit, and two picks highlighted for the Titans and Lions game" width="900">
 
+**BUMS**, at the top of the page, names players who blew a chance they should have taken: an end zone drop, two failed carries from inside the 5, a fumble at the goal line. One offence makes a 🍑 BUM, and a second before a good game gets them 🚔 BANNED. Players we've picked have a solid label, and 💸 marks the ones who cost us a pick. The labels follow them around the site, and the Playbook has the full rules.
+
 ### Insight and Research
 
 **Insight** looks for our habits: how we do against the bot, who keeps letting us down, what each extra pick costs, whether yards or catches would have beaten our touchdowns, our hit rate by prop, position, odds and weather, and how tickets were lost. **Research** covers the league: who keeps reaching a line, which defences to target, what injuries and weather do, and how accurate the estimates are.
@@ -68,7 +70,7 @@ npm run dev        # http://localhost:5173
 | Command | What it does |
 |---|---|
 | `npm run data` | Refreshes player history and defence ratings, then saves the bot's picks. Run it each week. |
-| `npm run stats`, `npm run bot` | The two halves of `npm run data` |
+| `npm run stats`, `npm run bums`, `npm run bot` | The parts of `npm run data` |
 | `npm run discord -- picks` | Shows the Discord message without sending it. Also `results`. |
 | `npm run tickets` | Reads and grades the pictures in `tickets/` |
 | `npm run discord-tickets` | Adds the tickets posted on Discord. The publish step runs it. |
@@ -159,6 +161,7 @@ That is **Best Bet**, the default, and the only one saved and scored against us.
 |---|---|
 | Who places the bet each week | `src/lib/schedule.ts` |
 | The words that explain each chart | `src/lib/lessons.ts` |
+| What makes a bum, and how a ban is lifted | `src/lib/bums.ts`, `src/lib/keyPlays.ts` |
 | How a slip is read | `src/lib/readSlip.ts` |
 
 ## Where the data comes from
@@ -166,10 +169,11 @@ That is **Best Bet**, the default, and the only one saved and scored against us.
 | Source | Used for | Refreshed |
 |---|---|---|
 | nflverse | Player games, snap counts, defence ratings | `npm run data` |
+| nflverse play-by-play, with FTN's hand charting | Drops, goal-line carries and fumbles, for the bum labels | `npm run data` |
 | ESPN | Schedule, live and final results, injuries, team colours, DraftKings lines | Live |
 | Open-Meteo | Forecasts and past weather | Live, and `npm run data` |
 
-`public/data/nfl.json`, `public/data/bot.json` and `src/lib/model/fit.json` are generated. Downloads are kept in `.cache/`.
+`public/data/nfl.json`, `public/data/bums.json`, `public/data/bot.json` and `src/lib/model/fit.json` are generated. Downloads are kept in `.cache/`.
 
 ## Limitations
 
@@ -179,6 +183,7 @@ That is **Best Bet**, the default, and the only one saved and scored against us.
 - **No real playoff slip has been read yet.** The dates and rounds are tested with made-up ones.
 - **Live numbers follow ESPN's box score**, so they can trail the broadcast, and a pick that is "there now" can still slip back until the game ends.
 - **Overs only.** Unders, kickers, defences and first-scorer props aren't supported.
+- **Drops are charted by hand** and arrive a few days after the games, so a bum label can be late. Nobody records whether a failed carry was the runner's fault or the blocking.
 - **Absences are inferred** from injury reports and who played last week, so late news can be missed.
 - **A player with no recorded stats** waits until `npm run tickets` can tell from snap counts whether they played.
 - **Only the group ticket is tracked.** $5 slips are skipped as personal parlays, except in the weeks after the turns run out, when everyone places the same $5 ticket. Those payouts are shown at eight times the slip, as one $40 ticket.

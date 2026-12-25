@@ -1,6 +1,7 @@
 import { useDeferredValue, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { nflQuery } from '../api/queries.ts'
+import { BumReason, BumTag } from '../components/Bums.tsx'
 import { ChartTitle } from '../components/ChartTitle.tsx'
 import { CalibrationChart, HeatTable } from '../components/charts.tsx'
 import { PlayerGames, Splits } from '../components/PlayerDialog.tsx'
@@ -88,7 +89,7 @@ function Reliable({ data }: { data: NflData }) {
           {rows.map(({ player, games, hits, average }) => (
             <li key={player.id} className={propStyles.row}>
               <button type="button" className={propStyles.open} aria-pressed={player === chosen} onClick={() => setChosenId(player.id)}>
-                <span className={propStyles.name}>{player.name} <small>{player.position} {player.team}</small></span>
+                <span className={propStyles.name}>{player.name} <BumTag playerId={player.id} /> <small>{player.position} {player.team}</small></span>
                 <span className={ui.muted}>averages {average.toFixed(1)}</span>
               </button>
               <span className={propStyles.chance}><b>{hits} of {games}</b><span className={propStyles.meter} aria-hidden="true"><i style={{ width: `${(hits / games) * 100}%` }} /></span></span>
@@ -98,6 +99,7 @@ function Reliable({ data }: { data: NflData }) {
         {chosen && (
           <div className={ui.stack} style={{ alignContent: 'start' }}>
             <h4>{chosen.name}, {lineText(market, line)}</h4>
+            <BumReason playerId={chosen.id} />
             <PlayerGames player={chosen} market={market} line={line} count={17} />
             <Splits player={chosen} market={market} line={line} />
           </div>

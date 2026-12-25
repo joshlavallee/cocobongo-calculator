@@ -5,9 +5,9 @@ import { FULL_STRENGTH, offenceLineup, recentShare, STARTER_SHARE, UNITS, type L
 import type { Position } from '../../src/types.ts'
 import { gameWeather, isRoofed, loadGames, loadPlayers, loadSnaps, loadWeeks, type Row } from './source.ts'
 
-const POSITIONS: Record<string, Position> = { QB: 'QB', RB: 'RB', FB: 'RB', WR: 'WR', TE: 'TE' }
+export const POSITIONS: Record<string, Position> = { QB: 'QB', RB: 'RB', FB: 'RB', WR: 'WR', TE: 'TE' }
 const ESPN_TEAMS: Record<string, string> = { LA: 'LAR', WAS: 'WSH' }
-const espnTeam = (team = '') => ESPN_TEAMS[team] ?? team
+export const espnTeam = (team = '') => ESPN_TEAMS[team] ?? team
 const toNumber = (text = '') => Number(text) || 0
 
 export interface Appearance extends GameLog {

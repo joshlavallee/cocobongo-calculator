@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import type { Game, WeekRef } from '../types.ts'
+import { unpackBums, type BumFile } from '../lib/bums.ts'
 import { unpackNfl, type NflFile } from '../lib/model/nflFile.ts'
 import { eventsToGrade, gradeTicket } from '../lib/tickets.ts'
 import { botTickets, groupTickets } from '../state/groupTickets.ts'
@@ -39,6 +40,14 @@ export const weekQuery = (ref: WeekRef, initial?: { games: Game[]; updatedAt: nu
 export const nflQuery = queryOptions({
   queryKey: ['nfl'],
   queryFn: async ({ signal }) => unpackNfl((await fetchJson(`${import.meta.env.BASE_URL}data/nfl.json`, signal)) as NflFile),
+  staleTime: 60 * MINUTE,
+  gcTime: Infinity,
+})
+
+/** Every wasted chance this season, for the bum labels. */
+export const bumsQuery = queryOptions({
+  queryKey: ['bums'],
+  queryFn: async ({ signal }) => unpackBums((await fetchJson(`${import.meta.env.BASE_URL}data/bums.json`, signal)) as BumFile),
   staleTime: 60 * MINUTE,
   gcTime: Infinity,
 })

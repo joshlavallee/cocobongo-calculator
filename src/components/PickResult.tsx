@@ -3,6 +3,7 @@ import { LEG_MARKETS } from '../lib/model/markets.ts'
 import { formatAmerican } from '../lib/odds.ts'
 import type { LivePick } from '../lib/tickets.ts'
 import type { Leg, LegResult } from '../types.ts'
+import { BumTag, MissEvidence } from './Bums.tsx'
 import styles from './PickResult.module.css'
 import ui from '../ui.module.css'
 
@@ -69,7 +70,7 @@ export function PickResult({ leg, live = null }: { leg: Leg; live?: LivePick | n
       {live ? <LiveMark reached={live.reached} /> : <ResultMark result={leg.result} />}
       <div className={styles.body}>
         <div>
-          <b>{leg.playerName}</b>{leg.odds !== null && ` ${formatAmerican(leg.odds)}`}{' '}
+          <b>{leg.playerName}</b>{leg.result === 'pending' && <> <BumTag playerId={leg.playerId} /></>}{leg.odds !== null && ` ${formatAmerican(leg.odds)}`}{' '}
           <span className={ui.muted}>
             {[leg.position, leg.teamAbbreviation && `${leg.teamAbbreviation} vs ${leg.opponentAbbreviation ?? '?'}`].filter(Boolean).join(' · ')}
           </span>
@@ -79,6 +80,7 @@ export function PickResult({ leg, live = null }: { leg: Leg; live?: LivePick | n
           {showsActual && isYesOrNo(leg) && <span className={live ? (live.reached ? ui.good : ui.muted) : leg.result === 'hit' ? ui.good : ui.bad}> · {outcome(leg, actual)}{live && !live.reached && ' yet'}</span>}
         </div>
         {showsActual && !isYesOrNo(leg) && <Scale leg={leg} actual={actual} isLive={live !== null} />}
+        {leg.result === 'miss' && <MissEvidence leg={leg} />}
         {live && <div className={styles.live}>{live.reached ? 'There now' : 'Live'} · {live.statusText}</div>}
         {leg.needsReview && <div className={ui.warn}>No stats recorded. If they didn't play, it is probably void.</div>}
       </div>

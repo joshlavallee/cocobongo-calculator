@@ -64,6 +64,8 @@ jobs:
       # If a source is down, publish with the player data already in the repository.
       - run: npm run stats
         continue-on-error: true
+      - run: npm run bums
+        continue-on-error: true
       # Must not be skipped: it carries over the picks already published. If it fails, the live site stays as it is.
       - run: npm run bot
       # Must not be skipped either, for the same reason.

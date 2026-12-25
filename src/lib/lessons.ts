@@ -102,5 +102,18 @@ export const LESSONS = {
     ],
     takeaway: "Here half the losing tickets missed four or more. Skipping one game wouldn't save those. Safer picks would do more.",
   },
+  bums: {
+    title: 'Bums and bans',
+    question: 'Who wasted a chance they should have taken?',
+    points: [
+      ['🍑 BUM', 'means one offence. A good game clears it.'],
+      ['🚔 BANNED', 'means another offence before making up for the last one. It takes two good games to come back.'],
+      ['A good game', 'has a touchdown. If they missed our catches or yards pick, reaching that line counts too.'],
+      ['A solid label', "is a player we've picked this season. An outline is anyone else."],
+      ['💸', 'means it cost us a pick. It stays all season.'],
+      ['Catches and yards', "count only on our own missed picks, when the player's drops would have covered the gap."],
+    ],
+    takeaway: "Player A dropped a touchdown we needed, so they're a bum until they score. Player B was stopped twice from inside the 5, then did it again: leave them off the ticket until they've scored in two games. Everyone starts a new season clear, and labels never change the chances.",
+  },
 } satisfies Record<string, Lesson>
 export type LessonId = keyof typeof LESSONS

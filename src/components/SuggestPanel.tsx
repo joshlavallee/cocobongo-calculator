@@ -8,6 +8,7 @@ import { formatPercent } from '../lib/odds.ts'
 import { DEFAULT_ALGORITHM } from '../lib/validate.ts'
 import { saveAlgorithm, useAlgorithm } from '../state/algorithm.ts'
 import type { Algorithm } from '../types.ts'
+import { BumTag } from './Bums.tsx'
 import { Icon } from './icons.tsx'
 import heatStyles from './HeatGrid.module.css'
 import styles from './props.module.css'
@@ -60,7 +61,7 @@ export function SuggestPanel({ games, style, onStyle, markets, onMarkets, onOpen
             {picks.map(({ prop, line, chance: legChance }) => (
               <li key={prop.key} className={styles.row} style={{ gridTemplateColumns: 'minmax(0, 1fr) auto' }}>
                 <button type="button" className={styles.open} onClick={() => onOpen(prop, line)}>
-                  <span className={styles.name}>{prop.player.name} <small>{prop.game.away.abbreviation} at {prop.game.home.abbreviation}</small></span>
+                  <span className={styles.name}>{prop.player.name} <BumTag playerId={prop.player.id} /> <small>{prop.game.away.abbreviation} at {prop.game.home.abbreviation}</small></span>
                   <span className={styles.prop}>{lineText(prop.market, line)}</span>
                 </button>
                 <span className={heatStyles.chip} data-heat={heatOf(legChance).level}>{formatPercent(legChance)}</span>

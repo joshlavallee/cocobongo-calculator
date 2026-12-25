@@ -1,0 +1,19 @@
+.badge { --tone: var(--warn); display: inline-block; padding: 0 0.4rem; border: 1px solid var(--tone); border-radius: 6px; color: var(--tone); font-size: 0.68rem; font-weight: 700; line-height: 1.55; letter-spacing: 0.02em; white-space: nowrap; vertical-align: 0.08em; }
+.badge[data-status='banned'] { --tone: var(--bad); }
+.badge[data-ours='true'] { background: var(--tone); color: var(--card); }
+.badge[title] { cursor: help; }
+.callout { --tone: var(--warn); display: grid; align-content: start; justify-items: start; gap: 0.3rem; padding: 0.6rem 0.8rem; border-left: 3px solid var(--tone); border-radius: 6px; background: color-mix(in oklab, var(--tone) 9%, transparent); font-size: 0.875rem; }
+.callout[data-status='banned'] { --tone: var(--bad); }
+.callout > div { width: 100%; }
+.callout small, .cards small { color: var(--muted); font-weight: 400; }
+.callout li b { font-weight: 500; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0.6rem; }
+details > .cards { margin-top: 0.7rem; }
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 0.6rem 1.25rem; font-size: 0.875rem; }
+.rules dt { font-weight: 600; }
+.rules dd { color: var(--muted); }
+.evidence { display: grid; gap: 0.15rem; margin-top: 0.25rem; color: var(--muted); font-size: 0.8rem; }
+.verdict { justify-self: start; padding: 0.15rem 0.5rem; border-radius: 6px; background: color-mix(in oklab, var(--warn) 16%, transparent); color: var(--warn); font-weight: 600; }
+.verdicts th small { display: block; color: var(--muted); font-weight: 400; }
+.examples { display: grid; gap: 0.5rem; }
+.examples li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; font-size: 0.875rem; }

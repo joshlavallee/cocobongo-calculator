@@ -3,6 +3,7 @@ import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import { MenuDrawer } from './components/MenuDrawer.tsx'
 import { ThemeToggle } from './components/ThemeToggle.tsx'
 import { WeekPage } from './pages/WeekPage.tsx'
+import { BumsProvider } from './state/bums.tsx'
 import { useAutoGrade } from './state/useAutoGrade.ts'
 import { useRoute, type Route } from './state/route.ts'
 import styles from './App.module.css'
@@ -53,7 +54,7 @@ export function App() {
         <ErrorBoundary key={route.page}>
           <Suspense fallback={<p className={ui.muted}>Loading…</p>}>
             <AutoGrade />
-            <Page route={route} />
+            <BumsProvider><Page route={route} /></BumsProvider>
           </Suspense>
         </ErrorBoundary>
       </main>

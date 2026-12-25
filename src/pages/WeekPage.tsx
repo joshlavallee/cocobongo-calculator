@@ -1,6 +1,7 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { currentScoreboardQuery, weekQuery } from '../api/queries.ts'
+import { BumTag } from '../components/Bums.tsx'
 import { ChartTitle } from '../components/ChartTitle.tsx'
 import { ConditionIcons } from '../components/Conditions.tsx'
 import { GameBoard, MarketTabs, roleOf } from '../components/GameBoard.tsx'
@@ -194,7 +195,7 @@ function PlayerSearch({ props, onOpen }: { props: Prop[][]; onOpen: (prop: Prop,
       {wanted.length >= 2 && (
         <>
           <p role="status" className={ui.muted}>{matches.length === 0 ? 'No available player matches.' : `${matches.length} shown. Choose one for their heat map.`}</p>
-          <div className={ui.row}>{matches.map((prop) => <button key={prop.player.id} type="button" className={propStyles.chip} onClick={() => onOpen(prop, MARKETS[prop.market].columns[0]!)}>{prop.player.name} · {prop.player.team}</button>)}</div>
+          <div className={ui.row}>{matches.map((prop) => <button key={prop.player.id} type="button" className={propStyles.chip} onClick={() => onOpen(prop, MARKETS[prop.market].columns[0]!)}>{prop.player.name} · {prop.player.team}&nbsp;<BumTag playerId={prop.player.id} /></button>)}</div>
         </>
       )}
     </div>

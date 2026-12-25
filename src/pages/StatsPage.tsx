@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { nflQuery } from '../api/queries.ts'
+import { BumTag } from '../components/Bums.tsx'
 import { ChartTitle } from '../components/ChartTitle.tsx'
 import { LossBars, RecordRanges, SizeTable } from '../components/charts.tsx'
 import propStyles from '../components/props.module.css'
@@ -131,6 +132,11 @@ function BotScore({ tickets }: { tickets: Ticket[] }) {
   )
 }
 
+/** Patterns are grouped by name, so the label finds the player through one of their picks. */
+function PlayerTag({ legs, dimension, name }: { legs: SettledLeg[]; dimension: DimensionId; name: string }) {
+  return dimension === 'player' && <BumTag playerId={legs.find(({ leg }) => leg.playerName === name)?.leg.playerId ?? null} />
+}
+
 function Repeats({ legs }: { legs: SettledLeg[] }) {
   const titles = { player: 'Players', team: 'Teams' }
   return (
@@ -143,7 +149,7 @@ function Repeats({ legs }: { legs: SettledLeg[] }) {
             <h4>{titles[dimension]}</h4>
             {rows.length === 0 && <p className={ui.muted}>Nobody yet.</p>}
             <ul className={ui.tight}>
-              {rows.map(({ label, hits, picks, expected }) => <li key={label}><b>{label}</b>: {hits} of {picks} hit{expected !== null && <span className={ui.muted}>, expected {formatPercent(expected)}</span>}</li>)}
+              {rows.map(({ label, hits, picks, expected }) => <li key={label}><b>{label}</b> <PlayerTag legs={legs} dimension={dimension} name={label} />: {hits} of {picks} hit{expected !== null && <span className={ui.muted}>, expected {formatPercent(expected)}</span>}</li>)}
             </ul>
           </div>
         ))}
@@ -186,7 +192,7 @@ function Standouts({ legs }: { legs: SettledLeg[] }) {
               <ul className={ui.tight}>
                 {rows.map((row) => (
                   <li key={`${row.dimension}-${row.label}`}>
-                    <b>{row.label}</b> <span className={ui.muted}>({DIMENSIONS[row.dimension].label.toLowerCase()})</span>: {row.hits} of {row.picks} hit, {formatPercent(row.hitRate)} against {formatPercent(row.expected)} expected
+                    <b>{row.label}</b> <PlayerTag legs={legs} dimension={row.dimension} name={row.label} /> <span className={ui.muted}>({DIMENSIONS[row.dimension].label.toLowerCase()})</span>: {row.hits} of {row.picks} hit, {formatPercent(row.hitRate)} against {formatPercent(row.expected)} expected
                   </li>
                 ))}
               </ul>

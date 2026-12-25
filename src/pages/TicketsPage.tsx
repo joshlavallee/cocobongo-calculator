@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { currentScoreboardQuery } from '../api/queries.ts'
+import { BumsSection } from '../components/Bums.tsx'
 import { WeekRecap } from '../components/WeekRecap.tsx'
 import { PickDots, sundayOf, weekStatus } from '../components/SeasonWeeks.tsx'
 import { formatMoney } from '../lib/odds.ts'
@@ -56,6 +57,7 @@ export default function TicketsPage() {
       {error && <p role="alert" className={ui.warn}>{error.message} Will try again shortly.</p>}
       {!error && unchecked > 0 && <p role="alert" className={ui.warn}>Couldn't check {unchecked} {unchecked === 1 ? 'game' : 'games'}. Will try again shortly.</p>}
       {failed && <p role="alert" className={ui.warn}>Some tickets couldn't be loaded. Reload to try again.</p>}
+      <BumsSection />
       {seasons.map(({ season, weeks }) => <Season key={season} season={season} weeks={weeks} open={open} onToggle={toggle} />)}
     </div>
   )

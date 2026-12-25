@@ -32,14 +32,16 @@ export async function cached(name: string, url: string, refresh: boolean): Promi
 
 export type Row = Record<string, string>
 
-export function parseCsv(text: string): Row[] {
+/** Give it columns to keep when the file has hundreds, to save memory. */
+export function parseCsv(text: string, keep?: readonly string[]): Row[] {
   const [header = '', ...lines] = text.split('\n').filter(Boolean)
   const names = header.split(',')
+  const wanted = names.flatMap((name, index) => (!keep || keep.includes(name) ? [[name, index] as const] : []))
   return lines.map((line) => {
     const cells = line.includes('"')
       ? [...line.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,]*))/g)].map((match) => match[1] ?? match[2] ?? '')
       : line.split(',')
-    return Object.fromEntries(names.map((name, index) => [name, cells[index] ?? '']))
+    return Object.fromEntries(wanted.map(([name, index]) => [name, cells[index] ?? '']))
   })
 }
 
@@ -51,6 +53,23 @@ export const loadPlayers = () => table('players/players.csv.gz', true)
 export const loadSnaps = (season: number, isCurrent: boolean) => table(`snap_counts/snap_counts_${season}.csv.gz`, isCurrent)
 export const loadWeeks = (season: number, isCurrent: boolean) =>
   table(`stats_player/stats_player_week_${season}.csv.gz`, isCurrent)
+
+/** Every play of a season, with only the columns src/lib/keyPlays.ts and scripts/update-bums.ts read. */
+export async function loadPlays(season: number, isCurrent: boolean): Promise<Row[]> {
+  const name = `play_by_play_${season}.csv.gz`
+  return parseCsv(gunzipSync(await cached(name, `${NFLVERSE}/pbp/${name}`, isCurrent)).toString(), PLAY_COLUMNS)
+}
+const PLAY_COLUMNS = [
+  'game_id', 'play_id', 'week', 'posteam', 'defteam', 'play_type', 'yardline_100', 'yards_gained', 'air_yards', 'two_point_attempt', 'qb_kneel', 'qb_spike', 'aborted_play',
+  'complete_pass', 'interception', 'interception_player_name', 'pass_defense_1_player_id', 'pass_defense_1_player_name',
+  'receiver_player_id', 'rusher_player_id', 'td_player_id', 'fumble_lost', 'fumbled_1_player_id', 'fumbled_1_team', 'fumble_recovery_1_team',
+]
+
+/** FTN's hand charting of each play: drops, contested and catchable passes. It runs a few days behind the scores. */
+export async function loadCharting(season: number, isCurrent: boolean): Promise<Row[]> {
+  const name = `ftn_charting_${season}.csv`
+  return parseCsv((await cached(name, `${NFLVERSE}/ftn_charting/${name}`, isCurrent)).toString())
+}
 
 /** Schedule times are US Eastern. */
 export function kickoffTime(game: Row): number {
