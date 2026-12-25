@@ -2,8 +2,8 @@
 .tight { display: grid; gap: 0.5rem; min-width: 0; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .between { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.6rem; }
-.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; min-width: 0; }
-.muted { color: var(--muted); font-size: 0.9rem; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.25rem; min-width: 0; }
+.muted { color: var(--muted); font-size: 0.875rem; }
 .good { color: var(--good); }
 .bad { color: var(--bad); }
 .warn { color: var(--warn); }
@@ -11,25 +11,28 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
-  padding: 0.4rem 0.9rem;
+  min-height: 38px;
+  padding: 0.35rem 1.05rem;
   background: var(--raised);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
   color: var(--text);
-  font-weight: 600;
+  font-size: 0.875rem;
+  font-weight: 500;
   text-decoration: none;
   cursor: pointer;
 }
 .button:hover { border-color: var(--primary); }
 .button:disabled { opacity: 0.55; cursor: not-allowed; }
 .primary { composes: button; background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
-.tag { padding: 0.05rem 0.5rem; border: 1px solid currentColor; border-radius: 99px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
-.field { display: grid; gap: 0.25rem; min-width: 0; font-size: 0.9rem; }
+.tag { padding: 0.05rem 0.5rem; border: 1px solid currentColor; border-radius: 99px; font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
+.field { display: grid; gap: 0.25rem; min-width: 0; font-size: 0.85rem; color: var(--muted); }
+.field > :is(input, select) { color: var(--text); font-size: 0.9375rem; }
 .scroll { overflow-x: auto; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem; }
 .tile { composes: card; display: grid; }
 .tile dt { color: var(--muted); font-size: 0.85rem; }
-.tile dd { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.tile dd + dd { font-size: 0.85rem; font-weight: 400; color: var(--muted); }
+.tile dd { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.tile dd + dd { font-size: 0.85rem; font-weight: 400; letter-spacing: 0; color: var(--muted); }
 .formGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem; align-items: end; }
+@media (max-width: 600px) { .card { padding: 1rem; } }

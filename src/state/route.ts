@@ -1,10 +1,15 @@
 import { useSyncExternalStore } from 'react'
 
-export interface Route { page: 'week' | 'tickets' | 'stats' | 'research' | 'group' }
+const PAGES = ['week', 'research', 'stats', 'tickets', 'group', 'playbook'] as const
+export interface Route {
+  page: (typeof PAGES)[number]
+  /** A part of the page to go to, such as one Playbook lesson. */
+  section: string | undefined
+}
 
 export function parseRoute(hash: string): Route {
-  const [page = ''] = hash.replace(/^#\/?/, '').split('/')
-  return page === 'tickets' || page === 'stats' || page === 'research' || page === 'group' ? { page } : { page: 'week' }
+  const [name, section] = hash.replace(/^#\/?/, '').split('/')
+  return { page: PAGES.find((page) => page === name) ?? 'week', section }
 }
 
 const subscribe = (listener: () => void) => {

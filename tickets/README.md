@@ -19,7 +19,7 @@ Put each week's $40 bet365 screenshot here, then run `npm run tickets`.
 
 Same Game Parlays, sacks and game totals ("Over 48.5") are read too. A player without any stats counts as a miss if they were on the field, and as a refund if they never played.
 
-The Past Tickets page and the week strip show which weeks still have no ticket.
+The Past Tickets page shows which weeks still have no ticket.
 
 Slips of $5 or less are skipped as personal parlays, except from week 17 on, when everyone places the same $5 ticket. One person's picture is enough. Its payout is multiplied by eight, so it compares with the $40 weeks. Deleting a picture and running the command again removes its ticket.
 

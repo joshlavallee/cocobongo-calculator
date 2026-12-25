@@ -1,11 +1,9 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { nflQuery } from '../api/queries.ts'
-import { SeasonWeeks } from '../components/SeasonWeeks.tsx'
-import { RecordRanges } from '../components/charts.tsx'
-import chartStyles from '../components/charts.module.css'
+import { ChartTitle } from '../components/ChartTitle.tsx'
+import { LossBars, RecordRanges } from '../components/charts.tsx'
 import propStyles from '../components/props.module.css'
-import { lineText } from '../lib/describe.ts'
 import { expectedChance } from '../lib/model/groupRecord.ts'
 import { ticketResult } from '../lib/tickets.ts'
 import { breakdown, DIMENSIONS, missesPerTicket, nearMisses, SAFE_CHANCE, saferProps, settledLegs, standouts, type DimensionId, type SettledLeg } from '../lib/insights.ts'
@@ -31,8 +29,7 @@ export default function StatsPage() {
 
   return (
     <div className={ui.stack}>
-      <h2>Insights</h2>
-      <SeasonWeeks />
+      <h2>Insight</h2>
       {legs.length === 0 ? (
         <section className={`${ui.card} ${ui.tight}`}>
           <h3>No settled picks yet</h3>
@@ -53,10 +50,7 @@ export default function StatsPage() {
           {nfl && <Safer legs={legs} data={nfl} />}
           <Standouts legs={legs} />
           <Breakdown legs={legs} />
-          <div className={propStyles.columns}>
-            <NearMisses legs={legs} />
-            <SunkTickets tickets={inSeason} />
-          </div>
+          <SunkTickets tickets={inSeason} />
         </>
       )}
     </div>
@@ -86,7 +80,7 @@ function Safer({ legs, data }: { legs: SettledLeg[]; data: NflData }) {
   const oneIn = (chance: number) => (chance > 0 ? `about 1 in ${Number((1 / chance ** TYPICAL_PICKS).toPrecision(2)).toLocaleString('en-US')}` : 'close to never')
   return (
     <section className={`${ui.card} ${ui.tight}`}>
-      <h3>Touchdowns or yards?</h3>
+      <ChartTitle lesson="ranges">Touchdowns or yards?</ChartTitle>
       <p>The same players on our touchdown picks, if we had taken their yards or catches instead. Each line is the highest one we'd have rated at {formatPercent(SAFE_CHANCE)} or better before the game.</p>
       <RecordRanges rows={[{ ...touchdowns, label: `${MARKETS.td.label} (what we picked)` }, ...safer]} />
       <p>At our touchdown rate, all {TYPICAL_PICKS} picks on a ticket hit {oneIn(touchdowns.hitRate)}. At {formatPercent(SAFE_CHANCE)} a pick it is {oneIn(SAFE_CHANCE)}, but the payout is far smaller.</p>
@@ -132,7 +126,7 @@ function Breakdown({ legs }: { legs: SettledLeg[] }) {
   const [dimension, setDimension] = useState<DimensionId>('market')
   return (
     <section className={`${ui.card} ${ui.tight}`}>
-      <h3>Hit rate by {DIMENSIONS[dimension].label.toLowerCase()}</h3>
+      <ChartTitle lesson="ranges">{`Hit rate by ${DIMENSIONS[dimension].label.toLowerCase()}`}</ChartTitle>
       <div className={ui.row} role="group" aria-label="Group picks by">
         {DIMENSION_IDS.map((id) => (
           <button key={id} type="button" className={propStyles.chip} aria-pressed={id === dimension} onClick={() => setDimension(id)}>{DIMENSIONS[id].label}</button>
@@ -143,45 +137,13 @@ function Breakdown({ legs }: { legs: SettledLeg[] }) {
   )
 }
 
-function NearMisses({ legs }: { legs: SettledLeg[] }) {
-  const misses = nearMisses(legs)
-  const typical = average(misses.map(({ share }) => share))
-  return (
-    <section className={`${ui.card} ${ui.tight}`}>
-      <h3>Closest misses</h3>
-      {misses.length === 0 ? <p className={ui.muted}>No yardage or catch lines missed yet.</p> : (
-        <>
-          <p className={ui.muted}>Missed lines reached {formatPercent(typical)} of the number on average. If many land above 90%, take a lower alternate line.</p>
-          <ul className={chartStyles.bars}>
-            {misses.slice(0, 8).map(({ leg, ticket, share }) => (
-              <li key={leg.id} className={ui.tight}>
-                <span><b>{leg.playerName}</b> had {leg.actual}, needed {lineText(leg.market, leg.line)} <span className={ui.muted}>W{ticket.week} {ticket.season}</span></span>
-                <span className={propStyles.meter} style={{ width: '100%' }} aria-hidden="true"><i style={{ width: `${share * 100}%` }} /></span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </section>
-  )
-}
-
 function SunkTickets({ tickets }: { tickets: Ticket[] }) {
   const counts = missesPerTicket(tickets)
-  const most = Math.max(1, ...counts.map((entry) => entry.tickets))
   return (
     <section className={`${ui.card} ${ui.tight}`}>
-      <h3>How tickets were lost</h3>
+      <ChartTitle lesson="losses">How tickets were lost</ChartTitle>
       <p className={ui.muted}>Picks that missed on each losing ticket.</p>
-      <ul className={chartStyles.bars}>
-        {counts.map(({ misses, tickets: lost }) => (
-          <li key={misses} className={chartStyles.bar}>
-            <span>{misses === 4 ? '4 or more' : misses} {misses === 1 ? 'miss' : 'misses'}</span>
-            <span className={chartStyles.barTrack} aria-hidden="true"><i className={chartStyles.barFill} style={{ left: 0, width: `${(lost / most) * 100}%`, background: 'var(--primary)', borderRadius: '0 4px 4px 0' }} /></span>
-            <output>{lost}</output>
-          </li>
-        ))}
-      </ul>
+      <LossBars counts={counts} />
       {counts[0]!.tickets > 0 && <p>{counts[0]!.tickets} {counts[0]!.tickets === 1 ? 'ticket was' : 'tickets were'} a single pick away. Boxing one game may have been enough.</p>}
     </section>
   )

@@ -8,6 +8,7 @@ import { formatPercent } from '../lib/odds.ts'
 import { DEFAULT_ALGORITHM } from '../lib/validate.ts'
 import { saveAlgorithm, useAlgorithm } from '../state/algorithm.ts'
 import type { Algorithm } from '../types.ts'
+import { Icon } from './icons.tsx'
 import heatStyles from './HeatGrid.module.css'
 import styles from './props.module.css'
 import ui from '../ui.module.css'
@@ -39,6 +40,7 @@ export function SuggestPanel({ games, style, onStyle, markets, onMarkets, onOpen
         <h3>Best pick in each game</h3>
         <p className={ui.muted}>The strongest prop in every game, at the risk you choose. Choose one for the player's history.</p>
       </div>
+      <AlgorithmPanel />
       <div className={styles.controls}>
         <div className={ui.tight}>
           <span className={ui.muted}>Each pick hits about</span>
@@ -68,7 +70,6 @@ export function SuggestPanel({ games, style, onStyle, markets, onMarkets, onOpen
           <p className={ui.muted}>About {Math.round(expected)} of {picks.length} should hit.</p>
         </>
       )}
-      <AlgorithmPanel />
     </section>
   )
 }
@@ -91,11 +92,15 @@ function AlgorithmPanel() {
   const save = (next: Algorithm) => {
     setProblem(saveAlgorithm(next) ? '' : "Your browser wouldn't save this, so it only lasts until you close the page.")
   }
-  const isUsual = PARTS.every(({ id }) => algorithm[id] === DEFAULT_ALGORITHM[id])
+  const changed = PARTS.filter(({ id }) => algorithm[id] !== DEFAULT_ALGORITHM[id]).length
   return (
-    <details>
-      <summary>Tune the algorithm{isUsual ? '' : ' (changed)'}</summary>
-      <div className={ui.stack} style={{ paddingTop: '0.75rem' }}>
+    <details className={styles.tune}>
+      <summary>
+        <span className={styles.tuneIcon}><Icon name="sliders" /></span>
+        <span className={styles.tuneTitle}><b>Tune the algorithm</b> <small>Choose what counts most in the heat maps and these picks. The bot ticket stays the same for everyone.</small></span>
+        {changed > 0 && <span className={styles.changed}>{changed} changed</span>}
+      </summary>
+      <div className={styles.tuneBody}>
         <p className={ui.muted}>1.0 is the strength measured on past seasons. 0 ignores that factor, and 2 doubles it.</p>
         <div className={styles.sliders}>
           {PARTS.map(({ id, label, help }) => (
@@ -106,7 +111,7 @@ function AlgorithmPanel() {
             </label>
           ))}
         </div>
-        {!isUsual && <div><button type="button" className={ui.button} onClick={() => save(DEFAULT_ALGORITHM)}>Reset to measured strengths</button></div>}
+        {changed > 0 && <div><button type="button" className={ui.button} onClick={() => save(DEFAULT_ALGORITHM)}>Reset to measured strengths</button></div>}
         {problem && <p role="alert" className={ui.bad}>{problem}</p>}
       </div>
     </details>

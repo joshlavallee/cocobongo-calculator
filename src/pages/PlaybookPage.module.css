@@ -1,0 +1,14 @@
+.page { font-size: 1.2rem; }
+.lesson { display: grid; gap: 1rem 2rem; scroll-margin-top: 9rem; }
+.lesson[data-target='true'] { border-color: var(--primary); }
+.lesson h4 { font-size: 1.05rem; }
+.lesson h5 { margin: 0; font-size: 0.9rem; }
+.example { display: grid; align-content: start; gap: 0.6rem; min-width: 0; padding: 0.8rem; border: 1px dashed var(--border); border-radius: var(--radius-inner); }
+.label { justify-self: start; padding: 0.05rem 0.5rem; border-radius: 99px; background: var(--raised); color: var(--muted); font-size: 0.75rem; font-weight: 600; }
+.guide { display: grid; align-content: start; gap: 0.5rem; font-size: 0.95rem; }
+.guide ul { display: grid; gap: 0.45rem; }
+.takeaway { display: grid; gap: 0.2rem; margin-top: 0.4rem; padding: 0.7rem 0.85rem; border-radius: var(--radius-inner); background: var(--raised); }
+@media (min-width: 900px) {
+  .lesson { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .lesson > :first-child { grid-column: 1 / -1; }
+}

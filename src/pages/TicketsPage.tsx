@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { currentScoreboardQuery } from '../api/queries.ts'
-import { PickDots, sundayOf, weekStatus, WeekTicket } from '../components/SeasonWeeks.tsx'
+import { WeekRecap } from '../components/WeekRecap.tsx'
+import { PickDots, sundayOf, weekStatus } from '../components/SeasonWeeks.tsx'
 import { formatMoney } from '../lib/odds.ts'
 import { ticketWeeks, type TicketWeek } from '../lib/season.ts'
 import { ticketPayout } from '../lib/tickets.ts'
@@ -10,6 +11,8 @@ import { useAutoGrade } from '../state/useAutoGrade.ts'
 import styles from './TicketsPage.module.css'
 import ui from '../ui.module.css'
 
+/** This week has nothing to open until its ticket is in: its games are on This Week. */
+const canOpen = ({ status }: TicketWeek) => status !== 'due'
 const keyOf = ({ season, week }: TicketWeek) => `${season}-${week}`
 
 export default function TicketsPage() {
@@ -28,7 +31,8 @@ export default function TicketsPage() {
   // The latest ticket starts open, until someone opens or closes one.
   const [chosen, setChosen] = useState<ReadonlySet<string> | null>(null)
   const open = chosen ?? new Set(withTickets.slice(0, 1))
-  const allOpen = withTickets.length > 0 && withTickets.every((key) => open.has(key))
+  const openable = seasons.flatMap(({ weeks }) => weeks.filter(canOpen).map(keyOf))
+  const allOpen = openable.length > 0 && openable.every((key) => open.has(key))
   const toggle = (key: string) => {
     const next = new Set(open)
     if (!next.delete(key)) next.add(key)
@@ -41,12 +45,12 @@ export default function TicketsPage() {
         <div>
           <h2>Past Tickets</h2>
           <p className={ui.muted} role="status">
-            {waiting === 0 ? 'Choose a week to see its picks.' : isFetching ? 'Checking results…' : `Waiting on ${waiting} ${waiting === 1 ? 'game' : 'games'}.`}
+            {waiting === 0 ? 'Choose a week to see its picks and scores.' : isFetching ? 'Checking results…' : `Waiting on ${waiting} ${waiting === 1 ? 'game' : 'games'}.`}
           </p>
         </div>
         <div className={ui.row}>
           {waiting > 0 && <button type="button" className={ui.button} disabled={isFetching} onClick={() => refetch()}>Check now</button>}
-          {withTickets.length > 1 && <button type="button" className={ui.button} onClick={() => setChosen(new Set(allOpen ? [] : withTickets))}>{allOpen ? 'Close all' : 'Open all'}</button>}
+          {openable.length > 1 && <button type="button" className={ui.button} onClick={() => setChosen(new Set(allOpen ? [] : openable))}>{allOpen ? 'Close all' : 'Open all'}</button>}
         </div>
       </div>
       {error && <p role="alert" className={ui.warn}>{error.message} Will try again shortly.</p>}
@@ -77,7 +81,7 @@ function Week({ entry, isOpen, onToggle }: { entry: TicketWeek; isOpen: boolean;
   const [ticket] = entry.tickets
   const payout = ticket ? ticketPayout(ticket) : null
   const title = <span className={styles.title}><b>Week {entry.week}</b> <small>{sundayOf(entry)}</small></span>
-  if (!ticket) {
+  if (!canOpen(entry)) {
     return <li className={styles.week} data-status={entry.status}><div className={styles.head}>{title}<span className={styles.status}>{weekStatus(entry)}</span></div></li>
   }
   const panelId = `ticket-${keyOf(entry)}`
@@ -85,12 +89,12 @@ function Week({ entry, isOpen, onToggle }: { entry: TicketWeek; isOpen: boolean;
     <li className={styles.week} data-status={entry.status}>
       <button type="button" className={styles.head} aria-expanded={isOpen} aria-controls={panelId} onClick={onToggle}>
         {title}
-        <PickDots tickets={entry.tickets} />
+        <PickDots legs={entry.tickets.flatMap(({ legs }) => legs)} />
         <span className={styles.status}>{weekStatus(entry)}</span>
         {payout !== null && <span className={styles.payout}>{entry.status === 'win' ? 'Paid' : 'To win'} {formatMoney(payout)}</span>}
         <svg className={styles.arrow} viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
       </button>
-      <div id={panelId} hidden={!isOpen} className={styles.panel}>{isOpen && <WeekTicket entry={entry} showsPayout={false} />}</div>
+      <div id={panelId} hidden={!isOpen} className={styles.panel}>{isOpen && <WeekRecap entry={entry} />}</div>
     </li>
   )
 }

@@ -110,7 +110,7 @@ export function HeatGrid({ rows, columns, caption, corner, onOpen, onChoose, cho
           </tbody>
         </table>
       </div>
-      {focus && <HeatTip id={tipId} focus={focus} onOpen={() => { choose?.(focus.prop, focus.line); setFocus(null) }} onClose={() => setFocus(null)} />}
+      {focus && <HeatTip id={tipId} focus={focus} onOpen={choose && (() => { choose(focus.prop, focus.line); setFocus(null) })} onClose={() => setFocus(null)} />}
     </div>
   )
 }
@@ -124,7 +124,8 @@ interface HeatTipProps {
   beside?: boolean
   /** The chance in an ordinary game, when that is the point. */
   usual?: number
-  onOpen: () => void
+  /** Left out when there is no player page to open. */
+  onOpen?: (() => void) | undefined
   onClose: () => void
 }
 
@@ -156,7 +157,7 @@ export function HeatTip({ id, focus: { prop, line, box, pinned }, beside = false
       <p className={ui.muted}>Reached it: {trackRecord(prop, line).join(' · ') || 'no history'}</p>
       {pinned && (
         <div className={ui.row}>
-          <button type="button" className={ui.primary} onClick={onOpen}>See player</button>
+          {onOpen && <button type="button" className={ui.primary} onClick={onOpen}>See player</button>}
           <button type="button" className={ui.button} onClick={onClose}>Close</button>
         </div>
       )}

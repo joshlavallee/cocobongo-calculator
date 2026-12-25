@@ -1,6 +1,7 @@
-import { useDeferredValue, useMemo, useState, useTransition } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { currentScoreboardQuery, weekQuery } from '../api/queries.ts'
+import { ChartTitle } from '../components/ChartTitle.tsx'
 import { ConditionIcons } from '../components/Conditions.tsx'
 import { GameBoard, MarketTabs, roleOf } from '../components/GameBoard.tsx'
 import boardStyles from '../components/GameBoard.module.css'
@@ -16,8 +17,8 @@ import { useIsWide } from '../state/useIsWide.ts'
 import { useWeekProps, type WeekProps } from '../state/useWeekProps.ts'
 import { isSharedWeek, placerFor } from '../lib/schedule.ts'
 import { useGroupTickets } from '../state/tickets.ts'
-import type { CalendarWeek, Game, KickoffWeather, WeekRef } from '../types.ts'
-import { WeekTicket, weekStatus } from '../components/SeasonWeeks.tsx'
+import type { Game, KickoffWeather, WeekRef } from '../types.ts'
+import { WeekTicket } from '../components/SeasonWeeks.tsx'
 import { ticketWeeks, type TicketWeek } from '../lib/season.ts'
 import styles from './WeekPage.module.css'
 import ui from '../ui.module.css'
@@ -29,17 +30,14 @@ const sameWeek = (first: WeekRef, second: WeekRef) =>
 
 type OpenProp = { prop: Prop; line: number }
 
+/** This week only. Finished weeks are on Past Tickets, and the next one takes over on Tuesday. */
 export function WeekPage() {
   const { data: scoreboard, dataUpdatedAt } = useSuspenseQuery(currentScoreboardQuery)
   const { calendar, current } = scoreboard
-  const [selected, setSelected] = useState<WeekRef>(current)
-  const [isChanging, startTransition] = useTransition()
-  const label = calendar.find((entry) => sameWeek(entry, selected))?.label ?? `Week ${selected.week}`
-  // ESPN's default scoreboard is already this week's games, unless it is showing preseason.
-  const isDefault =
-    sameWeek(selected, current) && scoreboard.games.some((game) => sameWeek(game, current))
-  const initial = isDefault ? { games: scoreboard.games, updatedAt: dataUpdatedAt } : undefined
-  const { data: games } = useSuspenseQuery(weekQuery(selected, initial))
+  const label = calendar.find((entry) => sameWeek(entry, current))?.label ?? `Week ${current.week}`
+  // ESPN's default scoreboard is already this week's games, unless it is showing preseason or last week.
+  const initial = scoreboard.games.some((game) => sameWeek(game, current)) ? { games: scoreboard.games, updatedAt: dataUpdatedAt } : undefined
+  const { data: games } = useSuspenseQuery(weekQuery(current, initial))
 
   const board = useWeekProps(games)
   const isWide = useIsWide()
@@ -47,30 +45,17 @@ export function WeekPage() {
   const openProp = (prop: Prop, line: number) => setOpen({ prop, line })
   const hasSide = isWide && board.hasUpcoming
   const { tickets } = useGroupTickets()
-  const ticketsByWeek = useMemo(() => new Map(ticketWeeks(tickets, current, dataUpdatedAt).map((entry) => [entry.week, entry])), [tickets, current, dataUpdatedAt])
+  const ticketWeek = useMemo(
+    () => (current.seasonType === 2 ? ticketWeeks(tickets, current, dataUpdatedAt).find(({ week }) => week === current.week) : undefined),
+    [tickets, current, dataUpdatedAt],
+  )
 
   return (
     <div className={styles.layout} data-side={hasSide}>
-      <div className={ui.stack}>
-        <WeekPicker
-          ticketsByWeek={ticketsByWeek}
-          calendar={calendar}
-          current={current}
-          selected={selected}
-          // The old week stays on screen, dimmed, until the new one has loaded.
-          onSelect={(week) => startTransition(() => setSelected(week))}
-        />
-        <WeekGames
-          key={`${selected.season}-${selected.seasonType}-${selected.week}`}
-          selected={selected}
-          label={label}
-          games={games}
-          ticketWeek={selected.seasonType === 2 ? ticketsByWeek.get(selected.week) : undefined}
-          board={board}
-          onOpen={openProp}
-          isChanging={isChanging}
-        />
-      </div>
+      <WeekGames
+        key={`${current.season}-${current.seasonType}-${current.week}`}
+        current={current} label={label} games={games} ticketWeek={ticketWeek} board={board} onOpen={openProp}
+      />
       {hasSide && <div className={styles.side}><BotTicket picks={board.botPicks} games={board.upcoming.length} startsOpen onOpen={openProp} /></div>}
       {open && (
         <PlayerDialog key={open.prop.key} props={board.propsByGame.get(open.prop.game.id) ?? []} initial={open} onClose={() => setOpen(null)} />
@@ -79,60 +64,16 @@ export function WeekPage() {
   )
 }
 
-interface WeekPickerProps {
-  ticketsByWeek: Map<number, TicketWeek>
-  calendar: CalendarWeek[]
-  current: WeekRef
-  selected: WeekRef
-  onSelect: (week: WeekRef) => void
-}
-
-function WeekPicker({ ticketsByWeek, calendar, current, selected, onSelect }: WeekPickerProps) {
-  return (
-    <div className={styles.weeks} role="group" aria-label={`Weeks of the ${selected.season} season`}>
-      {calendar.map((entry) => {
-        const isSelected = sameWeek(entry, selected)
-        const placed = entry.seasonType === 2 ? ticketsByWeek.get(entry.week) : undefined
-        const picker = placerFor(entry.season, entry.seasonType, entry.week) ?? (isSharedWeek(entry.season, entry.seasonType, entry.week) ? 'Everyone' : null)
-        return (
-          <button
-            key={`${entry.seasonType}-${entry.week}`}
-            type="button"
-            className={styles.week}
-            aria-pressed={isSelected}
-            ref={isSelected ? centreInStrip : undefined}
-            onClick={() =>
-              onSelect({ season: entry.season, seasonType: entry.seasonType, week: entry.week })
-            }
-          >
-            <span>{entry.label}</span>
-            <small>{sameWeek(entry, current) ? `Now · ${picker ?? 'open'}` : (picker ?? 'Open')}</small>
-            {placed && <small data-status={placed.status}>{weekStatus(placed)}</small>}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
-function centreInStrip(button: HTMLButtonElement | null) {
-  const strip = button?.parentElement
-  if (button && strip) {
-    strip.scrollLeft = button.offsetLeft - strip.offsetLeft - (strip.clientWidth - button.offsetWidth) / 2
-  }
-}
-
 interface WeekGamesProps {
-  selected: WeekRef
+  current: WeekRef
   label: string
   games: Game[]
   ticketWeek: TicketWeek | undefined
   board: WeekProps
   onOpen: (prop: Prop, line: number) => void
-  isChanging: boolean
 }
 
-function WeekGames({ selected, label, games, ticketWeek, board, onOpen, isChanging }: WeekGamesProps) {
+function WeekGames({ current, label, games, ticketWeek, board, onOpen }: WeekGamesProps) {
   const [style, setStyle] = useState<Style>('balanced')
   const [markets, setMarkets] = useState<ReadonlySet<MarketId>>(new Set(MARKET_IDS))
   const [gameId, setGameId] = useState<string | null>(null)
@@ -140,15 +81,16 @@ function WeekGames({ selected, label, games, ticketWeek, board, onOpen, isChangi
   const { upcoming, hasUpcoming, nfl, weather, lines, injuries, propsByGame, botPicks } = board
   const isWide = useIsWide()
   const allProps = useMemo(() => [...propsByGame.values()], [propsByGame])
-  const picker = placerFor(selected.season, selected.seasonType, selected.week)
-  const isPast = ticketWeek !== undefined && ticketWeek.status !== 'due'
+  const picker = placerFor(current.season, current.seasonType, current.week)
+  // Between Sunday's kickoffs and Tuesday, this week's ticket is either in or missing.
+  const isPlaced = ticketWeek !== undefined && ticketWeek.tickets.length > 0
   const placing = picker
-    ? isPast ? `${picker} was down to place the bet.` : `${picker} places the bet this week.`
-    : isSharedWeek(selected.season, selected.seasonType, selected.week)
-      ? isPast ? 'Everyone placed the same $5 ticket.' : 'Everyone places the same $5 ticket this week.'
+    ? `${picker} ${isPlaced ? 'placed' : 'places'} the bet this week.`
+    : isSharedWeek(current.season, current.seasonType, current.week)
+      ? `Everyone ${isPlaced ? 'placed' : 'places'} the same $5 ticket this week.`
       : null
   const game = games.find(({ id }) => id === gameId)
-  const isStale = nfl.data && selected.seasonType === 2 && nfl.data.season === selected.season && nfl.data.throughWeek < selected.week - 1
+  const isStale = nfl.data && current.seasonType === 2 && nfl.data.season === current.season && nfl.data.throughWeek < current.week - 1
 
   return (
     <section className={ui.stack} aria-label={label}>
@@ -158,7 +100,7 @@ function WeekGames({ selected, label, games, ticketWeek, board, onOpen, isChangi
           {placing && <p className={ui.muted}>{placing}</p>}
         </div>
         <span role="status" className={ui.muted}>
-          {isChanging ? 'Loading week…' : lines.isLoading ? 'Loading sportsbook lines…' : ''}
+          {lines.isLoading ? 'Loading sportsbook lines…' : ''}
         </span>
       </div>
       {nfl.isError && <p role="alert" className={ui.bad}>Player history couldn't be loaded, so there are no picks. Reload to try again.</p>}
@@ -176,7 +118,7 @@ function WeekGames({ selected, label, games, ticketWeek, board, onOpen, isChangi
       )}
       {!isWide && hasUpcoming && <BotTicket picks={botPicks} games={upcoming.length} startsOpen={false} onOpen={onOpen} />}
       {games.length > 0 && <GameStrip games={games} chosen={gameId} onChoose={setGameId} weather={weather.data} />}
-      <div className={`${ui.stack} ${isChanging ? styles.stale : ''}`}>
+      <div className={ui.stack}>
         {game ? (
           <GameBoard
             key={game.id} game={game} props={propsByGame.get(game.id) ?? []} isLoading={nfl.isPending}
@@ -217,7 +159,7 @@ function Hottest({ props, market, onMarket, onOpen }: { props: Prop[][]; market:
   const rows = props.flat().filter((prop) => prop.market === market).sort((first, second) => second.mean - first.mean)
   return (
     <section className={`${ui.card} ${ui.tight}`}>
-      <h3>Hottest players this week</h3>
+      <ChartTitle lesson="heat">Hottest players this week</ChartTitle>
       <p className={ui.muted}>Percent chance of reaching each line. Hover a square for the reasons, or choose it for the player's history.</p>
       <MarketTabs market={market} onMarket={onMarket} />
       {rows.length === 0 ? <p>Nobody projects high enough for this prop.</p> : (

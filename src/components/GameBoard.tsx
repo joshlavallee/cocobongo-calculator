@@ -3,6 +3,7 @@ import type { KeyPlayer, TeamNews } from '../lib/model/absences.ts'
 import { impliedTotals, type Prop } from '../lib/model/candidates.ts'
 import { MARKET_IDS, MARKETS, type MarketId } from '../lib/model/markets.ts'
 import type { Game, GameTeam, KickoffWeather } from '../types.ts'
+import { ChartTitle } from './ChartTitle.tsx'
 import { GameFacts } from './Conditions.tsx'
 import { HeatGrid, HeatLegend } from './HeatGrid.tsx'
 import styles from './GameBoard.module.css'
@@ -25,22 +26,12 @@ interface GameBoardProps {
 export function GameBoard({ game, props, isLoading, weather, weatherLoading, market, onMarket, onOpen }: GameBoardProps) {
   const [showRecap, setShowRecap] = useState(false)
   const upcoming = game.state === 'pre'
-  const totals = upcoming ? impliedTotals(game.overUnder, game.homeSpread) : null
   const rows = props.filter((prop) => prop.market === market).sort((first, second) => second.mean - first.mean)
   const newsOf = (team: GameTeam) => props.find((prop) => prop.player.team === team.abbreviation)?.ownNews
 
   return (
     <article className={`${ui.card} ${ui.stack}`} aria-label={`${game.away.shortName} at ${game.home.shortName}`}>
-      <header className={styles.matchup}>
-        <TeamName team={game.away} points={totals?.away} />
-        <div className={styles.middle}>
-          {game.away.score !== null && game.home.score !== null && !upcoming
-            ? <b className={styles.score}>{game.away.score}<span aria-hidden="true"> – </span><span className="visually-hidden"> to </span>{game.home.score}</b>
-            : <span className={styles.at}>at</span>}
-          {!upcoming && <span className={`${ui.tag} ${game.completed ? ui.muted : ui.good}`}>{game.statusText}</span>}
-        </div>
-        <TeamName team={game.home} points={totals?.home} />
-      </header>
+      <Matchup game={game} />
       <GameFacts game={game} weather={weather} isLoading={weatherLoading} />
       {upcoming && props.length > 0 && (
         <section className={styles.section}>
@@ -53,7 +44,7 @@ export function GameBoard({ game, props, isLoading, weather, weatherLoading, mar
       )}
       {upcoming && (
         <section className={styles.section}>
-          <h3>Chance of reaching each line</h3>
+          <ChartTitle lesson="heat">Chance of reaching each line</ChartTitle>
           <MarketTabs market={market} onMarket={onMarket} />
           {isLoading && <p className={ui.muted}>Loading players…</p>}
           {!isLoading && rows.length === 0 && <p className={ui.muted}>Nobody projects high enough for this prop.</p>}
@@ -75,6 +66,34 @@ export function GameBoard({ game, props, isLoading, weather, weatherLoading, mar
         {showRecap && <Suspense fallback={<p className={ui.muted}>Loading…</p>}><GameRecap game={game} /></Suspense>}
       </section>
     </article>
+  )
+}
+
+/** A finished game: the score, where it was, who scored, and earlier meetings. */
+export function PastGame({ game }: { game: Game }) {
+  return (
+    <article className={`${styles.pastGame} ${ui.stack}`} aria-label={`${game.away.shortName} at ${game.home.shortName}`}>
+      <Matchup game={game} />
+      <GameFacts game={game} weather={undefined} isLoading={false} />
+      <Suspense fallback={<p className={ui.muted}>Loading…</p>}><GameRecap game={game} /></Suspense>
+    </article>
+  )
+}
+
+function Matchup({ game }: { game: Game }) {
+  const upcoming = game.state === 'pre'
+  const totals = upcoming ? impliedTotals(game.overUnder, game.homeSpread) : null
+  return (
+    <header className={styles.matchup}>
+      <TeamName team={game.away} points={totals?.away} />
+      <div className={styles.middle}>
+        {game.away.score !== null && game.home.score !== null && !upcoming
+          ? <b className={styles.score}>{game.away.score}<span aria-hidden="true"> – </span><span className="visually-hidden"> to </span>{game.home.score}</b>
+          : <span className={styles.at}>at</span>}
+        {!upcoming && <span className={`${ui.tag} ${game.completed ? ui.muted : ui.good}`}>{game.statusText}</span>}
+      </div>
+      <TeamName team={game.home} points={totals?.home} />
+    </header>
   )
 }
 

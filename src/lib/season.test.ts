@@ -4,6 +4,7 @@ import type { Game, GameResult } from '../types.ts'
 import type { NflData, PlayerHistory } from './model/nflFile.ts'
 import { draftToLeg, pricesMatchPayout, pricesOf, readSlip } from './readSlip.ts'
 import { saferProps, settledLegs } from './insights.ts'
+import { parseScoreboard } from '../api/espn.ts'
 import { ticketDeadline, ticketWeeks } from './season.ts'
 import { settleBySnaps } from './slipTicket.ts'
 import { gradeLeg } from './tickets.ts'
@@ -138,5 +139,22 @@ describe('yards instead of touchdowns', () => {
     const early = [1, 2, 3, 4, 5].map(log)
     expect(rate(receiver([...early, ...[6, 7, 8, 9, 10].map(log)]))).toMatchObject({ picks: 5, hits: 5 })
     expect(rate(receiver([...early, ...[6, 7, 8, 9].map(log)]))).toMatchObject({ picks: 5, hits: 4 })
+  })
+})
+
+describe('the current week', () => {
+  const entries = [16, 17].map((week) => ({ label: `Week ${week}`, value: String(week), startDate: '', endDate: week === 16 ? '2026-12-30T07:59Z' : '2027-01-06T07:59Z' }))
+  const scoreboard = (state: 'in' | 'post') => ({
+    season: { type: 2, year: 2026 }, week: { number: 16 }, leagues: [{ season: { year: 2026 }, calendar: [{ value: '2', entries }] }],
+    events: [{
+      id: '1', date: '2026-12-29T01:15Z', season: { year: 2026, type: 2 }, week: { number: 16 }, status: { type: { state, completed: state === 'post' } },
+      competitions: [{ competitors: ['home', 'away'].map((homeAway) => ({ homeAway, score: '7', team: { id: homeAway, abbreviation: homeAway, displayName: homeAway } })) }],
+    }],
+  }) as unknown as Parameters<typeof parseScoreboard>[0]
+  const weekAt = (state: 'in' | 'post', time: string) => parseScoreboard(scoreboard(state), Date.parse(time)).current.week
+  it('moves on early on Tuesday, but only once every game is over', () => {
+    expect(weekAt('post', '2026-12-29T06:00Z')).toBe(16)
+    expect(weekAt('post', '2026-12-29T09:00Z')).toBe(17)
+    expect(weekAt('in', '2026-12-29T09:00Z')).toBe(16)
   })
 })

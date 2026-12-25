@@ -22,7 +22,7 @@
 .ranges { display: grid; gap: 0.15rem; }
 .range { display: grid; grid-template-columns: minmax(6.5rem, 11rem) minmax(0, 1fr) 6.2rem; align-items: center; gap: 0.75rem; padding: 0.35rem 0.25rem; border-radius: 6px; }
 .range:hover { background: var(--raised); }
-.rangeName { font-weight: 600; font-size: 0.92rem; overflow-wrap: anywhere; }
+.rangeName { font-weight: 500; font-size: 0.9rem; overflow-wrap: anywhere; }
 .track { position: relative; height: 22px; background: linear-gradient(var(--border), var(--border)) center / 100% 1px no-repeat; }
 .span { position: absolute; top: 8px; height: 6px; border-radius: 3px; background: var(--range); }
 .mark { position: absolute; top: 5px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 2px var(--card); }

@@ -1,23 +1,23 @@
 /* Equal sides keep the middle centred whatever the team names. */
 .matchup { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.75rem; max-width: 620px; width: 100%; margin: 0 auto; text-align: center; }
-.team { display: grid; justify-items: center; gap: 0.15rem; font-size: 1.3rem; line-height: 1.25; }
+.team { display: grid; justify-items: center; gap: 0.15rem; font-size: 1.15rem; line-height: 1.25; }
 .team img { object-fit: contain; margin-bottom: 0.2rem; }
 .team small { color: var(--muted); font-size: 0.85rem; }
 .middle { display: grid; justify-items: center; gap: 0.4rem; }
 .at { color: var(--muted); font-size: 1.1rem; }
-.score { font-size: 2rem; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.score { font-size: 1.85rem; letter-spacing: -0.02em; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.5rem; }
-.facts > div { display: grid; align-content: start; gap: 0.1rem; padding: 0.65rem 0.75rem; border: 1px solid transparent; border-radius: 10px; background: var(--raised); }
+.facts > div { display: grid; align-content: start; gap: 0.1rem; padding: 0.65rem 0.75rem; border: 1px solid transparent; border-radius: var(--radius-inner); background: var(--raised); }
 .facts > div[data-strong='true'] { border-color: var(--warn); }
-.facts dt { display: flex; align-items: center; gap: 0.35rem; color: var(--muted); font-size: 0.8rem; font-weight: 600; }
-.facts dd { font-size: 1.05rem; font-weight: 700; line-height: 1.3; }
+.facts dt { display: flex; align-items: center; gap: 0.35rem; color: var(--muted); font-size: 0.8rem; font-weight: 500; }
+.facts dd { font-size: 1rem; font-weight: 600; line-height: 1.3; }
 .facts dd + dd { color: var(--muted); font-size: 0.8rem; font-weight: 400; }
-.section { display: grid; gap: 0.75rem; min-width: 0; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+.section { display: grid; gap: 0.75rem; min-width: 0; padding-top: 1.25rem; border-top: 1px solid var(--line); }
 .newsColumns { display: grid; gap: 1.25rem 2.5rem; }
 @media (min-width: 720px) { .newsColumns { grid-template-columns: 1fr 1fr; } }
 .news { display: grid; align-content: start; gap: 0.8rem; font-size: 0.9rem; }
 .news h4 { font-size: 1rem; }
-.news h5 { margin: 0; color: var(--muted); font-size: 0.8rem; font-weight: 600; }
+.news h5 { margin: 0; color: var(--muted); font-size: 0.8rem; font-weight: 500; }
 .news li { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; padding: 0.15rem 0; }
 .news small { color: var(--muted); font-size: 0.8rem; }
 .news .status { flex: none; color: var(--warn); }
@@ -26,12 +26,17 @@
 .scorers { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.3rem 2rem; }
 .scorers li { display: flex; justify-content: space-between; gap: 0.75rem; }
 .bare { display: inline-flex; }
-/* The colours don't show up on a selected game's purple. */
-[aria-pressed='true'] .bare svg { stroke: currentColor; }
 .strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 0.4rem; }
-.chip { display: grid; gap: 0.1rem; padding: 0.4rem 0.5rem; border: 1px solid var(--border); border-radius: 9px; background: var(--card); cursor: pointer; text-align: left; font-size: 0.82rem; line-height: 1.25; }
+.chip { display: grid; gap: 0.1rem; padding: 0.5rem 0.65rem; border: 1px solid var(--line); border-radius: var(--radius-inner); background: var(--card); cursor: pointer; text-align: left; font-size: 0.82rem; line-height: 1.25; }
+.strip:has(.opened) { grid-auto-flow: row dense; }
+.opened { grid-column: 1 / -1; }
+/* On a phone the ticket has scrolled away by the time a game is tapped, so its picks show here too. */
+.ourPicks { display: none; }
+@media (max-width: 760px) { .ourPicks { display: grid; gap: 0.5rem; padding: 0 0.6rem; } }
 .chip:hover { border-color: var(--primary); }
+.line { display: flex; justify-content: space-between; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.line[data-won='true'] { font-weight: 600; }
 .chip b { white-space: nowrap; }
 .chip small { display: flex; align-items: center; gap: 0.3rem; color: var(--muted); }
-.chip[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
-.chip[aria-pressed='true'] small { color: inherit; }
+.chip[aria-pressed='true'] { background: var(--tint); border-color: var(--primary); }
+.pastGame { padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius-inner); }

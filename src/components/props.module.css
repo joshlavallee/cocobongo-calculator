@@ -1,32 +1,44 @@
-.row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0.7rem; align-items: center; padding: 0.55rem 0; border-top: 1px solid var(--border); }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0.7rem; align-items: center; padding: 0.55rem 0; border-top: 1px solid var(--line); }
 .open { all: unset; cursor: pointer; display: grid; gap: 0.1rem; min-width: 0; border-radius: 6px; }
 .open:hover .name { text-decoration: underline; }
 .open:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
-.name { font-weight: 700; overflow-wrap: anywhere; }
+.name { font-weight: 600; overflow-wrap: anywhere; }
 .name small { font-weight: 500; color: var(--muted); }
-.prop { font-size: 0.92rem; }
+.prop { font-size: 0.875rem; }
 .reasons { display: flex; flex-wrap: wrap; gap: 0 0.7rem; font-size: 0.8rem; color: var(--muted); }
 .reasons span::before { content: '▲ '; color: var(--good); font-size: 0.7em; }
 .reasons span[data-good='false']::before { content: '▼ '; color: var(--bad); }
 .chance { display: grid; justify-items: end; gap: 0.1rem; min-width: 4.2rem; font-variant-numeric: tabular-nums; }
-.chance b { font-size: 1.1rem; }
+.chance b { font-size: 0.95rem; }
 .chance small { color: var(--muted); font-size: 0.78rem; }
 .meter { width: 4.2rem; height: 5px; border-radius: 3px; background: var(--raised); overflow: hidden; }
 .meter i { display: block; height: 100%; background: var(--primary); border-radius: 3px; }
-.segments { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 10px; background: var(--raised); }
-.segments button { border: 0; background: none; min-height: 34px; padding: 0.25rem 0.8rem; border-radius: 7px; font-weight: 600; cursor: pointer; color: var(--muted); }
-.segments button[aria-pressed='true'] { background: var(--primary); color: var(--on-primary); }
-.chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0.15rem 0.75rem; border-radius: 99px; border: 1px solid var(--border); background: none; font-size: 0.85rem; font-weight: 600; cursor: pointer; color: var(--muted); }
-.chip[aria-pressed='true'] { border-color: var(--primary); color: var(--text); background: color-mix(in oklab, var(--primary) 22%, transparent); }
-.suggest { composes: card from '../ui.module.css'; display: grid; gap: 1rem; border-color: var(--primary); }
+.segments { display: inline-flex; justify-self: start; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 20px; background: var(--raised); }
+.segments button { border: 0; background: none; min-height: 32px; padding: 0.2rem 0.9rem; border-radius: 99px; font-size: 0.875rem; font-weight: 500; cursor: pointer; color: var(--muted); }
+.segments button:hover { color: var(--text); }
+.segments button[aria-pressed='true'] { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / 25%); }
+.chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0.15rem 0.75rem; border-radius: 99px; border: 1px solid var(--line); background: none; font-size: 0.85rem; font-weight: 500; cursor: pointer; color: var(--muted); }
+.chip:hover { color: var(--text); background: var(--raised); }
+.chip[aria-pressed='true'] { border-color: transparent; color: var(--on-tint); background: var(--tint); }
+.suggest { composes: card from '../ui.module.css'; display: grid; gap: 1.1rem; }
 .controls { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: end; }
 .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 235px), 1fr)); gap: 0 1.25rem; }
-.sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.9rem 1.5rem; }
-.sliders label { display: grid; gap: 0.1rem; font-size: 0.9rem; }
+.tune { border: 1px solid color-mix(in oklab, var(--primary) 45%, transparent); border-radius: var(--radius-inner); background: color-mix(in oklab, var(--primary) 8%, transparent); }
+.tune > summary { padding: 0.8rem 1rem; border-radius: var(--radius-inner); }
+.tune > summary:hover { background: color-mix(in oklab, var(--primary) 8%, transparent); }
+.tuneIcon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; margin-right: 0.2rem; border-radius: 50%; background: var(--tint); color: var(--on-tint); }
+.tuneTitle { display: grid; min-width: 0; line-height: 1.35; }
+.tuneTitle small { color: var(--muted); font-size: 0.85rem; }
+.tuneBody { display: grid; gap: 1rem; padding: 0.4rem 1rem 1.1rem; }
+.changed { margin-left: auto; padding: 0.1rem 0.6rem; border-radius: 99px; background: var(--tint); color: var(--on-tint); font-size: 0.8rem; font-weight: 500; white-space: nowrap; }
+.tune > summary:has(.changed)::after { margin-left: 0; }
+.sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem 2rem; }
+.sliders label { display: grid; align-content: start; gap: 0.1rem; font-size: 0.9rem; }
 .sliders output { float: right; color: var(--muted); font-variant-numeric: tabular-nums; }
 .sliders small { color: var(--muted); }
-.dialog { width: min(860px, calc(100vw - 1.5rem)); max-height: calc(100dvh - 2rem); padding: 1.25rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); color: var(--text); overflow: auto; }
+.dialog { width: min(860px, calc(100vw - 1.5rem)); max-height: calc(100dvh - 2rem); padding: 1.25rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--text); overflow: auto; }
 .dialog::backdrop { background: rgb(0 0 0 / 60%); }
 .columns { display: grid; gap: 1.25rem 2rem; }
 .columns > * { align-content: start; }
 @media (min-width: 720px) { .columns { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px) { .segments button { padding: 0.2rem 0.65rem; font-size: 0.82rem; } }

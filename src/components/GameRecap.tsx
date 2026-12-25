@@ -24,7 +24,7 @@ function Scorers({ game }: { game: Game }) {
 }
 
 function PreviousMeetings({ game }: { game: Game }) {
-  const { data, isPending, isError } = useQuery(headToHeadQuery(game.home.id, game.away.id, game.season))
+  const { data, isPending, isError } = useQuery(headToHeadQuery(game))
   return (
     <section className={ui.tight}>
       <h4>Touchdowns in previous meetings</h4>

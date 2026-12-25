@@ -31,7 +31,8 @@ export const weekQuery = (ref: WeekRef, initial?: { games: Game[]; updatedAt: nu
     queryFn: ({ signal }) => fetchWeek(ref, signal),
     initialData: initial?.games,
     initialDataUpdatedAt: initial?.updatedAt,
-    staleTime: 5 * MINUTE,
+    // Final scores don't change.
+    staleTime: ({ state }) => (state.data?.length && state.data.every(({ completed }) => completed) ? Infinity : 5 * MINUTE),
     refetchInterval: ({ state }) => (isLive(state.data) ? MINUTE : false),
   })
 
@@ -74,11 +75,11 @@ export const gameResultQuery = (eventId: string, completed: boolean) =>
     staleTime: completed ? Infinity : MINUTE,
   })
 
-export const headToHeadQuery = (homeId: string, awayId: string, season: number) =>
+export const headToHeadQuery = ({ home, away, season, kickoff }: Game) =>
   queryOptions({
-    queryKey: ['head-to-head', homeId, awayId, season],
+    queryKey: ['head-to-head', home.id, away.id, kickoff],
     queryFn: async ({ signal, client }) => {
-      const meetings = await fetchMeetings(homeId, awayId, season, signal)
+      const meetings = await fetchMeetings(home.id, away.id, season, kickoff, signal)
       const results = await Promise.all(
         meetings.map((meeting) => client.fetchQuery(gameResultQuery(meeting.eventId, true))),
       )

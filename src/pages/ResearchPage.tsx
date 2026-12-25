@@ -1,6 +1,7 @@
 import { useDeferredValue, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { nflQuery } from '../api/queries.ts'
+import { ChartTitle } from '../components/ChartTitle.tsx'
 import { CalibrationChart, HeatTable } from '../components/charts.tsx'
 import { PlayerGames, Splits } from '../components/PlayerDialog.tsx'
 import propStyles from '../components/props.module.css'
@@ -62,7 +63,7 @@ function Reliable({ data }: { data: NflData }) {
   return (
     <section className={`${ui.card} ${ui.stack}`}>
       <div>
-        <h3>Who keeps reaching a line</h3>
+        <ChartTitle lesson="reliable">Who keeps reaching a line</ChartTitle>
         <p className={ui.muted}>Last {GAMES} games this season. Choose a player to see every game.</p>
       </div>
       <div className={ui.formGrid}>
@@ -120,7 +121,7 @@ function Defences({ data }: { data: NflData }) {
   const teams = Object.keys(data.defences).sort((first, second) => allowed(second, sorted) - allowed(first, sorted))
   return (
     <section className={`${ui.card} ${ui.tight}`}>
-      <h3>Defences to target and avoid</h3>
+      <ChartTitle lesson="defences">Defences to target and avoid</ChartTitle>
       <p className={ui.muted}>What each defence allows compared with what those players usually do, over its last 20 games. Orange allows more, blue allows less. Choose a column to sort.</p>
       <div><div className={propStyles.segments} role="group" aria-label="Where the defence played">
         {(Object.keys(SITES) as Site[]).map((id) => <button key={id} type="button" aria-pressed={site === id} onClick={() => setSite(id)}>{SITES[id]}</button>)}
@@ -144,7 +145,7 @@ function Effects({ title, corner, effects, children }: { title: string; corner: 
   const [first] = effects
   return (
     <section className={`${ui.card} ${ui.tight}`}>
-      <h3>{title}</h3>
+      <ChartTitle lesson="effects">{title}</ChartTitle>
       <p className={ui.muted}>{children}</p>
       <HeatTable
         corner={corner} fullAt={0.25}
@@ -161,7 +162,7 @@ function Effects({ title, corner, effects, children }: { title: string; corner: 
 function ReportCard() {
   return (
     <section className={`${ui.card} ${ui.tight}`}>
-      <h3>How far to trust the estimates</h3>
+      <ChartTitle lesson="trust">How far to trust the estimates</ChartTitle>
       <p>The model learned from 2022 to 2025, then was tested on {REPORT.season} through week {REPORT.throughWeek}. When it said {formatPercent(REPORT.calibration.at(-3)?.chance ?? null)}, it happened {formatPercent(REPORT.calibration.at(-3)?.happened ?? null)} of the time.</p>
       <p>
         Suggested picks run slightly hopeful, because choosing the best-looking prop also favours our mistakes. Replaying {REPORT.season}, one pick per game:{' '}
@@ -170,7 +171,7 @@ function ReportCard() {
       <div className={propStyles.columns}>
         <CalibrationChart points={REPORT.calibration} />
         <div className={ui.tight}>
-          <h4>Against opening sportsbook lines</h4>
+          <ChartTitle lesson="books" level="h4">Against opening sportsbook lines</ChartTitle>
           <p className={ui.muted}>Average error in weeks 10 and later, where lower is better. The sportsbooks usually beat our own model, so picks lean on their lines by the amount shown.</p>
           {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- lets keyboards scroll it */}
           <div className={ui.scroll} tabIndex={0} role="region" aria-label="Errors against sportsbook lines">

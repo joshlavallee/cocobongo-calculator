@@ -1,0 +1,6 @@
+.row { position: relative; display: flex; align-items: center; gap: 0.15rem; }
+.info { display: inline-grid; place-items: center; width: 32px; height: 32px; margin: -0.35rem 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+.info:hover, .info[aria-expanded='true'] { color: var(--primary); }
+.info:focus-visible { outline: 3px solid var(--cyan); }
+.panel { position: absolute; z-index: 5; top: calc(100% + 0.35rem); left: 0; display: grid; gap: 0.5rem; width: min(420px, 100%); padding: 0.8rem 0.9rem; border: 1px solid var(--primary); border-radius: 12px; background: var(--card); box-shadow: 0 12px 32px rgb(0 0 0 / 45%); font-size: 0.9rem; line-height: 1.4; }
+.panel ul { display: grid; gap: 0.35rem; }

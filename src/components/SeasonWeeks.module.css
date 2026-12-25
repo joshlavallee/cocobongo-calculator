@@ -1,17 +1,12 @@
-.weeks { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 0.4rem; }
-.week { display: grid; gap: 0.15rem; align-content: start; min-height: 74px; padding: 0.45rem 0.55rem; text-align: left; line-height: 1.25; background: var(--raised); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
-.week:hover { border-color: var(--primary); }
-.week small { color: var(--muted); }
-.week[data-status='missing'] { background: transparent; border: 1px dashed var(--warn); }
-.week[data-status='missing'] small { color: var(--warn); font-weight: 600; }
-.week[data-status='win'] small { color: var(--good); font-weight: 600; }
-.week[aria-pressed='true'] { outline: 2px solid var(--primary); outline-offset: 1px; }
-.week:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
 .dots { display: flex; flex-wrap: wrap; gap: 3px; padding-top: 0.2rem; }
 .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
 .dots i[data-result='hit'] { background: var(--good-mark); }
 .dots i[data-result='miss'] { background: transparent; border: 1.5px solid var(--bad); }
-.key { display: inline-flex; align-items: center; gap: 0.35rem; }
-.key svg { width: 18px; height: 18px; }
 .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); column-gap: 1.5rem; }
-.picks li { padding: 0.6rem 0; border-top: 1px solid var(--border); }
+.picks li { padding: 0.6rem 0; border-top: 1px solid var(--line); }
+/* Drawn over the row, so nothing moves when it appears. */
+.picks li { position: relative; }
+.picks li[data-highlight]::after { content: ''; position: absolute; inset: -1px -0.6rem 0; border: 2px solid var(--muted); border-radius: var(--radius-inner); pointer-events: none; }
+.picks li[data-highlight='hit']::after { border-color: var(--good); }
+.picks li[data-highlight='miss']::after { border-color: var(--bad); }
+.picks li[data-highlight='pending']::after { border-color: var(--warn); }

@@ -117,7 +117,9 @@ export function parseGames(events: RawEvent[]): Game[] {
     .sort((first, second) => first.kickoff.localeCompare(second.kickoff))
 }
 
-export function parseScoreboard(raw: RawScoreboard): Scoreboard {
+const DAY = 86_400_000
+
+export function parseScoreboard(raw: RawScoreboard, now = Date.now()): Scoreboard {
   const league = raw.leagues[0]
   const season = league?.season.year ?? raw.season?.year ?? new Date().getFullYear()
   const calendar = (league?.calendar ?? [])
@@ -133,15 +135,20 @@ export function parseScoreboard(raw: RawScoreboard): Scoreboard {
       })),
     )
   const live = { seasonType: raw.season?.type ?? 0, week: raw.week?.number ?? 0 }
-  const current =
+  const games = parseGames(raw.events)
+  const listed =
     calendar.find((entry) => entry.seasonType === live.seasonType && entry.week === live.week) ??
     // Preseason or offseason: open on whichever week starts next, else the last one played.
-    calendar.find((entry) => Date.parse(entry.endDate) > Date.now()) ??
+    calendar.find((entry) => Date.parse(entry.endDate) > now) ??
     calendar.at(-1)
+  // ESPN moves on early on Wednesday. We move on a day sooner, on Tuesday, once every game is over.
+  const own = listed ? games.filter(({ seasonType, week }) => seasonType === listed.seasonType && week === listed.week) : []
+  const isOver = listed !== undefined && now >= Date.parse(listed.endDate) - DAY && own.length > 0 && own.every(({ state }) => state === 'post')
+  const current = (isOver && calendar[calendar.indexOf(listed) + 1]) || listed
   return {
     current: current ?? { season, seasonType: 2, week: 1 },
     calendar,
-    games: parseGames(raw.events),
+    games,
   }
 }
 
@@ -267,11 +274,12 @@ export interface Meeting {
   date: string
 }
 
-/** The last few finished regular-season meetings, newest first, going back at most four seasons. */
+/** The last few regular-season meetings before a kickoff, newest first, going back at most four seasons. */
 export async function fetchMeetings(
   teamId: string,
   opponentId: string,
   season: number,
+  kickoff: string,
   signal?: AbortSignal,
 ): Promise<Meeting[]> {
   const schedules = await Promise.all(
@@ -285,9 +293,9 @@ export async function fetchMeetings(
   )
   return schedules
     .flatMap((schedule) => schedule.events)
-    .filter(({ competitions: [competition] }) => {
+    .filter(({ date, competitions: [competition] }) => {
       const teamIds = competition?.competitors.map((competitor) => competitor.team.id)
-      return competition?.status.type.completed && teamIds?.includes(opponentId)
+      return Date.parse(date) < Date.parse(kickoff) && competition?.status.type.completed && teamIds?.includes(opponentId)
     })
     .map((event) => ({ eventId: event.id, date: event.date }))
     .sort((first, second) => second.date.localeCompare(first.date))

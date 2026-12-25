@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Icon } from './icons.tsx'
 import ui from '../ui.module.css'
 
 export function ThemeToggle() {
@@ -15,7 +16,7 @@ export function ThemeToggle() {
         setTheme(next)
       }}
     >
-      <span aria-hidden="true">{next === 'light' ? '☀️' : '🌙'}</span>
+      <Icon name={next === 'light' ? 'sun' : 'moon'} />
     </button>
   )
 }

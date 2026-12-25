@@ -184,3 +184,19 @@ export function CalibrationChart({ points }: { points: { chance: number; happene
     </div>
   )
 }
+
+/** Losing tickets by how many picks let them down. */
+export function LossBars({ counts }: { counts: { misses: number; tickets: number }[] }) {
+  const most = Math.max(1, ...counts.map(({ tickets }) => tickets))
+  return (
+    <ul className={styles.bars}>
+      {counts.map(({ misses, tickets }) => (
+        <li key={misses} className={styles.bar}>
+          <span>{misses === 4 ? '4 or more' : misses} {misses === 1 ? 'miss' : 'misses'}</span>
+          <span className={styles.barTrack} aria-hidden="true"><i className={styles.barFill} style={{ left: 0, width: `${(tickets / most) * 100}%`, background: 'var(--primary)', borderRadius: '0 4px 4px 0' }} /></span>
+          <output>{tickets}</output>
+        </li>
+      ))}
+    </ul>
+  )
+}
