@@ -34,10 +34,5 @@
 .columns { display: grid; gap: 1.25rem 2rem; }
 .columns > * { align-content: start; }
 @media (min-width: 720px) { .columns { grid-template-columns: 1fr 1fr; } }
-.ladder { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 0.45rem; }
-.rung { display: grid; justify-items: center; padding: 0.4rem; border: 1px solid var(--border); border-radius: 9px; background: none; cursor: pointer; font-variant-numeric: tabular-nums; }
-.rung:hover { border-color: var(--primary); }
-.rung[aria-pressed='true'] { background: color-mix(in oklab, var(--primary) 24%, transparent); border-color: var(--primary); }
-.rung small { color: var(--muted); }
 .bare { display: inline-flex; }
 [aria-pressed='false'] .bare[data-tone='watch'], [aria-pressed='false'] .bare[data-tone='strong'] { color: var(--warn); }

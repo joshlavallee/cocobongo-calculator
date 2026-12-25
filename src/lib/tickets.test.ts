@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { leg, ticket } from '../test/fixtures.ts'
 import type { GameResult } from '../types.ts'
-import { bankroll, fundHistory, summarise } from './analytics.ts'
 import { breakdown, settledLegs } from './insights.ts'
-import { combineOdds, decimalToAmerican, expectedValue, parlayProbability, parseAmericanOdds, probabilityToAmerican } from './odds.ts'
-import { eventsToGrade, gradeLeg, potentialPayout, ticketNet, ticketResult } from './tickets.ts'
+import { combineOdds, decimalToAmerican, parlayProbability, parseAmericanOdds } from './odds.ts'
+import { eventsToGrade, gradeLeg, ticketPayout, ticketResult } from './tickets.ts'
 
 const game = (changes: Partial<GameResult> = {}): GameResult => ({
   eventId: '100',
@@ -27,15 +26,10 @@ describe('odds', () => {
   it('combines and converts', () => {
     expect(combineOdds([100, 200, -200])).toBeCloseTo(9)
     expect(decimalToAmerican(9)).toBe(800)
-    expect(probabilityToAmerican(0.25)).toBe(300)
-    expect(probabilityToAmerican(0.75)).toBe(-300)
   })
   it('gives no parlay chance when one leg has no estimate', () => {
     expect(parlayProbability([0.5, 0.4])).toBeCloseTo(0.2)
     expect(parlayProbability([0.5, null])).toBeNull()
-  })
-  it('has zero value at fair odds', () => {
-    expect(expectedValue(0.25, 10, 40)).toBeCloseTo(0)
   })
 })
 
@@ -49,16 +43,14 @@ describe('ticket results', () => {
     expect(outcome('hit', 'void')).toBe('win')
     expect(outcome('void', 'void')).toBe('push')
   })
-  it('has no payout until someone enters one', () => {
-    const unpriced = ticket({ legs: [leg({ odds: null, result: 'hit' })] })
-    expect(potentialPayout(unpriced)).toBeNull()
-    expect(ticketNet(unpriced)).toBe(0)
-    expect(potentialPayout({ ...unpriced, quotedPayout: 90 })).toBe(90)
+  it('uses the payout on the slip', () => {
+    expect(ticketPayout(ticket({ payout: 500 }))).toBe(500)
+    expect(ticketPayout(ticket())).toBeNull()
   })
-  it('drops a void leg from the payout, even with a quoted payout', () => {
-    const legs = [leg({ result: 'hit' }), leg({ id: 'leg-2', odds: 300, result: 'void' })]
-    expect(potentialPayout(ticket({ legs, quotedPayout: 500 }))).toBeCloseTo(30)
-    expect(ticketNet(ticket({ legs }))).toBeCloseTo(20)
+  it('takes a refunded pick out of the payout, when the other prices are known', () => {
+    const refunded = leg({ id: 'leg-2', odds: 300, result: 'void' })
+    expect(ticketPayout(ticket({ legs: [leg({ result: 'hit' }), refunded], payout: 500 }))).toBeCloseTo(120)
+    expect(ticketPayout(ticket({ legs: [leg({ odds: null }), refunded], payout: 500 }))).toBeNull()
   })
 })
 
@@ -98,24 +90,10 @@ describe('grading', () => {
   })
 })
 
-describe('analytics', () => {
-  const tickets = [
-    ticket({ id: 'win', legs: [leg({ result: 'hit' })] }),
-    ticket({ id: 'loss', legs: [leg({ result: 'miss', member: 'Andy', odds: 700 })] }),
-    ticket({ id: 'open' }),
-  ]
-  it('leaves pending tickets out of profit', () => {
-    expect(summarise(tickets)).toMatchObject({ wins: 1, losses: 1, pending: 1, wagered: 20, net: 10, roi: 0.5 })
-  })
-  it('groups settled legs', () => {
-    const legs = settledLegs(tickets, undefined)
-    expect(breakdown(legs, 'member').map((row) => [row.label, row.hits])).toEqual([['Josh', 1], ['Andy', 0]])
-    expect(breakdown(legs, 'odds').map((row) => row.label)).toEqual(['+150 to +299', '+600 and longer'])
-  })
-  it('follows the pot through settled tickets', () => {
-    expect(fundHistory(tickets, 100).map(({ balance }) => balance)).toEqual([120, 110])
-  })
-  it('sets pending stakes aside from the bankroll', () => {
-    expect(bankroll(tickets, 100)).toEqual({ balance: 100, atRisk: 10, couldReturn: 30 })
+describe('hit rates', () => {
+  it('groups settled picks and leaves pending ones out', () => {
+    const tickets = [ticket({ legs: [leg({ result: 'hit' }), leg({ result: 'miss', odds: 700 }), leg({ result: 'miss', odds: -150 }), leg()] })]
+    const rows = breakdown(settledLegs(tickets, undefined), 'odds').map(({ label, hits, picks }) => [label, hits, picks])
+    expect(rows).toEqual([['+150 to +299', 1, 1], ['+600 and longer', 0, 1], ['-299 to -150', 0, 1]])
   })
 })

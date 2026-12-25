@@ -14,6 +14,7 @@ import { unpackNfl, type NflFile } from '../src/lib/model/nflFile.ts'
 import { PAGE_BREAK, simplify } from '../src/lib/readSlip.ts'
 import { buildTicket, isSameTicket, needsSchedule, parseNotes, planTicket, settleBySnaps, type PlannedTicket, type SlipSource } from '../src/lib/slipTicket.ts'
 import { eventsToGrade, gradeTicket, ticketResult } from '../src/lib/tickets.ts'
+import { formatMoney } from '../src/lib/odds.ts'
 import type { Game, Leg, Ticket } from '../src/types.ts'
 import { loadSnaps } from './nfl/source.ts'
 
@@ -36,7 +37,7 @@ async function readPicture(file: string): Promise<string> {
   const { channels } = await sharp(picture).greyscale().stats()
   // Text reads best as large, dark letters on a light background.
   const prepared = sharp(picture).flatten().greyscale().resize({ width: Math.max(width, TARGET_WIDTH) })
-  worker ??= await createWorker('eng', 1, { langPath: path.join(root, 'public/ocr'), cacheMethod: 'none' })
+  worker ??= await createWorker('eng', 1, { langPath: path.join(root, 'scripts/ocr'), cacheMethod: 'none' })
   const { data } = await worker.recognize(await (channels[0]!.mean < 128 ? prepared.negate() : prepared).png().toBuffer())
   await mkdir(readings, { recursive: true })
   await writeFile(saved, data.text)
@@ -125,12 +126,12 @@ for (const plan of plans) {
   tickets.push(settled.ticket)
   problems.push(...[...built.warnings, ...settled.warnings].map((warning) => `${name}: ${warning}`))
 }
-tickets.sort((first, second) => first.createdAt.localeCompare(second.createdAt))
+tickets.sort((first, second) => first.season - second.season || first.week - second.week)
 await writeFile(target, `${JSON.stringify(tickets, null, 1)}\n`)
 
-for (const { season, week, legs, stake } of tickets) {
+for (const { season, week, legs, payout } of tickets) {
   const hits = legs.filter(({ result }) => result === 'hit').length
-  console.log(`${season} week ${String(week).padStart(2)}  $${stake}  ${hits} of ${legs.length} hit  ${ticketResult(legs)}`)
+  console.log(`${season} week ${String(week).padStart(2)}  ${hits} of ${legs.length} hit  ${ticketResult(legs)}  ${payout === null ? 'payout not read' : `to win ${formatMoney(payout)}`}`)
 }
 console.log(`Saved ${tickets.length} ${tickets.length === 1 ? 'ticket' : 'tickets'}.`)
 if (problems.length > 0) console.log(`\nCheck these:\n${problems.map((problem) => `- ${problem}`).join('\n')}`)

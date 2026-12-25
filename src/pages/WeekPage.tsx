@@ -1,6 +1,6 @@
 import { useDeferredValue, useMemo, useState, useTransition } from 'react'
-import { useQueries, useQuery, useSuspenseQuery } from '@tanstack/react-query'
-import { bookLinesQuery, currentScoreboardQuery, injuriesQuery, nflQuery, weatherQuery, weekQuery } from '../api/queries.ts'
+import { useSuspenseQuery } from '@tanstack/react-query'
+import { currentScoreboardQuery, weekQuery } from '../api/queries.ts'
 import { ConditionIcons } from '../components/Conditions.tsx'
 import { GameBoard, MarketTabs, roleOf } from '../components/GameBoard.tsx'
 import boardStyles from '../components/GameBoard.module.css'
@@ -9,12 +9,14 @@ import { PlayerDialog } from '../components/PlayerDialog.tsx'
 import propStyles from '../components/props.module.css'
 import { Slip } from '../components/Slip.tsx'
 import { SuggestPanel } from '../components/SuggestPanel.tsx'
-import { propsForGame, type Prop } from '../lib/model/candidates.ts'
-import { recordFrom } from '../lib/model/groupRecord.ts'
+import type { Prop } from '../lib/model/candidates.ts'
 import { MARKET_IDS, MARKETS, type MarketId } from '../lib/model/markets.ts'
 import type { Style } from '../lib/model/suggest.ts'
-import { pickerForWeek } from '../lib/rotation.ts'
-import { useAppData } from '../state/data.ts'
+import { BotTicket } from '../components/BotTicket.tsx'
+import { useIsWide } from '../state/useIsWide.ts'
+import { useWeekProps, type WeekProps } from '../state/useWeekProps.ts'
+import { placerFor } from '../lib/schedule.ts'
+import { useGroupTickets } from '../state/tickets.ts'
 import { useBoxed, useSlip } from '../state/slip.ts'
 import type { CalendarWeek, Game, KickoffWeather, WeekRef } from '../types.ts'
 import { WeekTicket, weekStatus } from '../components/SeasonWeeks.tsx'
@@ -39,7 +41,9 @@ export function WeekPage() {
   const initial = isDefault ? { games: scoreboard.games, updatedAt: dataUpdatedAt } : undefined
   const { data: games } = useSuspenseQuery(weekQuery(selected, initial))
 
-  const { tickets } = useAppData()
+  const board = useWeekProps(games)
+  const isWide = useIsWide()
+  const { tickets } = useGroupTickets()
   const ticketsByWeek = useMemo(() => new Map(ticketWeeks(tickets, current, dataUpdatedAt).map((entry) => [entry.week, entry])), [tickets, current, dataUpdatedAt])
 
   return (
@@ -59,10 +63,14 @@ export function WeekPage() {
           label={label}
           games={games}
           ticketWeek={selected.seasonType === 2 ? ticketsByWeek.get(selected.week) : undefined}
+          board={board}
           isChanging={isChanging}
         />
       </div>
-      <Slip games={games} />
+      <div className={styles.side}>
+        {isWide && board.hasUpcoming && <BotTicket picks={board.botPicks} games={board.upcoming.length} startsOpen />}
+        <Slip games={games} />
+      </div>
     </div>
   )
 }
@@ -76,13 +84,12 @@ interface WeekPickerProps {
 }
 
 function WeekPicker({ ticketsByWeek, calendar, current, selected, onSelect }: WeekPickerProps) {
-  const data = useAppData()
   return (
     <div className={styles.weeks} role="group" aria-label={`Weeks of the ${selected.season} season`}>
       {calendar.map((entry) => {
         const isSelected = sameWeek(entry, selected)
         const placed = entry.seasonType === 2 ? ticketsByWeek.get(entry.week) : undefined
-        const picker = pickerForWeek(data, entry.season, entry.seasonType, entry.week)
+        const picker = placerFor(entry.season, entry.seasonType, entry.week)
         return (
           <button
             key={`${entry.seasonType}-${entry.week}`}
@@ -116,46 +123,22 @@ interface WeekGamesProps {
   label: string
   games: Game[]
   ticketWeek: TicketWeek | undefined
+  board: WeekProps
   isChanging: boolean
 }
 
 type OpenProp = { prop: Prop; line: number }
 
-function WeekGames({ selected, label, games, ticketWeek, isChanging }: WeekGamesProps) {
+function WeekGames({ selected, label, games, ticketWeek, board, isChanging }: WeekGamesProps) {
   const [style, setStyle] = useState<Style>('balanced')
   const [markets, setMarkets] = useState<ReadonlySet<MarketId>>(new Set(MARKET_IDS))
   const [open, setOpen] = useState<OpenProp | null>(null)
   const [gameId, setGameId] = useState<string | null>(null)
   const [market, setMarket] = useState<MarketId>('recYds')
-  const data = useAppData()
-  const upcoming = useMemo(() => games.filter((game) => game.state === 'pre'), [games])
-  const hasUpcoming = upcoming.length > 0
-  const nfl = useQuery({ ...nflQuery, enabled: hasUpcoming })
-  const weather = useQuery(weatherQuery(games))
-  const lines = useQueries({
-    queries: upcoming.map(bookLinesQuery),
-    combine: (results) => ({
-      byGame: results.map((result) => result.data),
-      isLoading: results.some((result) => result.isLoading),
-      missing: results.filter((result) => !result.isLoading && Object.keys(result.data ?? {}).length === 0).length,
-    }),
-  })
-  // The injury feed is the largest download, so it waits until there is something to annotate.
-  const injuries = useQuery({ ...injuriesQuery, enabled: hasUpcoming && nfl.isSuccess })
-
-  const record = useMemo(() => recordFrom(data.tickets), [data.tickets])
-  const propsByGame = useMemo(
-    () => new Map(nfl.data && upcoming.map((game, index) => [
-      game.id,
-      propsForGame({
-        game, data: nfl.data, bookLines: lines.byGame[index], weather: weather.data?.[game.id] ?? null,
-        injuries: injuries.data, algorithm: data.algorithm, record,
-      }),
-    ])),
-    [nfl.data, upcoming, lines.byGame, weather.data, injuries.data, data.algorithm, record],
-  )
+  const { upcoming, hasUpcoming, nfl, weather, lines, injuries, propsByGame, botPicks } = board
+  const isWide = useIsWide()
   const allProps = useMemo(() => [...propsByGame.values()], [propsByGame])
-  const picker = pickerForWeek(data, selected.season, selected.seasonType, selected.week)
+  const picker = placerFor(selected.season, selected.seasonType, selected.week)
   const game = games.find(({ id }) => id === gameId)
   const openProp = (prop: Prop, line: number) => setOpen({ prop, line })
   const isStale = nfl.data && selected.seasonType === 2 && nfl.data.season === selected.season && nfl.data.throughWeek < selected.week - 1
@@ -184,6 +167,7 @@ function WeekGames({ selected, label, games, ticketWeek, isChanging }: WeekGames
           <WeekTicket entry={ticketWeek} />
         </section>
       )}
+      {!isWide && hasUpcoming && <BotTicket picks={botPicks} games={upcoming.length} startsOpen={false} />}
       {games.length > 0 && <GameStrip games={games} chosen={gameId} onChoose={setGameId} weather={weather.data} />}
       <div className={`${ui.stack} ${isChanging ? styles.stale : ''}`}>
         {game ? (

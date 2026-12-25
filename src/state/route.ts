@@ -1,12 +1,9 @@
 import { useSyncExternalStore } from 'react'
 
-export type Route =
-  | { page: 'week' | 'tickets' | 'stats' | 'research' | 'group' }
-  | { page: 'share'; payload: string }
+export interface Route { page: 'week' | 'tickets' | 'stats' | 'research' | 'group' }
 
 export function parseRoute(hash: string): Route {
-  const [page = '', payload = ''] = hash.replace(/^#\/?/, '').split('/')
-  if (page === 'share') return { page, payload }
+  const [page = ''] = hash.replace(/^#\/?/, '').split('/')
   return page === 'tickets' || page === 'stats' || page === 'research' || page === 'group' ? { page } : { page: 'week' }
 }
 

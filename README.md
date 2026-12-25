@@ -1,6 +1,6 @@
 # 🍑 Coco Bongo Calculator
 
-Builds and tracks the group's weekly NFL parlay: one prop per game, a small buy-in each, with a trip to Coco Bongo as the goal. This is a rebuild of `coco_bongo_calculator`.
+Builds and tracks the group's weekly NFL parlay: one prop per game.
 
 ```sh
 npm install
@@ -18,14 +18,16 @@ npm run build      # static files in dist/, which work at any path
 
 - **Games:** heat maps show the chance of reaching each line, from red (80% or more) down to grey. Hover a square, or tap it on a phone, to see what drives it: form, defence, injuries on both sides, weather, team total and venue. Each game also lists who is missing and whom that helps. Box a game to skip it.
 - **Suggested ticket:** one pick per game at the risk you choose. Boxed games are replaced by a second pick from another game. Sliders set how much each part of the algorithm counts.
-- **Your ticket:** shows which games are still open, splits the stake between whoever is in, and gives the chance that every pick hits.
-- **Tickets:** add one from screenshots, which are read on your device and never uploaded, then check the picks before saving. The week comes from the dates on the slip, and the prices are checked against the payout to catch a missing pick. Finished weeks are graded from player stats, and new ones from ESPN box scores.
-- **Insights:** every week so far with its hits and misses, which weeks have no ticket yet, and how the same players' yards and catches would have done instead of touchdowns. Also hit rate by prop, player, position, odds, weather and more, plus near misses and the pot over time.
+- **CogoBongo Bot Ticket:** one pick per game that is at least 40% likely this week, above the player's average, and less than 50% likely in a normal game for them. It takes the line this week helps most, prefers players the game itself helps (injuries, matchup, form) over ones only the sportsbook line favours, and mixes the kinds of prop. On 192 games of 2026 it said 56% and hit 60%, for lines those players normally reach 31% of the time. On 2025 it said 51% and hit 51%, but the model was fitted on that season. `src/lib/model/bot.ts` holds the rule.
+- **Your ticket:** a place to plan the week's picks. It shows which games are still open and the chance that every pick hits. It stays in that person's browser.
+- **Tickets:** every week's ticket, newest first, with what it hit, what it would have paid and which weeks are missing. Open a week to see its picks. Finished weeks are graded from player stats, and new ones from ESPN box scores.
+- **Group:** who places the bet each week. The names are in `src/lib/schedule.ts`; add a new year there.
+- **Insights:** every week so far with its hits and misses, which weeks have no ticket yet, and how the same players' yards and catches would have done instead of touchdowns. Also hit rate by prop, player, position, odds, weather and more, plus near misses.
 - **Research:** who keeps reaching a line, which defences to target at home or on the road, what weather does, and how accurate the model is.
 
 ## Group tickets
 
-Pictures in `tickets/` become the group's history, which ships with the site so everyone sees the same record. `tickets/README.md` explains the folder. The pictures are never committed: only the picks and results in `public/data/tickets.json` are. Tickets saved on the site itself stay in that person's browser.
+Pictures in `tickets/` become the group's history, which ships with the site so everyone sees the same record. `tickets/README.md` explains the folder. The pictures are never committed: only the picks and results in `public/data/tickets.json` are.
 
 ## Publishing
 
@@ -67,13 +69,13 @@ chance     = how often players with that projection reached the line
 
 - **The sportsbook line behind the estimates is DraftKings'**, and it comes without prices, so nothing here proves a profit. Turn its slider to 0 to leave it out.
 - **Double coverage isn't measured.** Box scores don't show it. The model uses what did show up: a missing corner helps the top two receivers most.
-- **Screenshot reading was tuned on two real bet365 slips**, so other layouts may need a correction by hand. `src/lib/readSlip.ts` holds the rules.
+- **Screenshot reading was tuned on this group's bet365 slips**, so other layouts may need a correction by hand. `src/lib/readSlip.ts` holds the rules.
 - **Screenshots work for the regular season only.** Playoff slips aren't read yet.
 - **Overs only.** Unders, kickers, defences and first-scorer props aren't supported.
 - **The parlay chance treats legs as unrelated.** That is least accurate for two picks from one game.
 - **Absences are inferred** from injury reports and who played last week, so late news can be missed.
-- **A player with no recorded stats is left for you to settle**, because sportsbooks usually void inactive players.
-- **Only the group ticket is tracked.** Personal $5 parlays are skipped in the folder, but saving one on the site would count it as the group's.
-- **Data lives in one browser.** There is no sign-in yet; `src/state/storage.ts` is the place to add a shared database.
+- **A player with no recorded stats** waits until `npm run tickets` can tell from snap counts whether they played.
+- **Only the group ticket is tracked.** Personal $5 parlays in the folder are skipped.
+- **Planned picks and slider settings stay in one browser.** There is no sign-in or shared editing yet.
 
 Estimates are not guarantees, and most parlays lose. Only bet what you can afford to lose.

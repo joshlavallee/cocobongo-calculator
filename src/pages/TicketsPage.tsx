@@ -1,26 +1,38 @@
 import { useState } from 'react'
-import { ImportTicket } from '../components/ImportTicket.tsx'
-import { TicketCard } from '../components/TicketCard.tsx'
-import { SAMPLE_TICKET } from '../lib/sampleTicket.ts'
-import { encodeTicket } from '../lib/shareLink.ts'
-import { dataStore, useAppData, useGroupTickets } from '../state/data.ts'
+import { useQuery } from '@tanstack/react-query'
+import { currentScoreboardQuery } from '../api/queries.ts'
+import { PickDots, sundayOf, weekStatus, WeekTicket } from '../components/SeasonWeeks.tsx'
+import { formatMoney } from '../lib/odds.ts'
+import { ticketWeeks, type TicketWeek } from '../lib/season.ts'
+import { ticketPayout } from '../lib/tickets.ts'
+import { useGroupTickets } from '../state/tickets.ts'
 import { useAutoGrade } from '../state/useAutoGrade.ts'
-import type { Ticket } from '../types.ts'
-import gridStyles from './WeekPage.module.css'
+import styles from './TicketsPage.module.css'
 import ui from '../ui.module.css'
 
-export default function TicketsPage() {
-  const { tickets } = useAppData()
-  const { failed } = useGroupTickets()
-  const { waiting, isFetching, error, refetch } = useAutoGrade()
-  const [shared, setShared] = useState<{ link: string; copied: boolean } | null>(null)
-  const newestFirst = tickets.toSorted((first, second) => second.season - first.season || second.seasonType - first.seasonType || second.week - first.week || second.createdAt.localeCompare(first.createdAt))
-  const hasSample = tickets.some((ticket) => ticket.id === SAMPLE_TICKET.id)
+const keyOf = ({ season, week }: TicketWeek) => `${season}-${week}`
 
-  const share = async (ticket: Ticket) => {
-    const link = `${window.location.href.split('#')[0]}#/share/${encodeTicket(ticket)}`
-    const copied = await navigator.clipboard.writeText(link).then(() => true, () => false)
-    setShared({ link, copied })
+export default function TicketsPage() {
+  const { tickets, failed } = useGroupTickets()
+  const { data: scoreboard, dataUpdatedAt } = useQuery(currentScoreboardQuery)
+  const { waiting, isFetching, error, refetch } = useAutoGrade()
+  const current = scoreboard?.current
+  const years = [...new Set([...tickets.map(({ season }) => season), ...(current ? [current.season] : [])])].sort((first, second) => second - first)
+  const seasons = years.map((season) => ({
+    season,
+    // A season that is over shows every week. Until we know the current week, only weeks with a ticket show.
+    weeks: ticketWeeks(tickets, current?.season === season ? current : { season, seasonType: 3, week: 1 }, dataUpdatedAt)
+      .filter((entry) => current || entry.tickets.length > 0).reverse(),
+  })).filter(({ weeks }) => weeks.length > 0)
+  const withTickets = seasons.flatMap(({ weeks }) => weeks.filter((entry) => entry.tickets.length > 0).map(keyOf))
+  // The latest ticket starts open, until someone opens or closes one.
+  const [chosen, setChosen] = useState<ReadonlySet<string> | null>(null)
+  const open = chosen ?? new Set(withTickets.slice(0, 1))
+  const allOpen = withTickets.length > 0 && withTickets.every((key) => open.has(key))
+  const toggle = (key: string) => {
+    const next = new Set(open)
+    if (!next.delete(key)) next.add(key)
+    setChosen(next)
   }
 
   return (
@@ -29,60 +41,56 @@ export default function TicketsPage() {
         <div>
           <h2>Tickets</h2>
           <p className={ui.muted} role="status">
-            {waiting === 0
-              ? 'Results fill in by themselves after each game.'
-              : isFetching
-                ? 'Checking results…'
-                : `Waiting on ${waiting} ${waiting === 1 ? 'game' : 'games'}.`}
+            {waiting === 0 ? 'Choose a week to see its picks.' : isFetching ? 'Checking results…' : `Waiting on ${waiting} ${waiting === 1 ? 'game' : 'games'}.`}
           </p>
         </div>
-        {waiting > 0 && (
-          <button type="button" className={ui.button} disabled={isFetching} onClick={() => refetch()}>
-            Check now
-          </button>
-        )}
+        <div className={ui.row}>
+          {waiting > 0 && <button type="button" className={ui.button} disabled={isFetching} onClick={() => refetch()}>Check now</button>}
+          {withTickets.length > 1 && <button type="button" className={ui.button} onClick={() => setChosen(new Set(allOpen ? [] : withTickets))}>{allOpen ? 'Close all' : 'Open all'}</button>}
+        </div>
       </div>
       {error && <p role="alert" className={ui.warn}>{error.message} Will try again shortly.</p>}
-      {failed && <p role="alert" className={ui.warn}>Some of the group's tickets couldn't be loaded. Reload to try again.</p>}
-      {shared && (
-        <div className={`${ui.card} ${ui.tight}`}>
-          <label className={ui.field}>
-            <span role="status">
-              {shared.copied ? 'Link copied. Anyone with it can see this ticket.' : 'Copy this link to share the ticket.'}
-            </span>
-            <input readOnly value={shared.link} onFocus={(event) => event.target.select()} />
-          </label>
-        </div>
-      )}
-      <ImportTicket />
-      {tickets.length === 0 && (
-        <p>No tickets yet. <a href="#/">Pick some players</a> to build the first one.</p>
-      )}
-      <div className={gridStyles.games}>
-        {newestFirst.map((ticket) => <TicketCard key={ticket.id} ticket={ticket} onShare={share} />)}
-      </div>
-      {!hasSample && (
-        <details className={ui.card}>
-          <summary>Import the old week 13 entry</summary>
-          <div className={ui.tight}>
-            <p>
-              The first version shipped with one 2025 ticket (Mahomes, McCaffrey, Lamb). It looks like
-              sample data, so it isn't counted unless you add it. It would show as a $10 loss.
-            </p>
-            <div>
-              <button
-                type="button"
-                className={ui.button}
-                onClick={() =>
-                  dataStore.update((data) => ({ ...data, tickets: [...data.tickets, SAMPLE_TICKET] }))
-                }
-              >
-                Add it
-              </button>
-            </div>
-          </div>
-        </details>
-      )}
+      {failed && <p role="alert" className={ui.warn}>Some tickets couldn't be loaded. Reload to try again.</p>}
+      {seasons.map(({ season, weeks }) => <Season key={season} season={season} weeks={weeks} open={open} onToggle={toggle} />)}
     </div>
+  )
+}
+
+function Season({ season, weeks, open, onToggle }: { season: number; weeks: TicketWeek[]; open: ReadonlySet<string>; onToggle: (key: string) => void }) {
+  const hits = weeks.reduce((sum, entry) => sum + entry.hits, 0)
+  const settled = weeks.reduce((sum, entry) => sum + entry.settled, 0)
+  const won = weeks.filter(({ status }) => status === 'win').length
+  return (
+    <section className={ui.tight} aria-label={`${season} tickets`}>
+      <div className={ui.between}>
+        <h3>{season}</h3>
+        <span className={ui.muted}>{won} won · {hits} of {settled} picks hit</span>
+      </div>
+      <ul className={styles.list}>
+        {weeks.map((entry) => <Week key={entry.week} entry={entry} isOpen={open.has(keyOf(entry))} onToggle={() => onToggle(keyOf(entry))} />)}
+      </ul>
+    </section>
+  )
+}
+
+function Week({ entry, isOpen, onToggle }: { entry: TicketWeek; isOpen: boolean; onToggle: () => void }) {
+  const [ticket] = entry.tickets
+  const payout = ticket ? ticketPayout(ticket) : null
+  const title = <span className={styles.title}><b>Week {entry.week}</b> <small>{sundayOf(entry)}</small></span>
+  if (!ticket) {
+    return <li className={styles.week} data-status={entry.status}><div className={styles.head}>{title}<span className={styles.status}>{weekStatus(entry)}</span></div></li>
+  }
+  const panelId = `ticket-${keyOf(entry)}`
+  return (
+    <li className={styles.week} data-status={entry.status}>
+      <button type="button" className={styles.head} aria-expanded={isOpen} aria-controls={panelId} onClick={onToggle}>
+        {title}
+        <PickDots tickets={entry.tickets} />
+        <span className={styles.status}>{weekStatus(entry)}</span>
+        {payout !== null && <span className={styles.payout}>{entry.status === 'win' ? 'Paid' : 'To win'} {formatMoney(payout)}</span>}
+        <svg className={styles.arrow} viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
+      </button>
+      <div id={panelId} hidden={!isOpen} className={styles.panel}>{isOpen && <WeekTicket entry={entry} showsPayout={false} />}</div>
+    </li>
   )
 }

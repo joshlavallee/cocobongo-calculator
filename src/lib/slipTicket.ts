@@ -1,9 +1,8 @@
 import type { Game, Leg, Ticket } from '../types.ts'
-import { weekStart } from './season.ts'
 import { isModelled } from './model/markets.ts'
 import type { NflData } from './model/nflFile.ts'
 import { draftToLeg, pricesMatchPayout, pricesOf, readSlip, type Draft } from './readSlip.ts'
-import { DEFAULT_BUY_IN } from './validate.ts'
+import { GROUP_STAKE } from './tickets.ts'
 
 export interface SlipSource {
   /** The file or folder name, which also identifies the ticket. */
@@ -17,14 +16,13 @@ export interface PlannedTicket {
   source: SlipSource
   season: number
   week: number
-  stake: number
   payout: number | null
-  isBonus: boolean
   drafts: Draft[]
   warnings: string[]
 }
 
-export const GROUP_STAKE = 40
+/** Everyone's own side parlay, which isn't the group's. */
+const PERSONAL_STAKE = 5
 
 /** Notes beside a picture: "void: Name" lines refund a pick, and any other lines replace what was read. */
 export function parseNotes(notes: string): { text: string; voided: string[] } {
@@ -43,14 +41,14 @@ export function planTicket(source: SlipSource, data: NflData): PlannedTicket | s
   const when = slip.week ?? (named ? { season: namedSeason, week: Number(named) } : null)
   if (slip.drafts.length === 0) return 'no picks could be read.'
   if (!when) return 'no date could be read. Put the week in the name, such as "2026 week 12".'
-  if (slip.stake !== null && slip.stake <= DEFAULT_BUY_IN) return `it is for $${slip.stake}, so it looks like a personal parlay.`
+  if (slip.stake !== null && slip.stake <= PERSONAL_STAKE) return `it is for $${slip.stake}, so it looks like a personal parlay.`
   const warnings = [...slip.problems]
   const stake = slip.stake ?? GROUP_STAKE
   if (slip.stake === null) warnings.push(`No wager could be read, so $${GROUP_STAKE} is assumed.`)
   if (pricesMatchPayout(pricesOf(slip.drafts), stake, slip.payout) === false) {
     warnings.push("The prices don't multiply to the payout, so a pick may be missing or misread.")
   }
-  return { source, ...when, stake, payout: slip.payout, isBonus: slip.isBonus, drafts: slip.drafts, warnings }
+  return { source, ...when, payout: slip.payout, drafts: slip.drafts, warnings }
 }
 
 /** Finished weeks can be built without the schedule, unless a pick is settled by the box score. */
@@ -58,7 +56,7 @@ export const needsSchedule = ({ season, week, drafts }: PlannedTicket, data: Nfl
   (season === data.season && week >= data.throughWeek) || drafts.some(({ market }) => !isModelled(market))
 
 export function buildTicket(plan: PlannedTicket, data: NflData, games: Game[] | undefined): { ticket: Ticket; warnings: string[] } | string {
-  const { source, season, week, stake, payout, isBonus, drafts } = plan
+  const { source, season, week, payout, drafts } = plan
   const id = `folder-${source.name}`
   const warnings = [...plan.warnings]
   const legs: Leg[] = []
@@ -72,8 +70,7 @@ export function buildTicket(plan: PlannedTicket, data: NflData, games: Game[] | 
   return {
     warnings,
     ticket: {
-      id, season, seasonType: 2, week, createdAt: new Date(weekStart(season, week)).toISOString(), stake, isBonus, quotedPayout: payout,
-      contributors: [], boxed: [], origin: 'group', legs,
+      id, season, seasonType: 2, week, payout, legs,
     },
   }
 }
@@ -95,13 +92,8 @@ export function settleBySnaps(ticket: Ticket, snapsFor: (leg: Leg) => number | n
   return { ticket: { ...ticket, legs }, warnings }
 }
 
-const picksOf = (ticket: Pick<Ticket, 'season' | 'week' | 'seasonType' | 'legs'>) =>
-  `${ticket.season}|${ticket.seasonType}|${ticket.week}|${ticket.legs.map(({ playerId, market, line }) => `${playerId}:${market}:${line}`).sort().join()}`
-
-/** The group's copy wins when the same picks for the same week were also saved by hand. */
-export function withGroupTickets(own: Ticket[], group: Ticket[]): Ticket[] {
-  const known = new Set(group.map(picksOf))
-  return [...group, ...own.filter((ticket) => !known.has(picksOf(ticket)))]
+/** Two pictures of the same bet. */
+export function isSameTicket(first: Ticket, second: Ticket): boolean {
+  const picksOf = ({ season, week, legs }: Ticket) => `${season}|${week}|${legs.map(({ playerId, playerName, market, line }) => `${playerId ?? playerName}:${market}:${line}`).sort().join()}`
+  return picksOf(first) === picksOf(second)
 }
-
-export const isSameTicket = (first: Ticket, second: Ticket) => picksOf(first) === picksOf(second)

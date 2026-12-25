@@ -24,7 +24,6 @@
 .button:hover { border-color: var(--primary); }
 .button:disabled { opacity: 0.55; cursor: not-allowed; }
 .primary { composes: button; background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
-.danger { composes: button; border-color: var(--bad); color: var(--bad); }
 .tag { padding: 0.05rem 0.5rem; border: 1px solid currentColor; border-radius: 99px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
 .field { display: grid; gap: 0.25rem; min-width: 0; font-size: 0.9rem; }
 .scroll { overflow-x: auto; }

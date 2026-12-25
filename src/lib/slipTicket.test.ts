@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Game } from '../types.ts'
 import type { NflData, PlayerHistory } from './model/nflFile.ts'
-import { buildTicket, parseNotes, planTicket, withGroupTickets } from './slipTicket.ts'
+import { buildTicket, isSameTicket, parseNotes, planTicket } from './slipTicket.ts'
 import { parseTicket } from './validate.ts'
 
 const line = { py: 0, pa: 0, cmp: 0, ptd: 0, ry: 85, ra: 20, rtd: 1, rec: 0, tg: 0, recy: 0, rectd: 0, otd: 0 }
@@ -22,7 +22,7 @@ const build = (planned: ReturnType<typeof plan>, games?: Game[]) => {
 describe('tickets from the folder', () => {
   it('leaves Sunday picks pending when only Thursday has been played', () => {
     const { ticket, warnings } = build(plan(slip()), [game(false)])
-    expect(ticket).toMatchObject({ season: 2026, week: 15, stake: 40, quotedPayout: 120, origin: 'group' })
+    expect(ticket).toMatchObject({ season: 2026, week: 15, payout: 120 })
     expect(ticket.legs.map(({ result, needsReview, eventId }) => [result, needsReview, eventId])).toEqual([['hit', false, null], ['pending', false, '100']])
     expect(warnings).toEqual([])
   })
@@ -35,7 +35,7 @@ describe('tickets from the folder', () => {
   it('skips personal parlays, undated slips and unknown players', () => {
     expect(plan(slip('5.00'))).toContain('personal')
     expect(plan('Will Test 60+ rushing yards')).toContain('no date')
-    expect(plan('Will Test 60+ rushing yards', '2026 week 14')).toMatchObject({ week: 14, stake: 40 })
+    expect(plan('Will Test 60+ rushing yards', '2026 week 14')).toMatchObject({ week: 14, payout: null })
     const unknown = plan('Sun Dec 20\nNobody Known: 60+ Rush Yards 1.50\nRush Yards')
     expect(typeof unknown === 'string' ? unknown : buildTicket(unknown, data, undefined)).toContain('Nobody Known')
   })
@@ -47,10 +47,9 @@ describe('tickets from the folder', () => {
   it('separates refunds from corrections in notes', () => {
     expect(parseNotes('void: Sam Other\n\nWill Test 60+ rushing yards')).toEqual({ voided: ['Sam Other'], text: 'Will Test 60+ rushing yards' })
   })
-  it('counts a ticket once when someone also saved it by hand', () => {
+  it('spots a second picture of the same ticket', () => {
     const { ticket } = build(plan(slip()), [game(false)])
-    const own = { ...ticket, id: 'own', origin: 'app' as const }
-    const other = { ...own, id: 'other', week: 14 }
-    expect(withGroupTickets([own, other], [ticket]).map(({ id }) => id)).toEqual([ticket.id, 'other'])
+    expect(isSameTicket(ticket, { ...ticket, id: 'other', legs: ticket.legs.toReversed() })).toBe(true)
+    expect(isSameTicket(ticket, { ...ticket, week: 14 })).toBe(false)
   })
 })

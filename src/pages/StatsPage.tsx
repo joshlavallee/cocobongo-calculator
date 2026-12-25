@@ -2,15 +2,16 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { nflQuery } from '../api/queries.ts'
 import { SeasonWeeks } from '../components/SeasonWeeks.tsx'
-import { HeatTable, LineChart, RecordRanges } from '../components/charts.tsx'
+import { RecordRanges } from '../components/charts.tsx'
 import chartStyles from '../components/charts.module.css'
 import propStyles from '../components/props.module.css'
 import { lineText } from '../lib/describe.ts'
-import { bankroll, fundHistory, summarise } from '../lib/analytics.ts'
+import { expectedChance } from '../lib/model/groupRecord.ts'
+import { ticketResult } from '../lib/tickets.ts'
 import { breakdown, DIMENSIONS, missesPerTicket, nearMisses, SAFE_CHANCE, saferProps, settledLegs, standouts, type DimensionId, type SettledLeg } from '../lib/insights.ts'
-import { MARKET_IDS, MARKETS } from '../lib/model/markets.ts'
-import { formatMoney, formatPercent } from '../lib/odds.ts'
-import { useAppData } from '../state/data.ts'
+import { MARKETS } from '../lib/model/markets.ts'
+import { formatPercent } from '../lib/odds.ts'
+import { useGroupTickets } from '../state/tickets.ts'
 import type { NflData } from '../lib/model/nflFile.ts'
 import type { Ticket } from '../types.ts'
 import ui from '../ui.module.css'
@@ -21,26 +22,21 @@ const TYPICAL_PICKS = 7
 const average = (values: number[]) => (values.length === 0 ? null : values.reduce((sum, value) => sum + value, 0) / values.length)
 
 export default function StatsPage() {
-  const { tickets } = useAppData()
+  const { tickets } = useGroupTickets()
   const { data: nfl } = useQuery({ ...nflQuery, enabled: tickets.length > 0 })
   const [season, setSeason] = useState('all')
-  const [member, setMember] = useState('all')
   const seasons = [...new Set(tickets.map((ticket) => ticket.season))].sort((first, second) => second - first)
   const inSeason = season === 'all' ? tickets : tickets.filter((ticket) => String(ticket.season) === season)
-  const allLegs = settledLegs(inSeason, nfl)
-  const pickers = [...new Set(allLegs.flatMap(({ leg }) => leg.member ?? []))].sort()
-  const chosen = pickers.includes(member) ? member : 'all'
-  const legs = chosen === 'all' ? allLegs : allLegs.filter(({ leg }) => leg.member === chosen)
+  const legs = settledLegs(inSeason, nfl)
 
   return (
     <div className={ui.stack}>
       <h2>Insights</h2>
       <SeasonWeeks />
-      <Fund tickets={tickets} />
-      {allLegs.length === 0 ? (
+      {legs.length === 0 ? (
         <section className={`${ui.card} ${ui.tight}`}>
           <h3>No settled picks yet</h3>
-          <p>Your patterns show up here once picks have results. The quickest start is to <a href="#/tickets">upload screenshots of past tickets</a>: they are graded straight away from that week's stats.</p>
+          <p>Patterns show up here once a ticket has results.</p>
         </section>
       ) : (
         <>
@@ -52,19 +48,11 @@ export default function StatsPage() {
                 {seasons.map((year) => <option key={year}>{year}</option>)}
               </select>
             </label>
-            {pickers.length > 0 && <label className={ui.field}>
-              Picks by
-              <select value={chosen} onChange={(event) => setMember(event.target.value)}>
-                <option value="all">Everyone</option>
-                {pickers.map((name) => <option key={name}>{name}</option>)}
-              </select>
-            </label>}
           </div>
           <Tiles tickets={inSeason} legs={legs} />
           {nfl && <Safer legs={legs} data={nfl} />}
           <Standouts legs={legs} />
           <Breakdown legs={legs} />
-          {chosen === 'all' && pickers.length > 0 && <MemberGrid legs={allLegs} members={pickers} />}
           <div className={propStyles.columns}>
             <NearMisses legs={legs} />
             <SunkTickets tickets={inSeason} />
@@ -75,45 +63,16 @@ export default function StatsPage() {
   )
 }
 
-function Fund({ tickets }: { tickets: Ticket[] }) {
-  const { startingBankroll, tripGoal } = useAppData()
-  const money = bankroll(tickets, startingBankroll)
-  const history = fundHistory(tickets, startingBankroll)
-  return (
-    <section className={`${ui.card} ${ui.tight}`}>
-      <h3>Coco Bongo fund 🍑</h3>
-      {tripGoal === null ? (
-        <p>{formatMoney(money.balance)} in the pot. <a href="#/group">Set the trip cost</a> to track a goal.</p>
-      ) : (
-        <>
-          <p>{formatMoney(money.balance)} of {formatMoney(tripGoal)}. {money.balance >= tripGoal ? 'Goal reached. Book it.' : `${formatMoney(tripGoal - money.balance)} to go.`}</p>
-          <progress max={tripGoal} value={Math.max(0, money.balance)} aria-label="Trip fund" style={{ width: '100%', accentColor: 'var(--pink)' }} />
-        </>
-      )}
-      {money.atRisk > 0 && <p className={ui.muted}>{formatMoney(money.atRisk)} is on pending tickets and already taken out of the fund.</p>}
-      {history.length >= 2 && (
-        <LineChart
-          resting="The pot after each settled ticket. Hover a point for details."
-          format={(value) => `$${Math.round(value).toLocaleString('en-US')}`}
-          points={history.map(({ ticket, balance }) => ({
-            key: ticket.id, label: `W${ticket.week}`, value: balance,
-            description: `${ticket.season} week ${ticket.week}: ${formatMoney(balance)}`,
-          }))}
-        />
-      )}
-    </section>
-  )
-}
-
 function Tiles({ tickets, legs }: { tickets: Ticket[]; legs: SettledLeg[] }) {
-  const summary = summarise(tickets)
-  const [all] = breakdown(legs.map((entry) => ({ ...entry, leg: { ...entry.leg, member: 'all' } })), 'member')
+  const results = tickets.map((ticket) => ticketResult(ticket.legs))
+  const settled = results.filter((result) => result === 'win' || result === 'loss').length
+  const hits = legs.filter(({ hit }) => hit).length
+  const expected = average(legs.flatMap(({ leg }) => expectedChance(leg) ?? []))
   const close = nearMisses(legs).filter(({ share }) => share >= CLOSE).length
   return (
     <dl className={ui.tiles}>
-      <div className={ui.tile}><dt>Tickets won</dt><dd>{summary.wins} of {summary.wins + summary.losses}</dd><dd>{summary.pending} pending</dd></div>
-      <div className={ui.tile}><dt>Picks that hit</dt><dd>{formatPercent(all?.hitRate ?? null)}</dd><dd>{all?.hits ?? 0} of {all?.picks ?? 0}, expected {formatPercent(all?.expected ?? null)}</dd></div>
-      <div className={ui.tile}><dt>Profit</dt><dd className={summary.net >= 0 ? ui.good : ui.bad}>{formatMoney(summary.net)}</dd><dd>on {formatMoney(summary.wagered)} of our own money</dd></div>
+      <div className={ui.tile}><dt>Tickets won</dt><dd>{results.filter((result) => result === 'win').length} of {settled}</dd><dd>{results.filter((result) => result === 'pending').length} pending</dd></div>
+      <div className={ui.tile}><dt>Picks that hit</dt><dd>{formatPercent(hits / legs.length)}</dd><dd>{hits} of {legs.length}, expected {formatPercent(expected)}</dd></div>
       <div className={ui.tile}><dt>Near misses</dt><dd>{close}</dd><dd>reached {CLOSE * 100}% of the line or more</dd></div>
     </dl>
   )
@@ -175,38 +134,11 @@ function Breakdown({ legs }: { legs: SettledLeg[] }) {
     <section className={`${ui.card} ${ui.tight}`}>
       <h3>Hit rate by {DIMENSIONS[dimension].label.toLowerCase()}</h3>
       <div className={ui.row} role="group" aria-label="Group picks by">
-        {DIMENSION_IDS.filter((id) => id !== 'member' || legs.some(({ leg }) => leg.member !== null)).map((id) => (
+        {DIMENSION_IDS.map((id) => (
           <button key={id} type="button" className={propStyles.chip} aria-pressed={id === dimension} onClick={() => setDimension(id)}>{DIMENSIONS[id].label}</button>
         ))}
       </div>
       <RecordRanges key={dimension} rows={breakdown(legs, dimension)} limit={10} />
-    </section>
-  )
-}
-
-function MemberGrid({ legs, members }: { legs: SettledLeg[]; members: string[] }) {
-  const used = MARKET_IDS.filter((id) => legs.some(({ leg }) => leg.market === id))
-  return (
-    <section className={`${ui.card} ${ui.tight}`}>
-      <h3>Who is good at what</h3>
-      <p className={ui.muted}>Hits out of picks. Orange beats expectations and blue falls short. Pale cells rest on few picks.</p>
-      <HeatTable
-        corner="Member"
-        fullAt={0.3}
-        columns={used.map((id) => ({ key: id, label: MARKETS[id].short }))}
-        rows={members.map((name) => ({
-          key: name, label: name,
-          cells: used.map((id) => {
-            const [row] = breakdown(legs.filter(({ leg }) => leg.member === name && leg.market === id), 'market')
-            if (!row) return { key: id, value: null, text: '–', title: `${name} has no ${MARKETS[id].label.toLowerCase()} picks` }
-            return {
-              key: id, text: `${row.hits}/${row.picks}`,
-              value: row.expected === null ? null : ((row.hitRate - row.expected) * row.picks) / (row.picks + 5),
-              title: `${name}, ${MARKETS[id].label}: ${formatPercent(row.hitRate)} hit, ${formatPercent(row.expected)} expected`,
-            }
-          }),
-        }))}
-      />
     </section>
   )
 }

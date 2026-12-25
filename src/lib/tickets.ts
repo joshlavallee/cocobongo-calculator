@@ -9,21 +9,15 @@ export function ticketResult(legs: Pick<Leg, 'result'>[]): TicketResult {
   return legs.some((leg) => leg.result === 'hit') ? 'win' : 'push'
 }
 
-/** What the ticket pays if every remaining leg hits, stake included. Null when no price was recorded. */
-export function potentialPayout(ticket: Pick<Ticket, 'legs' | 'stake' | 'quotedPayout'>): number | null {
-  const live = ticket.legs.filter((leg) => leg.result !== 'void')
-  if (live.length === ticket.legs.length && ticket.quotedPayout !== null) return ticket.quotedPayout
+/** The group's bet is the same every week, so only what a win pays is recorded. */
+export const GROUP_STAKE = 40
+
+/** What the ticket pays if every remaining leg hits. A refunded leg takes its price out of the slip's payout. */
+export function ticketPayout({ legs, payout }: Pick<Ticket, 'legs' | 'payout'>): number | null {
+  const live = legs.filter((leg) => leg.result !== 'void')
+  if (live.length === legs.length) return payout
   const odds = live.flatMap((leg) => leg.odds ?? [])
-  return odds.length === live.length ? ticket.stake * combineOdds(odds) : null
-}
-
-/** Real money put in. Bonus bets cost nothing. */
-export const cashStake = (ticket: Pick<Ticket, 'stake' | 'isBonus'>) => (ticket.isBonus ? 0 : ticket.stake)
-
-export function ticketNet(ticket: Ticket): number {
-  const result = ticketResult(ticket.legs)
-  if (result === 'win') return (potentialPayout(ticket) ?? cashStake(ticket)) - cashStake(ticket)
-  return result === 'loss' ? 0 - cashStake(ticket) : 0
+  return odds.length === live.length ? GROUP_STAKE * combineOdds(odds) : null
 }
 
 /**
@@ -31,7 +25,7 @@ export function ticketNet(ticket: Ticket): number {
  * left for review: if they were inactive, most sportsbooks void the leg.
  */
 export function gradeLeg(leg: Leg, game: GameResult): Leg {
-  if (leg.resultSource === 'manual' || leg.resultSource === 'imported') return leg
+  if (leg.resultSource === 'manual') return leg
   if (leg.eventId !== game.eventId) return leg
   const settle = (result: LegResult, needsReview = false, actual: number | null = null): Leg => ({
     ...leg,

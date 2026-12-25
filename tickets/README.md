@@ -17,9 +17,9 @@ Put each week's $40 bet365 screenshot here, then run `npm run tickets`.
 - **If a bet was refunded**, add a line such as `void: Travis Kelce`. A file with only `void:` lines keeps the rest of the picture.
 - **No screenshot?** A text file on its own works too.
 
-Same Game Parlays, sacks, game totals ("Over 48.5") and bonus bets are read too. A bonus bet that loses costs the fund nothing. A player without any stats counts as a miss if they were on the field, and as a refund if they never played.
+Same Game Parlays, sacks and game totals ("Over 48.5") are read too. A player without any stats counts as a miss if they were on the field, and as a refund if they never played.
 
-The Insights page and the week strip show which weeks still have no ticket.
+The Tickets page and the week strip show which weeks still have no ticket.
 
 Slips of $5 or less are skipped as personal parlays. Deleting a picture and running the command again removes its ticket.
 

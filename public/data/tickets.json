@@ -4,13 +4,7 @@
   "season": 2026,
   "seasonType": 2,
   "week": 2,
-  "createdAt": "2026-09-15T00:00:00.000Z",
-  "stake": 40,
-  "isBonus": false,
-  "quotedPayout": 119372.01,
-  "contributors": [],
-  "boxed": [],
-  "origin": "group",
+  "payout": 119372.01,
   "legs": [
    {
     "id": "folder-2026 week 02-0",
@@ -26,7 +20,6 @@
     "actual": 1,
     "odds": -115,
     "modelProbability": 0.35948262568433775,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false
@@ -45,7 +38,6 @@
     "actual": 0,
     "odds": 235,
     "modelProbability": 0.15803630997449036,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -64,7 +56,6 @@
     "actual": 1,
     "odds": 170,
     "modelProbability": 0.20604649294757182,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false
@@ -83,7 +74,6 @@
     "actual": 1,
     "odds": 185,
     "modelProbability": 0.38392517558136174,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false
@@ -102,7 +92,6 @@
     "actual": 0,
     "odds": 325,
     "modelProbability": 0.2528150388174225,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -121,7 +110,6 @@
     "actual": 0,
     "odds": 210,
     "modelProbability": 0.4756642899633228,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -140,7 +128,6 @@
     "actual": 0,
     "odds": null,
     "modelProbability": 0.21677418916226676,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -159,7 +146,6 @@
     "actual": 1,
     "odds": null,
     "modelProbability": 0.5517886262580771,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false
@@ -171,13 +157,7 @@
   "season": 2026,
   "seasonType": 2,
   "week": 4,
-  "createdAt": "2026-09-29T00:00:00.000Z",
-  "stake": 40,
-  "isBonus": false,
-  "quotedPayout": 70574.24,
-  "contributors": [],
-  "boxed": [],
-  "origin": "group",
+  "payout": 70574.24,
   "legs": [
    {
     "id": "folder-2026 week 04-0",
@@ -193,7 +173,6 @@
     "actual": 1,
     "odds": 200,
     "modelProbability": 0.25257678111699344,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false
@@ -212,7 +191,6 @@
     "actual": 0,
     "odds": 165,
     "modelProbability": 0.2588058111677203,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -231,7 +209,6 @@
     "actual": 1,
     "odds": 225,
     "modelProbability": 0.15725700092714512,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false
@@ -250,7 +227,6 @@
     "actual": 0,
     "odds": 240,
     "modelProbability": 0.24366608181337657,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -269,7 +245,6 @@
     "actual": 0,
     "odds": 115,
     "modelProbability": 0.45833944938898796,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -288,7 +263,6 @@
     "actual": 1,
     "odds": -132,
     "modelProbability": 0.6327276895660581,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false
@@ -307,7 +281,6 @@
     "actual": 0,
     "odds": 120,
     "modelProbability": 0.18061407000165008,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -326,7 +299,6 @@
     "actual": 1,
     "odds": 140,
     "modelProbability": 0.2817095082332439,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false
@@ -338,13 +310,7 @@
   "season": 2026,
   "seasonType": 2,
   "week": 5,
-  "createdAt": "2026-10-06T00:00:00.000Z",
-  "stake": 40,
-  "isBonus": true,
-  "quotedPayout": 312517.83,
-  "contributors": [],
-  "boxed": [],
-  "origin": "group",
+  "payout": 312517.83,
   "legs": [
    {
     "id": "folder-2026 week 05-0",
@@ -360,7 +326,6 @@
     "actual": 0,
     "odds": 210,
     "modelProbability": 0.18955543688471188,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -379,7 +344,6 @@
     "actual": 1,
     "odds": -110,
     "modelProbability": 0.4186576003661364,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false
@@ -398,7 +362,6 @@
     "actual": 0,
     "odds": 235,
     "modelProbability": 0.39098979953266455,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -417,7 +380,6 @@
     "actual": 0,
     "odds": 220,
     "modelProbability": 0.2147979535273309,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -436,7 +398,6 @@
     "actual": 0,
     "odds": 250,
     "modelProbability": 0.17406393021222644,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -455,7 +416,6 @@
     "actual": 1,
     "odds": 130,
     "modelProbability": 0.39098496797505755,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false
@@ -474,7 +434,6 @@
     "actual": 1,
     "odds": 155,
     "modelProbability": 0.2248797303265171,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false
@@ -493,7 +452,6 @@
     "actual": 0,
     "odds": 500,
     "modelProbability": 0.16207705746313272,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -505,13 +463,7 @@
   "season": 2026,
   "seasonType": 2,
   "week": 6,
-  "createdAt": "2026-10-13T00:00:00.000Z",
-  "stake": 40,
-  "isBonus": false,
-  "quotedPayout": 212883.99,
-  "contributors": [],
-  "boxed": [],
-  "origin": "group",
+  "payout": 212883.99,
   "legs": [
    {
     "id": "folder-2026 week 06-0",
@@ -527,7 +479,6 @@
     "actual": 0,
     "odds": 255,
     "modelProbability": 0.28708582391566373,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -546,7 +497,6 @@
     "actual": 0,
     "odds": 325,
     "modelProbability": 0.24055211646830355,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -565,7 +515,6 @@
     "actual": 1,
     "odds": 165,
     "modelProbability": 0.3116390388096836,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false
@@ -584,7 +533,6 @@
     "actual": 0,
     "odds": 135,
     "modelProbability": 0.3021610648748878,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -603,7 +551,6 @@
     "actual": 1,
     "odds": 375,
     "modelProbability": 0.13115439487318492,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false
@@ -622,7 +569,6 @@
     "actual": 0,
     "odds": 165,
     "modelProbability": 0.16629920744531246,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -641,7 +587,6 @@
     "actual": 0,
     "odds": 350,
     "modelProbability": 0.21148362300335943,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -653,13 +598,7 @@
   "season": 2026,
   "seasonType": 2,
   "week": 9,
-  "createdAt": "2026-11-03T00:00:00.000Z",
-  "stake": 40,
-  "isBonus": false,
-  "quotedPayout": 58992.26,
-  "contributors": [],
-  "boxed": [],
-  "origin": "group",
+  "payout": 58992.26,
   "legs": [
    {
     "id": "folder-2026 week 09-0",
@@ -675,7 +614,6 @@
     "actual": 0,
     "odds": 550,
     "modelProbability": 0.10890397333878976,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -694,7 +632,6 @@
     "actual": 0,
     "odds": 160,
     "modelProbability": 0.2105965147869212,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -713,7 +650,6 @@
     "actual": 1,
     "odds": 100,
     "modelProbability": 0.2797483988341475,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false
@@ -732,7 +668,6 @@
     "actual": 0,
     "odds": 175,
     "modelProbability": 0.3148585984272201,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -751,7 +686,6 @@
     "actual": 1,
     "odds": 250,
     "modelProbability": 0.317751458246595,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false
@@ -770,7 +704,6 @@
     "actual": 3,
     "odds": -244,
     "modelProbability": 0.4193099495659208,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false
@@ -789,7 +722,6 @@
     "actual": 0,
     "odds": 220,
     "modelProbability": 0.2878127171957988,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -801,13 +733,7 @@
   "season": 2026,
   "seasonType": 2,
   "week": 10,
-  "createdAt": "2026-11-10T00:00:00.000Z",
-  "stake": 40,
-  "isBonus": false,
-  "quotedPayout": 33981.96,
-  "contributors": [],
-  "boxed": [],
-  "origin": "group",
+  "payout": 33981.96,
   "legs": [
    {
     "id": "folder-2026 week 10-0",
@@ -823,7 +749,6 @@
     "actual": 0,
     "odds": 325,
     "modelProbability": 0.2882587474367502,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -842,7 +767,6 @@
     "actual": 0,
     "odds": 220,
     "modelProbability": null,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -861,7 +785,6 @@
     "actual": 0,
     "odds": 325,
     "modelProbability": 0.23075480506013402,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -880,7 +803,6 @@
     "actual": 1,
     "odds": 120,
     "modelProbability": 0.33702211387561465,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false
@@ -899,7 +821,6 @@
     "actual": 2,
     "odds": -172,
     "modelProbability": 0.20974422523728098,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false
@@ -918,7 +839,6 @@
     "actual": 0,
     "odds": -116,
     "modelProbability": 0.4956439792610643,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -937,7 +857,6 @@
     "actual": 0,
     "odds": 125,
     "modelProbability": 0.257383863361899,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -949,13 +868,7 @@
   "season": 2026,
   "seasonType": 2,
   "week": 11,
-  "createdAt": "2026-11-17T00:00:00.000Z",
-  "stake": 40,
-  "isBonus": false,
-  "quotedPayout": 21543.62,
-  "contributors": [],
-  "boxed": [],
-  "origin": "group",
+  "payout": 21543.62,
   "legs": [
    {
     "id": "folder-2026 week 11-0",
@@ -971,7 +884,6 @@
     "actual": 0,
     "odds": 210,
     "modelProbability": 0.2002618856698164,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -990,7 +902,6 @@
     "actual": 0,
     "odds": 400,
     "modelProbability": 0.060080686066732,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -1009,7 +920,6 @@
     "actual": 0,
     "odds": -175,
     "modelProbability": 0.614868537503987,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -1028,7 +938,6 @@
     "actual": 0,
     "odds": 135,
     "modelProbability": 0.24607884671161506,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -1047,7 +956,6 @@
     "actual": 0,
     "odds": 120,
     "modelProbability": null,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -1066,7 +974,6 @@
     "actual": 52,
     "odds": -111,
     "modelProbability": null,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false
@@ -1085,7 +992,6 @@
     "actual": 110,
     "odds": 125,
     "modelProbability": 0.2977850591794695,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false
@@ -1097,13 +1003,7 @@
   "season": 2026,
   "seasonType": 2,
   "week": 12,
-  "createdAt": "2026-11-24T00:00:00.000Z",
-  "stake": 40,
-  "isBonus": false,
-  "quotedPayout": 24069.14,
-  "contributors": [],
-  "boxed": [],
-  "origin": "group",
+  "payout": 24069.14,
   "legs": [
    {
     "id": "folder-2026 week 12-0",
@@ -1119,7 +1019,6 @@
     "actual": 0,
     "odds": -105,
     "modelProbability": 0.23593530430013887,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -1138,7 +1037,6 @@
     "actual": 0,
     "odds": 115,
     "modelProbability": 0.3892283392235626,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -1157,7 +1055,6 @@
     "actual": 0,
     "odds": 205,
     "modelProbability": 0.2612817314670953,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -1176,7 +1073,6 @@
     "actual": 0,
     "odds": 150,
     "modelProbability": 0.27773560868263314,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -1195,7 +1091,6 @@
     "actual": 0,
     "odds": 300,
     "modelProbability": 0.2145187288082373,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -1214,7 +1109,6 @@
     "actual": 0,
     "odds": null,
     "modelProbability": 0.3388125029132125,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -1233,7 +1127,6 @@
     "actual": 0,
     "odds": null,
     "modelProbability": 0.16964827705239238,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -1245,13 +1138,7 @@
   "season": 2026,
   "seasonType": 2,
   "week": 13,
-  "createdAt": "2026-12-01T00:00:00.000Z",
-  "stake": 40,
-  "isBonus": false,
-  "quotedPayout": 29115.45,
-  "contributors": [],
-  "boxed": [],
-  "origin": "group",
+  "payout": 29115.45,
   "legs": [
    {
     "id": "folder-2026 week 13-0",
@@ -1267,7 +1154,6 @@
     "actual": 0,
     "odds": 150,
     "modelProbability": 0.303655704468328,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -1286,7 +1172,6 @@
     "actual": 0,
     "odds": -145,
     "modelProbability": 0.41108418766457944,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -1305,7 +1190,6 @@
     "actual": 1,
     "odds": 110,
     "modelProbability": 0.2482113220894705,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false
@@ -1324,7 +1208,6 @@
     "actual": 0,
     "odds": 180,
     "modelProbability": 0.3192008177315844,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -1343,7 +1226,6 @@
     "actual": 0,
     "odds": 375,
     "modelProbability": 0.2398644657065181,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -1362,7 +1244,6 @@
     "actual": 1,
     "odds": 230,
     "modelProbability": 0.3257112895631763,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false
@@ -1381,7 +1262,6 @@
     "actual": 0,
     "odds": -115,
     "modelProbability": 0.32534870277094663,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -1393,13 +1273,7 @@
   "season": 2026,
   "seasonType": 2,
   "week": 14,
-  "createdAt": "2026-12-08T00:00:00.000Z",
-  "stake": 40,
-  "isBonus": false,
-  "quotedPayout": 81578.66,
-  "contributors": [],
-  "boxed": [],
-  "origin": "group",
+  "payout": 81578.66,
   "legs": [
    {
     "id": "folder-2026 week 14-0",
@@ -1415,7 +1289,6 @@
     "actual": 0,
     "odds": 220,
     "modelProbability": 0.2704308852757509,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -1434,7 +1307,6 @@
     "actual": 0,
     "odds": -167,
     "modelProbability": 0.45709806848754275,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -1453,7 +1325,6 @@
     "actual": 1,
     "odds": 290,
     "modelProbability": 0.18378314431646992,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false
@@ -1472,7 +1343,6 @@
     "actual": 0,
     "odds": 155,
     "modelProbability": 0.31248174705470233,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -1491,7 +1361,6 @@
     "actual": 1,
     "odds": 255,
     "modelProbability": 0.29260223688097897,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false
@@ -1510,7 +1379,6 @@
     "actual": 3,
     "odds": -213,
     "modelProbability": 0.48161368451122566,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false
@@ -1529,7 +1397,6 @@
     "actual": 0,
     "odds": -105,
     "modelProbability": 0.37206126074701296,
-    "member": null,
     "result": "miss",
     "resultSource": "auto",
     "needsReview": false
@@ -1548,7 +1415,6 @@
     "actual": 1,
     "odds": null,
     "modelProbability": 0.24567626243100893,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false
@@ -1567,7 +1433,6 @@
     "actual": 1,
     "odds": null,
     "modelProbability": 0.395497365175982,
-    "member": null,
     "result": "hit",
     "resultSource": "auto",
     "needsReview": false

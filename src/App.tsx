@@ -11,7 +11,6 @@ const TicketsPage = lazy(() => import('./pages/TicketsPage.tsx'))
 const StatsPage = lazy(() => import('./pages/StatsPage.tsx'))
 const ResearchPage = lazy(() => import('./pages/ResearchPage.tsx'))
 const GroupPage = lazy(() => import('./pages/GroupPage.tsx'))
-const SharedTicketPage = lazy(() => import('./pages/SharedTicketPage.tsx'))
 
 const NAVIGATION = [
   { page: 'week', label: 'Games', href: '#/' },
@@ -77,7 +76,5 @@ function Page({ route }: { route: Route }) {
       return <ResearchPage />
     case 'group':
       return <GroupPage />
-    case 'share':
-      return <SharedTicketPage key={route.payload} payload={route.payload} />
   }
 }

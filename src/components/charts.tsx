@@ -63,43 +63,6 @@ export function GameBars({ bars, line, resting }: { bars: GameBar[]; line: numbe
   )
 }
 
-export interface LinePoint { key: string; label: string; value: number; description: string }
-
-export function LineChart({ points, format, resting }: { points: LinePoint[]; format: (value: number) => string; resting: string }) {
-  const { readout, listen } = useReadout(resting)
-  const height = 200
-  const [top, bottom, left] = [12, 24, 52]
-  const values = points.map(({ value }) => value)
-  const low = Math.min(0, ...values)
-  const high = Math.max(...values, low + 1)
-  const step = niceStep(high - low)
-  const x = (index: number) => left + 10 + (points.length === 1 ? 0.5 : index / (points.length - 1)) * (WIDTH - left - 24)
-  const y = (value: number) => top + (1 - (value - low) / (high - low)) * (height - top - bottom)
-  const firstTick = Math.ceil(low / step) * step
-  const labelEvery = Math.ceil(points.length / 9)
-  return (
-    <div className={styles.chart}>
-      <svg className={styles.svg} viewBox={`0 0 ${WIDTH} ${height}`}>
-        {Array.from({ length: Math.floor((high - firstTick) / step) + 1 }, (_, index) => firstTick + index * step).map((value) => (
-          <g key={value}>
-            <line className={styles.grid} x1={left} x2={WIDTH} y1={y(value)} y2={y(value)} />
-            <text x={left - 6} y={y(value) + 4} textAnchor="end">{format(value)}</text>
-          </g>
-        ))}
-        <polyline className={styles.line} points={points.map(({ value }, index) => `${x(index)},${y(value)}`).join(' ')} />
-        {points.map((point, index) => (
-          <g key={point.key}>
-            <circle className={styles.dot} cx={x(index)} cy={y(point.value)} r="4.5" />
-            {index % labelEvery === 0 && <text x={x(index)} y={height - 6} textAnchor="middle">{point.label}</text>}
-            <circle className={styles.target} cx={x(index)} cy={y(point.value)} r="14" {...listen(point.description)} />
-          </g>
-        ))}
-      </svg>
-      {readout}
-    </div>
-  )
-}
-
 /** Hit rate as a dot, the believable range as a band, and what we expected as a tick. */
 export function RecordRanges({ rows, limit }: { rows: RecordRow[]; limit?: number }) {
   const [showAll, setShowAll] = useState(false)

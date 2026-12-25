@@ -93,27 +93,16 @@ export interface Leg {
   /** Null when only the whole ticket was priced. */
   odds: number | null
   modelProbability: number | null
-  member: string | null
   result: LegResult
-  resultSource: 'auto' | 'manual' | 'imported' | null
+  resultSource: 'auto' | 'manual' | null
   /** True when the game is over but the player has no recorded stats, so it may be void. */
   needsReview: boolean
 }
 
 export interface Ticket extends WeekRef {
   id: string
-  createdAt: string
-  stake: number
-  /** Placed with bonus bets: losing costs nothing, and the payout leaves the stake out. */
-  isBonus: boolean
-  /** What the sportsbook says a win pays, when it differs from the multiplied odds. */
-  quotedPayout: number | null
-  /** Who put money in. The stake is split evenly between them. */
-  contributors: string[]
-  /** Games skipped on purpose, such as "HOU at PHI". */
-  boxed: string[]
-  /** Group tickets ship with the site, so they can't be changed in the browser. */
-  origin: 'app' | 'shared' | 'sample' | 'group'
+  /** What the sportsbook says a win pays. */
+  payout: number | null
   legs: Leg[]
 }
 
@@ -132,17 +121,4 @@ export interface Algorithm {
   books: number
   /** Leaning on the group's own record. */
   group: number
-}
-
-export interface AppData {
-  version: 1
-  tickets: Ticket[]
-  members: string[]
-  /** Overrides per season and week. An empty string means "nobody". */
-  rotation: Record<string, Record<string, string>>
-  startingBankroll: number
-  tripGoal: number | null
-  /** What each person puts in per week. */
-  buyIn: number
-  algorithm: Algorithm
 }

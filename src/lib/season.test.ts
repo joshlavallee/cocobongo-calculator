@@ -6,7 +6,7 @@ import { draftToLeg, pricesMatchPayout, pricesOf, readSlip } from './readSlip.ts
 import { saferProps, settledLegs } from './insights.ts'
 import { ticketDeadline, ticketWeeks } from './season.ts'
 import { settleBySnaps } from './slipTicket.ts'
-import { cashStake, gradeLeg, ticketNet } from './tickets.ts'
+import { gradeLeg } from './tickets.ts'
 
 // Text exactly as read from the group's own slips.
 const WEEK_11 = `Sun 22 Nov 09:50 bet365
@@ -53,7 +53,7 @@ Q1 15:00 1 2 Half 3 4 T >)
 v/* DET Lions 0 0 0
 Wager To Return
 $40.00 $304.20`
-const BONUS = `Sun 11 Oct 10:29 bet365
+const NET_RETURN = `Sun 11 Oct 10:29 bet365
 © Tony Pollard +220
 Anytime TD Scorer
 ‘7 HOU Texans Sun Oct 11
@@ -86,12 +86,8 @@ describe('unusual bets on real slips', () => {
     expect(pricesOf(drafts)).toEqual([-105, 290])
     expect(pricesMatchPayout(pricesOf(drafts), stake!, payout)).toBe(true)
   })
-  it('reads a bonus bet, which costs nothing when it loses', () => {
-    expect(read(BONUS)).toMatchObject({ isBonus: true, stake: 40, payout: 88 })
-    expect(read(WEEK_14).isBonus).toBe(false)
-    const lost = ticket({ stake: 40, isBonus: true, legs: [leg({ result: 'miss' })] })
-    expect([cashStake(lost), ticketNet(lost)]).toEqual([0, 0])
-    expect(ticketNet({ ...lost, quotedPayout: 88, legs: [leg({ result: 'hit' })] })).toBe(88)
+  it('reads the payout when the slip calls it a net return', () => {
+    expect(read(NET_RETURN)).toMatchObject({ stake: 40, payout: 88 })
   })
   it('grades sacks and totals from the box score', () => {
     const games = [['1', 'PIT', 'PHI'], ['100', 'TB', 'DET']].map(([id, away, home]) => ({ id, kickoff: '2026-11-22T18:00Z', completed: true, away: { abbreviation: away }, home: { abbreviation: home } })) as unknown as Game[]
@@ -117,10 +113,10 @@ describe('players without stats', () => {
 })
 
 describe('weeks with and without a ticket', () => {
-  const group = ticket({ stake: 40, week: 2, legs: [leg({ result: 'hit' }), leg({ result: 'miss' }), leg({ result: 'void' })] })
+  const group = ticket({ week: 2, legs: [leg({ result: 'hit' }), leg({ result: 'miss' }), leg({ result: 'void' })] })
   const statuses = (current: { seasonType: number; week: number }, now: number) =>
-    ticketWeeks([group, ticket({ stake: 5, week: 1 })], { season: 2026, ...current }, now).map(({ status }) => status)
-  it('calls a week missing only once Sunday kickoff has passed, and ignores $5 parlays', () => {
+    ticketWeeks([group], { season: 2026, ...current }, now).map(({ status }) => status)
+  it('calls a week missing only once Sunday kickoff has passed', () => {
     expect(new Date(ticketDeadline(2026, 15)).toISOString()).toBe('2026-12-20T18:00:00.000Z')
     expect(statuses({ seasonType: 2, week: 3 }, ticketDeadline(2026, 3) - 1)).toEqual(['missing', 'loss', 'due'])
     expect(statuses({ seasonType: 2, week: 3 }, ticketDeadline(2026, 3))).toEqual(['missing', 'loss', 'missing'])

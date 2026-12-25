@@ -1,5 +1,4 @@
 import type { Leg, Ticket } from '../types.ts'
-import { oddsRangeLabel } from './analytics.ts'
 import { expectedChance } from './model/groupRecord.ts'
 import { LEG_MARKETS, MARKET_IDS, MARKETS } from './model/markets.ts'
 import { typicalChance } from './model/candidates.ts'
@@ -28,9 +27,17 @@ function conditionLabel({ log }: SettledLeg): string {
   return log.weather.windMph >= 12 ? 'Windy and dry' : 'Calm and dry'
 }
 
+const ODDS_RANGES = [
+  { label: '-300 and shorter', upTo: -300 },
+  { label: '-299 to -150', upTo: -150 },
+  { label: '-149 to +149', upTo: 149 },
+  { label: '+150 to +299', upTo: 299 },
+  { label: '+300 to +599', upTo: 599 },
+]
+const oddsRangeLabel = (odds: number) => ODDS_RANGES.find(({ upTo }) => odds <= upTo)?.label ?? '+600 and longer'
+
 export const DIMENSIONS = {
   market: { label: 'Prop', of: ({ leg }: SettledLeg) => LEG_MARKETS[leg.market].label },
-  member: { label: 'Member', of: ({ leg }: SettledLeg) => leg.member ?? 'Not recorded' },
   position: { label: 'Position', of: ({ leg }: SettledLeg) => leg.position ?? 'Unknown' },
   player: { label: 'Player', of: ({ leg }: SettledLeg) => (leg.market === 'total' ? 'Not a player' : leg.playerName) },
   team: { label: 'Team', of: ({ leg }: SettledLeg) => leg.teamAbbreviation ?? 'Unknown' },
@@ -79,7 +86,7 @@ const MINIMUM_PICKS = 5
 
 /** Patterns strong enough that chance alone is an unlikely explanation, clearest first. */
 export function standouts(legs: SettledLeg[]) {
-  const dimensions: DimensionId[] = ['market', 'member', 'position', 'player', 'conditions', 'venue', 'odds']
+  const dimensions: DimensionId[] = ['market', 'position', 'player', 'conditions', 'venue', 'odds']
   return dimensions
     .flatMap((dimension) => breakdown(legs, dimension).flatMap(({ expected, ...row }) => (expected === null ? [] : [{ dimension, ...row, expected }])))
     .filter((row) => row.picks >= MINIMUM_PICKS && !['Not known', 'Unknown', 'Not recorded'].includes(row.label) && (row.low > row.expected || row.high < row.expected))

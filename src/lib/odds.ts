@@ -19,11 +19,6 @@ export function decimalToAmerican(decimal: number): number {
   return decimal >= 2 ? Math.round((decimal - 1) * 100) : Math.round(-100 / (decimal - 1))
 }
 
-export function probabilityToAmerican(probability: number): number | null {
-  if (!(probability > 0 && probability < 1)) return null
-  return decimalToAmerican(1 / probability)
-}
-
 export function impliedProbability(american: number): number {
   return 1 / americanToDecimal(american)
 }
@@ -41,11 +36,6 @@ export function parlayProbability(probabilities: (number | null)[]): number | nu
     product *= probability
   }
   return product
-}
-
-/** Average profit or loss per ticket if the estimate were exactly right. */
-export function expectedValue(probability: number, stake: number, payout: number): number {
-  return probability * payout - stake
 }
 
 export function formatAmerican(american: number | null): string {

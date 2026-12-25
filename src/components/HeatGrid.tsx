@@ -119,12 +119,24 @@ export function HeatGrid({ rows, columns, caption, corner, onOpen, onChoose, cho
 
 const TIP_WIDTH = 390
 
-function HeatTip({ id, focus: { prop, line, box, pinned }, onAdd, onClose }: { id: string; focus: Focus; onAdd: () => void; onClose: () => void }) {
+interface HeatTipProps {
+  id: string
+  focus: Focus
+  /** Opens to the left of the target instead of over what is below it. */
+  beside?: boolean
+  /** The chance in an ordinary game, when that is the point. */
+  usual?: number
+  onAdd: () => void
+  onClose: () => void
+}
+
+export function HeatTip({ id, focus: { prop, line, box, pinned }, beside = false, usual, onAdd, onClose }: HeatTipProps) {
   const chance = chanceAt(prop, line)
   const reasons = reasonsFor(prop)
   const left = Math.max(8, Math.min(box.left + box.width / 2 - TIP_WIDTH / 2, window.innerWidth - TIP_WIDTH - 8))
   const isLow = box.top > window.innerHeight - box.bottom
-  const place = pinned ? undefined : { left, width: TIP_WIDTH, ...(isLow ? { bottom: window.innerHeight - box.top + 8 } : { top: box.bottom + 8 }) }
+  const isBeside = beside && box.left > TIP_WIDTH + 16
+  const place = pinned ? undefined : isBeside ? { left: box.left - TIP_WIDTH - 8, width: TIP_WIDTH, ...(isLow ? { bottom: Math.max(8, window.innerHeight - box.bottom) } : { top: Math.max(8, box.top) }) } : { left, width: TIP_WIDTH, ...(isLow ? { bottom: window.innerHeight - box.top + 8 } : { top: box.bottom + 8 }) }
   // An open dialog covers the page, so the tooltip has to live inside it.
   const host = document.querySelector('dialog[open]') ?? document.body
   return createPortal(
@@ -134,6 +146,7 @@ function HeatTip({ id, focus: { prop, line, box, pinned }, onAdd, onClose }: { i
         <b>{prop.player.name}, {lineText(prop.market, line)}</b>
       </p>
       <p className={ui.muted}>Usually {prop.average.toFixed(1)} {MARKETS[prop.market].unit}. This game: <b>{prop.mean.toFixed(1)}</b>.</p>
+      {usual !== undefined && <p>In a normal game this is a <b>{formatPercent(usual)}</b> chance. This week it's <b>{formatPercent(chance)}</b>.</p>}
       {reasons.length === 0 ? <p>Nothing about this game changes much.</p> : (
         <ul className={styles.reasons}>
           {reasons.map(({ id: reasonId, icon, text, change }) => (

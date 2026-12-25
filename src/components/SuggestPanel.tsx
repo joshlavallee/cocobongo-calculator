@@ -6,7 +6,7 @@ import { lineText } from '../lib/describe.ts'
 import { heatOf } from '../lib/explain.ts'
 import { formatPercent } from '../lib/odds.ts'
 import { DEFAULT_ALGORITHM } from '../lib/validate.ts'
-import { dataStore, useAppData } from '../state/data.ts'
+import { saveAlgorithm, useAlgorithm } from '../state/algorithm.ts'
 import { setBoxed, setSlip, useBoxed, useSlip } from '../state/slip.ts'
 import type { Algorithm } from '../types.ts'
 import { toSlipLeg } from './propActions.tsx'
@@ -114,10 +114,10 @@ const PARTS: { id: keyof Algorithm; label: string; help: string }[] = [
 ]
 
 function AlgorithmPanel() {
-  const { algorithm } = useAppData()
+  const algorithm = useAlgorithm()
   const [problem, setProblem] = useState('')
   const save = (next: Algorithm) => {
-    dataStore.update((data) => ({ ...data, algorithm: next })).then(() => setProblem(''), (error: Error) => setProblem(`Not saved. ${error.message}`))
+    setProblem(saveAlgorithm(next) ? '' : "Your browser wouldn't save this, so it only lasts until you close the page.")
   }
   const isUsual = PARTS.every(({ id }) => algorithm[id] === DEFAULT_ALGORITHM[id])
   return (

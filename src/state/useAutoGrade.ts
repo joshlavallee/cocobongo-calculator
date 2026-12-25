@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { eventsToGrade, gradingQuery } from '../api/queries.ts'
-import { useAppData } from './data.ts'
+import { useGroupTickets } from './tickets.ts'
 
 const currentMinute = () => Math.floor(Date.now() / 60_000) * 60_000
 
@@ -17,7 +17,7 @@ export function useClock(): number {
 
 /** Looks up results for legs whose games have started. */
 export function useAutoGrade() {
-  const { tickets } = useAppData()
+  const { tickets } = useGroupTickets()
   const eventIds = eventsToGrade(tickets, useClock())
   const { isFetching, error, refetch } = useQuery(gradingQuery(eventIds))
   return { waiting: eventIds.length, isFetching, error, refetch }

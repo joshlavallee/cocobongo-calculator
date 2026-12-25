@@ -100,7 +100,6 @@ export interface ReadSlip {
   drafts: Draft[]
   stake: number | null
   payout: number | null
-  isBonus: boolean
   /** The week the slip's own dates fall in. */
   week: { season: number; week: number } | null
   problems: string[]
@@ -193,7 +192,7 @@ function findByTeams(name: string, teams: string[], roster: PlayerHistory[], sea
 
 /** Dates on the slip decide the week. The given one is used when there are none. */
 export function readSlip(text: string, data: NflData, season: number, week: number): ReadSlip {
-  const slip: ReadSlip = { drafts: [], stake: null, payout: null, isBonus: /\b(bonus|free) bets?\b/i.test(text), week: readWeek(text, data.season), problems: [] }
+  const slip: ReadSlip = { drafts: [], stake: null, payout: null, week: readWeek(text, data.season), problems: [] }
   const when = slip.week ?? { season, week }
   const players = data.players
     .filter((player) => player.logs.some((log) => log.season === when.season))
@@ -285,7 +284,7 @@ export function draftToLeg(draft: Draft, data: NflData, games: Game[] | undefine
     return {
       id: draft.id, playerId: null, playerName: draft.playerText, position: null, teamAbbreviation: null, opponentAbbreviation: null,
       eventId: game.id, kickoff: game.kickoff, market: draft.market, line: draft.line, actual: null, odds: draft.odds, modelProbability: null,
-      member: null, result: 'pending', resultSource: null, needsReview: false,
+      result: 'pending', resultSource: null, needsReview: false,
     }
   }
   const player = findPlayer(data, draft.playerText, season, week)
@@ -301,8 +300,7 @@ export function draftToLeg(draft: Draft, data: NflData, games: Game[] | undefine
     id: draft.id, playerId: player.id, playerName: player.name, position: player.position, teamAbbreviation: team,
     opponentAbbreviation: log?.opponent ?? (game ? (game.home.abbreviation === team ? game.away : game.home).abbreviation : printedOpponent ?? null),
     eventId: game?.id ?? null, kickoff: game?.kickoff ?? null, market: draft.market, line: draft.line, actual,
-    odds: draft.odds, modelProbability: typicalChance(player, draft.market, draft.line, season, week), member: null,
-    result: actual === null ? 'pending' : actual >= draft.line ? 'hit' : 'miss',
+    odds: draft.odds, modelProbability: typicalChance(player, draft.market, draft.line, season, week), result: actual === null ? 'pending' : actual >= draft.line ? 'hit' : 'miss',
     resultSource: actual === null ? null : 'auto', needsReview: actual === null && isOver,
   }
 }

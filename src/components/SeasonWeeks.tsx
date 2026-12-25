@@ -3,8 +3,9 @@ import { useQuery } from '@tanstack/react-query'
 import { currentScoreboardQuery } from '../api/queries.ts'
 import { formatMoney } from '../lib/odds.ts'
 import { ticketWeeks, type TicketWeek } from '../lib/season.ts'
-import { cashStake } from '../lib/tickets.ts'
-import { useAppData } from '../state/data.ts'
+import { ticketPayout } from '../lib/tickets.ts'
+import { useGroupTickets } from '../state/tickets.ts'
+import type { Ticket } from '../types.ts'
 import { PickResult, ResultMark } from './PickResult.tsx'
 import styles from './SeasonWeeks.module.css'
 import ui from '../ui.module.css'
@@ -22,13 +23,23 @@ export function weekStatus({ status, hits, settled }: TicketWeek): string {
   return status === 'win' ? 'Won' : `${hits}/${settled} hit`
 }
 
+/** One dot per pick: filled for a hit, hollow for a miss. */
+export function PickDots({ tickets }: { tickets: Ticket[] }) {
+  return (
+    <span className={styles.dots} aria-hidden="true">
+      {tickets.flatMap(({ legs }) => legs).map((leg) => <i key={leg.id} data-result={leg.result} />)}
+    </span>
+  )
+}
+
 /** The picks of one week, or where to look when the ticket is missing. */
-export function WeekTicket({ entry }: { entry: TicketWeek }) {
+export function WeekTicket({ entry, showsPayout = true }: { entry: TicketWeek; showsPayout?: boolean }) {
   if (entry.status === 'due') return <p className={ui.muted}>This week's ticket isn't in yet. It goes in before the early kickoffs on {sundayOf(entry)}.</p>
   if (entry.status === 'missing') {
-    return <p><b className={ui.warn}>We don't have the week {entry.week} ticket.</b> Look for a $40 slip from {sundayOf(entry)}, then add the picture to the tickets folder.</p>
+    return <p><b className={ui.warn}>We don't have the week {entry.week} ticket.</b> It was placed on {sundayOf(entry)}.</p>
   }
   return entry.tickets.map((ticket) => {
+    const payout = ticketPayout(ticket)
     const misses = ticket.legs.filter(({ result }) => result === 'miss').length
     return (
       <div key={ticket.id} className={ui.tight}>
@@ -36,8 +47,7 @@ export function WeekTicket({ entry }: { entry: TicketWeek }) {
           <b>{entry.status === 'win' ? 'Won' : `${ticket.legs.filter(({ result }) => result === 'hit').length} of ${ticket.legs.length} picks hit`}</b>
           {misses > 0 && `, ${misses} ${misses === 1 ? 'pick' : 'picks'} short`}.{' '}
           <span className={ui.muted}>
-            {formatMoney(ticket.stake)}{ticket.isBonus && ' in bonus bets'}{ticket.quotedPayout !== null && ` to win ${formatMoney(ticket.quotedPayout)}`}
-            {misses > 0 && cashStake(ticket) === 0 && ', so no cash was lost'}
+            {showsPayout && payout !== null && `${entry.status === 'win' ? 'Paid' : entry.status === 'loss' ? 'Would have paid' : 'Pays'} ${formatMoney(payout)}.`}
           </span>
         </p>
         <ul className={styles.picks}>{ticket.legs.map((leg) => <li key={leg.id}><PickResult leg={leg} /></li>)}</ul>
@@ -48,7 +58,7 @@ export function WeekTicket({ entry }: { entry: TicketWeek }) {
 
 /** Every week so far at a glance. Choosing one shows its picks. */
 export function SeasonWeeks() {
-  const { tickets } = useAppData()
+  const { tickets } = useGroupTickets()
   const { data: scoreboard, dataUpdatedAt } = useQuery(currentScoreboardQuery)
   const [chosen, setChosen] = useState<number | null>(null)
   const weeks = scoreboard ? ticketWeeks(tickets, scoreboard.current, dataUpdatedAt) : []
@@ -68,9 +78,7 @@ export function SeasonWeeks() {
           <button key={entry.week} type="button" className={styles.week} data-status={entry.status} aria-pressed={entry.week === shown.week} onClick={() => setChosen(entry.week)}>
             <b>Week {entry.week}</b>
             <small>{weekStatus(entry)}</small>
-            <span className={styles.dots} aria-hidden="true">
-              {entry.tickets.flatMap(({ legs }) => legs).map((leg) => <i key={leg.id} data-result={leg.result} />)}
-            </span>
+            <PickDots tickets={entry.tickets} />
           </button>
         ))}
       </div>

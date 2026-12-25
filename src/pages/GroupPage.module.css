@@ -1,0 +1,4 @@
+.weeks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.5rem; }
+.weeks li { display: grid; padding: 0.55rem 0.75rem; background: var(--raised); border: 1px solid var(--border); border-radius: 8px; }
+.weeks span { color: var(--muted); font-size: 0.85rem; }
+.weeks li[aria-current] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }

@@ -2,7 +2,6 @@ import { queryOptions } from '@tanstack/react-query'
 import type { Game, WeekRef } from '../types.ts'
 import { unpackNfl, type NflFile } from '../lib/model/nflFile.ts'
 import { eventsToGrade, gradeTicket } from '../lib/tickets.ts'
-import { dataStore } from '../state/data.ts'
 import { groupTickets } from '../state/groupTickets.ts'
 import {
   fetchBookLines,
@@ -99,7 +98,7 @@ export const headToHeadQuery = (homeId: string, awayId: string, season: number) 
     staleTime: Infinity,
   })
 
-/** Fetches finished games for unsettled legs, writes any new results, and reports when it ran. */
+/** Fetches finished games for unsettled legs, updates the tickets on screen, and reports when it ran. */
 export const gradingQuery = (eventIds: string[]) =>
   queryOptions({
     queryKey: ['grading', eventIds],
@@ -110,10 +109,6 @@ export const gradingQuery = (eventIds: string[]) =>
       const games = checks.flatMap((check) => (check.status === 'fulfilled' ? check.value : []))
       if (games.some((game) => game.completed)) {
         groupTickets.update((tickets) => tickets.map((ticket) => gradeTicket(ticket, games)))
-        await dataStore.update((data) => ({
-          ...data,
-          tickets: data.tickets.map((ticket) => gradeTicket(ticket, games)),
-        }))
       }
       const failed = checks.length - games.length
       if (failed > 0) throw new Error(`Couldn't check ${failed} of ${checks.length} games.`)

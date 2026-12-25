@@ -1,6 +1,5 @@
 import type { Ticket, TicketResult, WeekRef } from '../types.ts'
 import { ticketResult } from './tickets.ts'
-import { DEFAULT_BUY_IN } from './validate.ts'
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
@@ -28,13 +27,13 @@ export interface TicketWeek {
   settled: number
 }
 
-/** Every regular-season week so far, with the group's ticket or the lack of one. Personal $5 parlays don't count. */
+/** Every regular-season week so far, with the group's ticket or the lack of one. */
 export function ticketWeeks(tickets: Ticket[], current: WeekRef, now: number): TicketWeek[] {
   const { season, seasonType } = current
   if (seasonType !== 2 && seasonType !== 3) return []
   return Array.from({ length: seasonType === 3 ? REGULAR_SEASON_WEEKS : current.week }, (_, index) => {
     const week = index + 1
-    const own = tickets.filter((ticket) => ticket.season === season && ticket.seasonType === 2 && ticket.week === week && ticket.stake > DEFAULT_BUY_IN)
+    const own = tickets.filter((ticket) => ticket.season === season && ticket.seasonType === 2 && ticket.week === week)
     const results = own.flatMap(({ legs }) => legs.map(({ result }) => result))
     const hits = results.filter((result) => result === 'hit').length
     const deadline = ticketDeadline(season, week)

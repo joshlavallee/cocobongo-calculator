@@ -61,7 +61,7 @@ export function PickResult({ leg }: { leg: Leg }) {
         <div>
           <b>{leg.playerName}</b>{leg.odds !== null && ` ${formatAmerican(leg.odds)}`}{' '}
           <span className={ui.muted}>
-            {[leg.position, leg.teamAbbreviation && `${leg.teamAbbreviation} vs ${leg.opponentAbbreviation ?? '?'}`, leg.member && `picked by ${leg.member}`].filter(Boolean).join(' · ')}
+            {[leg.position, leg.teamAbbreviation && `${leg.teamAbbreviation} vs ${leg.opponentAbbreviation ?? '?'}`].filter(Boolean).join(' · ')}
           </span>
         </div>
         <div>
