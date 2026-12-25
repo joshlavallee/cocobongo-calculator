@@ -15,7 +15,7 @@ import type { Style } from '../lib/model/suggest.ts'
 import { BotTicket } from '../components/BotTicket.tsx'
 import { useIsWide } from '../state/useIsWide.ts'
 import { useWeekProps, type WeekProps } from '../state/useWeekProps.ts'
-import { placerFor } from '../lib/schedule.ts'
+import { isSharedWeek, placerFor } from '../lib/schedule.ts'
 import { useGroupTickets } from '../state/tickets.ts'
 import { useBoxed, useSlip } from '../state/slip.ts'
 import type { CalendarWeek, Game, KickoffWeather, WeekRef } from '../types.ts'
@@ -89,7 +89,7 @@ function WeekPicker({ ticketsByWeek, calendar, current, selected, onSelect }: We
       {calendar.map((entry) => {
         const isSelected = sameWeek(entry, selected)
         const placed = entry.seasonType === 2 ? ticketsByWeek.get(entry.week) : undefined
-        const picker = placerFor(entry.season, entry.seasonType, entry.week)
+        const picker = placerFor(entry.season, entry.seasonType, entry.week) ?? (isSharedWeek(entry.season, entry.seasonType, entry.week) ? 'Everyone' : null)
         return (
           <button
             key={`${entry.seasonType}-${entry.week}`}
@@ -139,6 +139,12 @@ function WeekGames({ selected, label, games, ticketWeek, board, isChanging }: We
   const isWide = useIsWide()
   const allProps = useMemo(() => [...propsByGame.values()], [propsByGame])
   const picker = placerFor(selected.season, selected.seasonType, selected.week)
+  const isPast = ticketWeek !== undefined && ticketWeek.status !== 'due'
+  const placing = picker
+    ? isPast ? `${picker} was down to place the bet.` : `${picker} places the bet this week.`
+    : isSharedWeek(selected.season, selected.seasonType, selected.week)
+      ? isPast ? 'Everyone placed the same $5 ticket.' : 'Everyone places the same $5 ticket this week.'
+      : null
   const game = games.find(({ id }) => id === gameId)
   const openProp = (prop: Prop, line: number) => setOpen({ prop, line })
   const isStale = nfl.data && selected.seasonType === 2 && nfl.data.season === selected.season && nfl.data.throughWeek < selected.week - 1
@@ -148,7 +154,7 @@ function WeekGames({ selected, label, games, ticketWeek, board, isChanging }: We
       <div className={ui.between}>
         <div>
           <h2>{label}</h2>
-          <p className={ui.muted}>{picker ? ticketWeek && ticketWeek.status !== 'due' ? `${picker} was down to place the bet.` : `${picker} places the bet this week.` : 'Nobody is down to place the bet this week.'}</p>
+          {placing && <p className={ui.muted}>{placing}</p>}
         </div>
         <span role="status" className={ui.muted}>
           {isChanging ? 'Loading week…' : lines.isLoading ? 'Loading sportsbook lines…' : ''}

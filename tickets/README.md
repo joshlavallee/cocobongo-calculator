@@ -21,6 +21,6 @@ Same Game Parlays, sacks and game totals ("Over 48.5") are read too. A player wi
 
 The Tickets page and the week strip show which weeks still have no ticket.
 
-Slips of $5 or less are skipped as personal parlays. Deleting a picture and running the command again removes its ticket.
+Slips of $5 or less are skipped as personal parlays, except from week 17 on, when everyone places the same $5 ticket. One person's picture is enough. Its payout is multiplied by eight, so it compares with the $40 weeks. Deleting a picture and running the command again removes its ticket.
 
 The pictures stay on your computer. Git ignores everything in this folder except this file, so keep a backup of them. Only the picks and results are published, in `public/data/tickets.json`. If the folder is empty, `npm run tickets` leaves that file alone.

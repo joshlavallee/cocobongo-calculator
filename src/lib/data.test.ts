@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { kickoffWeather } from '../api/weather.ts'
 import { ticket } from '../test/fixtures.ts'
-import { PLACING, placerFor } from './schedule.ts'
+import { isSharedWeek, PLACING, placerFor } from './schedule.ts'
 import { DEFAULT_ALGORITHM, parseAlgorithm, parseTicket } from './validate.ts'
 
 describe('kickoff weather', () => {
@@ -25,9 +25,10 @@ describe('kickoff weather', () => {
 })
 
 describe('who places the bet', () => {
-  it('follows the list, and leaves other weeks open', () => {
+  it('follows the list, then hands over to everyone', () => {
     expect([1, 8, 9, 16].map((week) => placerFor(2026, 2, week))).toEqual(['Josh', 'Matty', 'Josh', 'Matty'])
     expect([placerFor(2026, 2, 17), placerFor(2026, 3, 1), placerFor(1999, 2, 1)]).toEqual([null, null, null])
+    expect([isSharedWeek(2026, 2, 16), isSharedWeek(2026, 2, 17), isSharedWeek(2026, 3, 1), isSharedWeek(2026, 1, 1), isSharedWeek(1999, 2, 17)]).toEqual([false, true, true, false, false])
   })
   it('has no blank names and never runs past the season', () => {
     for (const names of Object.values(PLACING)) {

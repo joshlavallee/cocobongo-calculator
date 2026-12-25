@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { currentScoreboardQuery } from '../api/queries.ts'
-import { PLACING } from '../lib/schedule.ts'
+import { isSharedWeek, PLACING } from '../lib/schedule.ts'
 import styles from './GroupPage.module.css'
 import ui from '../ui.module.css'
 
@@ -26,6 +26,11 @@ export default function GroupPage() {
               )
             })}
           </ol>
+          {/* The turns run out so that everyone places the same number of bets. */}
+          <p>
+            <b>From week {PLACING[season]!.length + 1} on, everyone</b> places the same $5 ticket
+            {current?.season === season && isSharedWeek(season, current.seasonType, current.week) && ', including this week'}.
+          </p>
         </section>
       ))}
     </div>

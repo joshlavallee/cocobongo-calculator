@@ -2,6 +2,7 @@ import type { Game, Leg, Ticket } from '../types.ts'
 import { isModelled } from './model/markets.ts'
 import type { NflData } from './model/nflFile.ts'
 import { draftToLeg, pricesMatchPayout, pricesOf, readSlip, type Draft } from './readSlip.ts'
+import { isSharedWeek } from './schedule.ts'
 import { GROUP_STAKE } from './tickets.ts'
 
 export interface SlipSource {
@@ -21,8 +22,8 @@ export interface PlannedTicket {
   warnings: string[]
 }
 
-/** Everyone's own side parlay, which isn't the group's. */
-const PERSONAL_STAKE = 5
+/** Usually someone's own side parlay. In a shared week, everyone's copy of the group's ticket. */
+const SMALL_STAKE = 5
 
 /** Notes beside a picture: "void: Name" lines refund a pick, and any other lines replace what was read. */
 export function parseNotes(notes: string): { text: string; voided: string[] } {
@@ -41,14 +42,18 @@ export function planTicket(source: SlipSource, data: NflData): PlannedTicket | s
   const when = slip.week ?? (named ? { season: namedSeason, week: Number(named) } : null)
   if (slip.drafts.length === 0) return 'no picks could be read.'
   if (!when) return 'no date could be read. Put the week in the name, such as "2026 week 12".'
-  if (slip.stake !== null && slip.stake <= PERSONAL_STAKE) return `it is for $${slip.stake}, so it looks like a personal parlay.`
+  const isShared = isSharedWeek(when.season, 2, when.week)
+  if (!isShared && slip.stake !== null && slip.stake <= SMALL_STAKE) return `it is for $${slip.stake}, so it looks like a personal parlay.`
   const warnings = [...slip.problems]
-  const stake = slip.stake ?? GROUP_STAKE
-  if (slip.stake === null) warnings.push(`No wager could be read, so $${GROUP_STAKE} is assumed.`)
+  const usualStake = isShared ? SMALL_STAKE : GROUP_STAKE
+  const stake = slip.stake ?? usualStake
+  if (slip.stake === null) warnings.push(`No wager could be read, so $${usualStake} is assumed.`)
   if (pricesMatchPayout(pricesOf(slip.drafts), stake, slip.payout) === false) {
     warnings.push("The prices don't multiply to the payout, so a pick may be missing or misread.")
   }
-  return { source, ...when, payout: slip.payout, drafts: slip.drafts, warnings }
+  // Eight $5 copies are worth one $40 ticket, so every week's payout compares fairly.
+  const payout = isShared && slip.payout !== null ? Math.round(slip.payout * (GROUP_STAKE / stake) * 100) / 100 : slip.payout
+  return { source, ...when, payout, drafts: slip.drafts, warnings }
 }
 
 /** Finished weeks can be built without the schedule, unless a pick is settled by the box score. */

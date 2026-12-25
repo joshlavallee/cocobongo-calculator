@@ -13,7 +13,6 @@
 .nav a:hover { background: var(--raised); }
 .nav a[aria-current] { background: var(--primary); color: var(--on-primary); }
 .theme { margin-left: auto; }
-.main { max-width: 1400px; margin: 0 auto; padding: 1.25rem 1rem 2rem; }
-.footer { max-width: 1400px; margin: 0 auto; padding: 1rem 1rem 6rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; }
+.main { max-width: 1400px; margin: 0 auto; padding: 1.25rem 1rem 6rem; }
 @media (min-width: 700px) { .nav { order: 0; } }
 @media (max-width: 699px) { .nav { width: 100%; justify-content: space-between; gap: 0; } .nav a { padding: 0.45rem 0.4rem; font-size: 0.9rem; } }

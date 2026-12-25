@@ -50,10 +50,6 @@ export function App() {
           </Suspense>
         </ErrorBoundary>
       </main>
-      <footer className={styles.footer}>
-        Percentages are estimates from past games, not guarantees. Most parlays lose, so only bet
-        what you can afford to lose. Player history from nflverse, games and lines from ESPN, weather from Open-Meteo.
-      </footer>
     </>
   )
 }

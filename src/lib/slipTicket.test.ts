@@ -39,6 +39,13 @@ describe('tickets from the folder', () => {
     const unknown = plan('Sun Dec 20\nNobody Known: 60+ Rush Yards 1.50\nRush Yards')
     expect(typeof unknown === 'string' ? unknown : buildTicket(unknown, data, undefined)).toContain('Nobody Known')
   })
+  it('takes the $5 ticket everyone places after the turns run out, at the value of a $40 one', () => {
+    const shared = (stake: string) => `Will Test 60+ rushing yards 1.50\nSun Jan 3\nSam Other 60+ rushing yards 2.00\nStake $${stake}\nTo Return $15.00`
+    expect(plan(shared('5.00'))).toMatchObject({ season: 2026, week: 17, payout: 120, warnings: [] })
+    expect(plan(shared('5.00').replace('Stake $5.00\n', ''))).toMatchObject({ week: 17, payout: 120, warnings: [expect.stringContaining('$5 is assumed')] })
+    expect(plan(shared('40.00').replace('$15.00', '$120.00'))).toMatchObject({ payout: 120, warnings: [] })
+    expect(plan(shared('5.00').replace('Sun Jan 3', 'Sun Dec 27'))).toContain('personal')
+  })
   it('gives the same ticket every time, and the site can read it', () => {
     const first = build(plan(slip()), [game(false)]).ticket
     expect(build(plan(slip()), [game(false)]).ticket).toEqual(first)
