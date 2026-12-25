@@ -93,7 +93,8 @@ export function HeatGrid({ rows, columns, caption, corner, onOpen, onChoose, cho
                 <tr key={prop.key}>
                   <th scope="row">
                     {onOpen ? <button type="button" className={styles.player} onClick={() => onOpen(prop, start)}>{label}</button> : <span className={styles.player}>{label}</span>}
-                    {(detail || prop.injury) && <small>{detail} {prop.injury && <InjuryTag status={prop.injury.status} />}</small>}
+                    {prop.injury && <> <InjuryTag status={prop.injury.status} /></>}
+                    {detail && <small>{detail}</small>}
                   </th>
                   {columns.map((line, columnIndex) => {
                     const chance = chanceAt(prop, line)

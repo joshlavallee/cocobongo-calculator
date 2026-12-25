@@ -4,6 +4,7 @@ import { teamColour } from '../components/teamColours.ts'
 import { leg, ticket } from '../test/fixtures.ts'
 import type { GameResult, Leg } from '../types.ts'
 import { mergeBotPicks } from './botHistory.ts'
+import { shortStatus } from './describe.ts'
 import { messageFor } from './discord.ts'
 import { botScoreboard, repeatOffenders, replayTicket, settledLegs, ticketSizes } from './insights.ts'
 import type { NflData } from './model/nflFile.ts'
@@ -125,6 +126,9 @@ describe('looking back', () => {
   })
   it('uses a team\'s second colour when the first is nearly black', () => {
     expect([teamColour({ colors: ['000000', 'ffb612'] }), teamColour({ colors: ['e31837', 'ffb612'] }), teamColour({ colors: [] })]).toEqual(['#ffb612', '#e31837', 'transparent'])
+  })
+  it('shortens injury statuses, but not other notes', () => {
+    expect(['Questionable', 'Out', 'Doubtful', 'Probable', 'Injured Reserve', 'Missed last 4 games'].map(shortStatus)).toEqual(['Q', 'O', 'D', 'E', 'IR', null])
   })
   it('knows a ticket by its week number', () => expect(weekNumber({ seasonType: 3, week: 1 })).toBe(19))
 })

@@ -47,3 +47,9 @@ export function weatherSigns(weather: KickoffWeather): Sign[] {
   })
   return signs
 }
+
+const SHORT_STATUS: [RegExp, string][] = [
+  [/^questionable/i, 'Q'], [/^doubtful/i, 'D'], [/^out/i, 'O'], [/^(probable|expected)/i, 'E'], [/^injured reserve/i, 'IR'], [/^suspen/i, 'SUS'], [/^physically unable/i, 'PUP'], [/^non-football/i, 'NFI'],
+]
+/** The usual injury report letters. Null for anything else, such as "Missed last game". */
+export const shortStatus = (status: string) => SHORT_STATUS.find(([pattern]) => pattern.test(status))?.[1] ?? null

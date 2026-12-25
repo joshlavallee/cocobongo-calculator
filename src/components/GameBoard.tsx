@@ -7,6 +7,8 @@ import { ChartTitle } from './ChartTitle.tsx'
 import { GameFacts } from './Conditions.tsx'
 import { HeatGrid, HeatLegend } from './HeatGrid.tsx'
 import { matchColours } from './teamColours.ts'
+import { InjuryTag } from './InjuryTag.tsx'
+import { shortStatus } from '../lib/describe.ts'
 import styles from './GameBoard.module.css'
 import propStyles from './props.module.css'
 import ui from '../ui.module.css'
@@ -142,8 +144,8 @@ function News({ team, opponent, news }: { team: GameTeam; opponent: GameTeam; ne
           <ul>
             {out.map(({ id, name, position, share, work, status }) => (
               <li key={id}>
-                <span><b>{name}</b> <small>{position} · {Math.round(share * 100)}% {WORK[work]}</small></span>
-                <small className={styles.status}>{status}</small>
+                <span><b>{name}</b> <InjuryTag status={status} /> <small>{position} · {Math.round(share * 100)}% {WORK[work]}</small></span>
+                {!shortStatus(status) && <small className={styles.status}>{status}</small>}
               </li>
             ))}
           </ul>

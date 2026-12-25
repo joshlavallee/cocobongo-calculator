@@ -75,8 +75,8 @@ export function PlayerDialog({ props, initial, onClose }: { props: Prop[]; initi
       <div className={ui.stack}>
         <div className={ui.between}>
           <div>
-            <h2>{player.name}</h2>
-            <p className={ui.muted}>{player.position} · {player.team} {prop.isHome ? 'vs' : 'at'} {opponent.abbreviation} {prop.injury && <InjuryTag status={prop.injury.status} />}</p>
+            <div className={ui.row}><h2>{player.name}</h2>{prop.injury && <InjuryTag status={prop.injury.status} />}</div>
+            <p className={ui.muted}>{player.position} · {player.team} {prop.isHome ? 'vs' : 'at'} {opponent.abbreviation}</p>
           </div>
           <form method="dialog"><button className={ui.button}>Close</button></form>
         </div>
