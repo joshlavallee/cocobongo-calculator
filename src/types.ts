@@ -79,6 +79,22 @@ export interface GameResult {
   totalPoints: number | null
   playerNames: Record<string, string>
   touchdownDescriptions: string[]
+  /** Every score, in order. */
+  scoring: ScoringPlay[]
+}
+
+export interface ScoringPlay {
+  id: string
+  /** 5 and up are overtime. */
+  period: number
+  clock: string
+  teamId: string
+  /** ESPN's name for it, such as "Passing Touchdown". */
+  type: string
+  isTouchdown: boolean
+  text: string
+  awayScore: number
+  homeScore: number
 }
 
 export interface Leg {

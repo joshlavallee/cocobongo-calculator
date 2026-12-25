@@ -70,7 +70,7 @@ const league = {
 } as unknown as NflData
 const read = (text: string) => readSlip(text, league, 2026, 11)
 const result = (changes: Partial<GameResult>): GameResult => ({
-  eventId: '100', completed: true, state: 'post', statusText: 'Final', touchdownsByPlayerId: {}, statsByPlayerId: {}, sacksByPlayerId: {}, totalPoints: null, playerNames: {}, touchdownDescriptions: [], ...changes,
+  eventId: '100', completed: true, state: 'post', statusText: 'Final', touchdownsByPlayerId: {}, statsByPlayerId: {}, sacksByPlayerId: {}, totalPoints: null, playerNames: {}, touchdownDescriptions: [], scoring: [], ...changes,
 })
 
 describe('unusual bets on real slips', () => {

@@ -201,7 +201,10 @@ export interface RawSummary {
       }[]
     }[]
   }
-  scoringPlays?: { text: string; scoringType?: { name: string } }[]
+  scoringPlays?: {
+    id?: string; text: string; scoringType?: { name: string }; type?: { text: string }
+    period?: { number: number }; clock?: { displayValue: string }; team?: { id: string }; awayScore?: number; homeScore?: number
+  }[]
 }
 
 const TOUCHDOWN_COLUMNS: Record<string, string> = {
@@ -259,6 +262,10 @@ export function parseGameResult(raw: RawSummary): GameResult {
     touchdownDescriptions: (raw.scoringPlays ?? [])
       .filter((play) => play.scoringType?.name === 'touchdown')
       .map((play) => play.text),
+    scoring: (raw.scoringPlays ?? []).flatMap(({ id, text, type, scoringType, period, clock, team, awayScore, homeScore }, index) => (!period ? [] : [{
+      id: id ?? String(index), period: period.number, clock: clock?.displayValue ?? '', teamId: team?.id ?? '', type: type?.text ?? '',
+      isTouchdown: scoringType?.name === 'touchdown', text, awayScore: awayScore ?? 0, homeScore: homeScore ?? 0,
+    }])),
   }
 }
 

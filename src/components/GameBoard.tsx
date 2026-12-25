@@ -9,6 +9,7 @@ import { HeatGrid, HeatLegend } from './HeatGrid.tsx'
 import { matchColours } from './teamColours.ts'
 import { InjuryTag } from './InjuryTag.tsx'
 import { shortStatus } from '../lib/describe.ts'
+import { smallLogo } from './logo.ts'
 import styles from './GameBoard.module.css'
 import propStyles from './props.module.css'
 import ui from '../ui.module.css'
@@ -65,8 +66,8 @@ export function GameBoard({ game, props, isLoading, weather, weatherLoading, mar
         </section>
       )}
       <section className={styles.section}>
-        <div><button type="button" className={ui.button} aria-expanded={showRecap} onClick={() => setShowRecap(!showRecap)}>{upcoming ? 'Previous Meetings' : 'Touchdowns'}</button></div>
-        {showRecap && <Suspense fallback={<p className={ui.muted}>Loading…</p>}><GameRecap game={game} /></Suspense>}
+        {upcoming && <div><button type="button" className={ui.button} aria-expanded={showRecap} onClick={() => setShowRecap(!showRecap)}>Previous Meetings</button></div>}
+        {(!upcoming || showRecap) && <Suspense fallback={<p className={ui.muted}>Loading…</p>}><GameRecap game={game} /></Suspense>}
       </section>
     </article>
   )
@@ -113,7 +114,7 @@ export function MarketTabs({ market, onMarket }: { market: MarketId; onMarket: (
 function TeamName({ team, points }: { team: GameTeam; points: number | undefined }) {
   return (
     <div className={styles.team}>
-      {team.logo && <img src={smallLogo(team.logo)} alt="" width={72} height={72} />}
+      {team.logo && <img src={smallLogo(team.logo, 72)} alt="" width={72} height={72} />}
       <b>{team.shortName}</b>
       {points !== undefined && <small>{points} points expected</small>}
     </div>
@@ -155,9 +156,4 @@ function News({ team, opponent, news }: { team: GameTeam; opponent: GameTeam; ne
       {back.length > 0 && <p className={styles.back}><b className={ui.good}>Back:</b> {back.map(({ name, position }) => `${name} (${position})`).join(', ')}</p>}
     </section>
   )
-}
-
-/** ESPN's own resizer: a few KB instead of a 500px original. */
-function smallLogo(url: string): string {
-  return `https://a.espncdn.com/combiner/i?img=${encodeURIComponent(new URL(url).pathname)}&w=144&h=144`
 }

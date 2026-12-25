@@ -14,6 +14,7 @@ const game = (changes: Partial<GameResult> = {}): GameResult => ({
   totalPoints: null,
   playerNames: { '1': 'Test Back' },
   touchdownDescriptions: [],
+  scoring: [],
   ...changes,
 })
 
