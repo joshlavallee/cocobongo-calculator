@@ -1,15 +1,13 @@
 import { useState } from 'react'
 import type { Prop } from '../lib/model/candidates.ts'
 import { MARKET_IDS, MARKETS, type MarketId } from '../lib/model/markets.ts'
-import { STYLES, suggestTicket, type Style } from '../lib/model/suggest.ts'
+import { bestPicks, STYLES, type Style } from '../lib/model/suggest.ts'
 import { lineText } from '../lib/describe.ts'
 import { heatOf } from '../lib/explain.ts'
 import { formatPercent } from '../lib/odds.ts'
 import { DEFAULT_ALGORITHM } from '../lib/validate.ts'
 import { saveAlgorithm, useAlgorithm } from '../state/algorithm.ts'
-import { setBoxed, setSlip, useBoxed, useSlip } from '../state/slip.ts'
 import type { Algorithm } from '../types.ts'
-import { toSlipLeg } from './propActions.tsx'
 import heatStyles from './HeatGrid.module.css'
 import styles from './props.module.css'
 import ui from '../ui.module.css'
@@ -26,15 +24,8 @@ interface SuggestPanelProps {
 }
 
 export function SuggestPanel({ games, style, onStyle, markets, onMarkets, onOpen }: SuggestPanelProps) {
-  const [boxCount, setBoxCount] = useState(0)
-  const boxed = useBoxed()
-  const slip = useSlip()
-  const { picks, boxedGameIds } = suggestTicket(games, { target: STYLES[style].target, markets, boxCount, boxedGameIds: new Set(boxed) })
-  const chance = picks.reduce((product, pick) => product * pick.chance, 1)
-  const gameName = (gameId: string) => {
-    const game = games.find((props) => props[0]?.game.id === gameId)?.[0]?.game
-    return game ? `${game.away.abbreviation} at ${game.home.abbreviation}` : ''
-  }
+  const picks = bestPicks(games, STYLES[style].target, markets)
+  const expected = picks.reduce((sum, { chance }) => sum + chance, 0)
 
   const toggleMarket = (id: MarketId) => {
     const next = new Set(markets)
@@ -42,33 +33,17 @@ export function SuggestPanel({ games, style, onStyle, markets, onMarkets, onOpen
     onMarkets(next)
   }
 
-  const applyTicket = () => {
-    setBoxed(() => boxedGameIds)
-    setSlip(() => picks.map(({ prop, line }) => toSlipLeg(prop, line)))
-  }
-
   return (
-    <section className={styles.suggest} aria-label="Suggested ticket">
-      <div className={ui.between}>
-        <div>
-          <h3>Suggested ticket</h3>
-          <p className={ui.muted}>The best pick from each game, at the risk you choose.</p>
-        </div>
-        <button type="button" className={ui.primary} disabled={picks.length === 0} onClick={applyTicket}>
-          {slip.length > 0 ? 'Replace my ticket with this' : 'Use this ticket'}
-        </button>
+    <section className={styles.suggest} aria-label="Best pick in each game">
+      <div>
+        <h3>Best pick in each game</h3>
+        <p className={ui.muted}>The strongest prop in every game, at the risk you choose. Choose one for the player's history.</p>
       </div>
       <div className={styles.controls}>
         <div className={ui.tight}>
-          <span className={ui.muted}>Each leg hits about</span>
-          <div className={styles.segments} role="group" aria-label="Risk per leg">
+          <span className={ui.muted}>Each pick hits about</span>
+          <div className={styles.segments} role="group" aria-label="Risk per pick">
             {STYLE_IDS.map((id) => <button key={id} type="button" aria-pressed={style === id} onClick={() => onStyle(id)}>{STYLES[id].label} {STYLES[id].target * 100}%</button>)}
-          </div>
-        </div>
-        <div className={ui.tight}>
-          <span className={ui.muted}>Games to box</span>
-          <div className={styles.segments} role="group" aria-label="Games to box">
-            {[0, 1, 2, 3].map((count) => <button key={count} type="button" aria-pressed={boxCount === count} onClick={() => setBoxCount(count)}>{count}</button>)}
           </div>
         </div>
       </div>
@@ -90,10 +65,7 @@ export function SuggestPanel({ games, style, onStyle, markets, onMarkets, onOpen
               </li>
             ))}
           </ul>
-          <p>
-            <b>{picks.length} legs</b>, about a <b>{formatPercent(chance)}</b> chance that all hit.
-            {boxedGameIds.length > 0 && <> Boxed: {boxedGameIds.map(gameName).filter(Boolean).join(', ')}.</>}
-          </p>
+          <p className={ui.muted}>About {Math.round(expected)} of {picks.length} should hit.</p>
         </>
       )}
       <AlgorithmPanel />

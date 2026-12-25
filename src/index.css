@@ -18,6 +18,21 @@
   --above: #cc7a2e;
   --heat-cool: #535a7c;
   --radius: 14px;
+  --shade-sun: #ffd84d;
+  --shade-cloud: #b9c3dd;
+  --shade-roof: #aab4d6;
+  --shade-rain: #a5dcff;
+  --shade-snow: #eaf6ff;
+  --shade-calm: #aab4d6;
+  --shade-breeze: #8ce8c4;
+  --shade-gale: #22b573;
+  --shade-frigid: #5583ff;
+  --shade-cold: #62a8ff;
+  --shade-cool: #9fd6ff;
+  --shade-mild: #ffe08a;
+  --shade-warm: #ffa64d;
+  --shade-hot: #ff5c5c;
+  --shade-heavy-rain: #4a8dff;
   color-scheme: dark;
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   line-height: 1.5;
@@ -41,6 +56,21 @@
   --below: #2f86c0;
   --above: #cf7420;
   --heat-cool: #d5dbeb;
+  --shade-sun: #a87900;
+  --shade-cloud: #66708f;
+  --shade-roof: #4f5a80;
+  --shade-rain: #3a8fd0;
+  --shade-snow: #4f8fb8;
+  --shade-calm: #66708f;
+  --shade-breeze: #2b9470;
+  --shade-gale: #0b5e3f;
+  --shade-frigid: #12308f;
+  --shade-cold: #1f5fc4;
+  --shade-cool: #3a8fd0;
+  --shade-mild: #a87900;
+  --shade-warm: #c55a00;
+  --shade-hot: #c41f1f;
+  --shade-heavy-rain: #123f9c;
   color-scheme: light;
 }
 *, *::before, *::after { box-sizing: border-box; }

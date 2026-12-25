@@ -14,7 +14,7 @@ const GroupPage = lazy(() => import('./pages/GroupPage.tsx'))
 
 const NAVIGATION = [
   { page: 'week', label: 'Games', href: '#/' },
-  { page: 'tickets', label: 'Tickets', href: '#/tickets' },
+  { page: 'tickets', label: 'Past Tickets', href: '#/tickets' },
   { page: 'stats', label: 'Insights', href: '#/stats' },
   { page: 'research', label: 'Research', href: '#/research' },
   { page: 'group', label: 'Group', href: '#/group' },

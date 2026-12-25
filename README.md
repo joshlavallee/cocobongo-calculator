@@ -16,11 +16,10 @@ npm run build      # static files in dist/, which work at any path
 
 ## What it does
 
-- **Games:** heat maps show the chance of reaching each line, from red (80% or more) down to grey. Hover a square, or tap it on a phone, to see what drives it: form, defence, injuries on both sides, weather, team total and venue. Each game also lists who is missing and whom that helps. Box a game to skip it.
-- **Suggested ticket:** one pick per game at the risk you choose. Boxed games are replaced by a second pick from another game. Sliders set how much each part of the algorithm counts.
+- **Games:** heat maps show the chance of reaching each line, from red (80% or more) down to grey. Hover a square, or tap it on a phone, to see what drives it: form, defence, injuries on both sides, weather, team total and venue. Each game also lists who is missing and whom that helps. Choose a square or a name for the player's history.
+- **Best pick in each game:** the strongest prop at the risk you choose. Sliders set how much each part of the algorithm counts.
 - **CogoBongo Bot Ticket:** one pick per game that is at least 40% likely this week, above the player's average, and less than 50% likely in a normal game for them. It takes the line this week helps most, prefers players the game itself helps (injuries, matchup, form) over ones only the sportsbook line favours, and mixes the kinds of prop. On 192 games of 2026 it said 56% and hit 60%, for lines those players normally reach 31% of the time. On 2025 it said 51% and hit 51%, but the model was fitted on that season. `src/lib/model/bot.ts` holds the rule.
-- **Your ticket:** a place to plan the week's picks. It shows which games are still open and the chance that every pick hits. It stays in that person's browser.
-- **Tickets:** every week's ticket, newest first, with what it hit, what it would have paid and which weeks are missing. Open a week to see its picks. Finished weeks are graded from player stats, and new ones from ESPN box scores.
+- **Past Tickets:** every week's ticket, newest first, with what it hit, what it would have paid and which weeks are missing. Open a week to see its picks. Finished weeks are graded from player stats, and new ones from ESPN box scores.
 - **Group:** who places the bet each week. Everyone has the same number of turns, and the weeks after that belong to the whole group. The names are in `src/lib/schedule.ts`; add a new year there.
 - **Insights:** every week so far with its hits and misses, which weeks have no ticket yet, and how the same players' yards and catches would have done instead of touchdowns. Also hit rate by prop, player, position, odds, weather and more, plus near misses.
 - **Research:** who keeps reaching a line, which defences to target at home or on the road, what weather does, and how accurate the model is.
@@ -72,8 +71,7 @@ chance     = how often players with that projection reached the line
 - **Screenshot reading was tuned on this group's bet365 slips**, so other layouts may need a correction by hand. `src/lib/readSlip.ts` holds the rules.
 - **Screenshots work for the regular season only.** Playoff slips aren't read yet.
 - **Overs only.** Unders, kickers, defences and first-scorer props aren't supported.
-- **The parlay chance treats legs as unrelated.** That is least accurate for two picks from one game.
 - **Absences are inferred** from injury reports and who played last week, so late news can be missed.
 - **A player with no recorded stats** waits until `npm run tickets` can tell from snap counts whether they played.
 - **Only the group ticket is tracked.** $5 slips are skipped as personal parlays, except in the weeks after the turns run out, when everyone places the same $5 ticket. Those payouts are shown at eight times the slip, as one $40 ticket.
-- **Planned picks and slider settings stay in one browser.** There is no sign-in or shared editing yet.
+- **Slider settings stay in one browser.** There is no sign-in.

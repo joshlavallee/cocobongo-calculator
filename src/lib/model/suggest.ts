@@ -9,36 +9,13 @@ export const STYLES: Record<Style, { label: string; target: number }> = {
 }
 export interface Suggestion { prop: Prop; line: number; chance: number }
 
-export interface SuggestOptions {
-  target: number
-  markets: ReadonlySet<MarketId>
-  /** Games to leave out. Each is replaced by a second pick from the strongest remaining game. */
-  boxCount: number
-  boxedGameIds: ReadonlySet<string>
-}
-
-/** One pick per game, except where a game is boxed and another supplies two. */
-export function suggestTicket(games: Prop[][], { target, markets, boxCount, boxedGameIds }: SuggestOptions) {
-  const ranked = games.flatMap((props) => {
-    const picks: Suggestion[] = []
+/** The strongest prop in each game that has a line near the chosen risk. */
+export function bestPicks(games: Prop[][], target: number, markets: ReadonlySet<MarketId>): Suggestion[] {
+  return games.flatMap((props) => {
     for (const prop of props) {
-      if (!markets.has(prop.market) || picks.some((pick) => pick.prop.player.id === prop.player.id)) continue
-      const choice = lineNear(prop, target)
-      if (choice) picks.push({ prop, ...choice })
-      if (picks.length === 2) break
+      const choice = markets.has(prop.market) ? lineNear(prop, target) : null
+      if (choice) return [{ prop, ...choice }]
     }
-    const gameId = picks[0]?.prop.game.id
-    return gameId === undefined ? [] : [{ gameId, picks }]
+    return []
   })
-  const available = ranked.filter(({ gameId }) => !boxedGameIds.has(gameId))
-  const weakestFirst = available.toSorted((first, second) => first.picks[0]!.prop.score - second.picks[0]!.prop.score)
-  const boxed = new Set(weakestFirst.slice(0, Math.min(boxCount, Math.max(0, available.length - 1))).map(({ gameId }) => gameId))
-  const used = available.filter(({ gameId }) => !boxed.has(gameId))
-  const replacements = ranked.length - used.length
-  const doubles = used
-    .flatMap(({ picks }) => picks[1] ?? [])
-    .sort((first, second) => second.prop.score - first.prop.score)
-    .slice(0, replacements)
-  const picks = used.flatMap(({ picks: [first, second] }) => (second && doubles.includes(second) ? [first!, second] : [first!]))
-  return { picks, boxedGameIds: ranked.map(({ gameId }) => gameId).filter((gameId) => !used.some((game) => game.gameId === gameId)) }
 }

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { Shade } from '../lib/describe.ts'
 
 const PATHS = {
   sun: <><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5" /></>,
@@ -16,15 +17,16 @@ const PATHS = {
   home: <path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9" />,
   shield: <path d="M12 3.5 5 6v5.5c0 4.3 2.9 7.3 7 9 4.1-1.7 7-4.7 7-9V6l-7-2.5Z" />,
   points: <path d="M4 19.5V13M10 19.5V8.5M16 19.5V11M21 19.5V4.5" />,
+  clock: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5.2l3.4 2" /></>,
+  pin: <><path d="M12 21c4.6-4.7 6.8-8 6.8-11.2a6.8 6.8 0 0 0-13.6 0C5.2 13 7.4 16.3 12 21Z" /><circle cx="12" cy="9.8" r="2.4" /></>,
   people: <><circle cx="9" cy="8" r="3.2" /><path d="M3 19.5c.5-3.8 2.7-5.7 6-5.7s5.5 1.9 6 5.7M16 5.2a3 3 0 0 1 0 5.7M17.5 14c2 .6 3.2 2.4 3.5 5.5" /></>,
-  box: <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="m8.5 8.5 7 7M15.5 8.5l-7 7" /></>,
 } satisfies Record<string, ReactNode>
 export type IconName = keyof typeof PATHS
 
 /** Decorative: always sits beside or inside something with a text label. */
-export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
+export function Icon({ name, size = 18, shade }: { name: IconName; size?: number; shade?: Shade | undefined }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={shade ? `var(--shade-${shade})` : 'currentColor'} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {PATHS[name]}
     </svg>
   )

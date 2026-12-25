@@ -13,7 +13,7 @@ import type { MarketId } from './markets.ts'
 import { MARKET_IDS } from './markets.ts'
 import { LINE_KEYS, unpackNfl, type NflFile } from './nflFile.ts'
 import { chanceOfReaching, meanForLine } from './projection.ts'
-import { suggestTicket } from './suggest.ts'
+import { bestPicks } from './suggest.ts'
 
 const receiver = (yards: number, catches = 5) => LINE_KEYS.map((key) => ({ tg: 8, rc: catches, cy: yards }[key as string] ?? 0))
 const file: NflFile = {
@@ -115,25 +115,15 @@ describe('who is missing', () => {
   })
 })
 
-describe('suggested ticket', () => {
-  const second = { ...game, id: '200' }
-  const games = [find(), find({ game: second })]
-  const options = { target: 0.65, markets: new Set(MARKET_IDS), boxCount: 0, boxedGameIds: new Set<string>() }
+describe('best pick in each game', () => {
+  const games = [find(), find({ game: { ...game, id: '200' } })]
   it('takes one pick from each game, near the chosen risk', () => {
-    const { picks } = suggestTicket(games, options)
+    const picks = bestPicks(games, 0.65, new Set(MARKET_IDS))
     expect(picks.map(({ prop }) => prop.game.id)).toEqual(['100', '200'])
     expect(picks.every(({ prop, line, chance }) => Math.abs(chance - 0.65) <= 0.13 && chance === chanceAt(prop, line))).toBe(true)
   })
-  it('replaces a boxed game with a second player from another', () => {
-    for (const choice of [{ ...options, boxCount: 1 }, { ...options, boxedGameIds: new Set(['100']) }]) {
-      const { picks, boxedGameIds } = suggestTicket(games, choice)
-      expect(boxedGameIds).toHaveLength(1)
-      expect(new Set(picks.map(({ prop }) => prop.game.id)).size).toBe(1)
-      expect(new Set(picks.map(({ prop }) => prop.player.id)).size).toBe(2)
-    }
-  })
   it('respects the props the group wants', () => {
-    const { picks } = suggestTicket(games, { ...options, markets: new Set<MarketId>(['rec']) })
+    const picks = bestPicks(games, 0.65, new Set<MarketId>(['rec']))
     expect(picks.length).toBeGreaterThan(0)
     expect(picks.every(({ prop }) => prop.market === 'rec')).toBe(true)
     expect(lineNear(yards(games[0]!), 1.2)).toBeNull()
@@ -157,6 +147,7 @@ describe('past tickets', () => {
     expect(parseProp('over 24.5 rec yds')).toEqual({ market: 'recYds', line: 25 })
     expect(parseProp('5+ receptions')).toEqual({ market: 'rec', line: 5 })
     expect(parseProp('90+ rush + rec yds')).toEqual({ market: 'rushRecYds', line: 90 })
+    expect(parseProp('90+ rushing & receiving yards')).toEqual({ market: 'rushRecYds', line: 90 })
     expect(parseProp('2+ passing TDs')).toEqual({ market: 'passTds', line: 2 })
     expect(parseProp('Anytime TD')).toEqual({ market: 'td', line: 1 })
     expect(parseProp('under 40.5 rushing yards')).toBeNull()

@@ -7,7 +7,6 @@ import boardStyles from '../components/GameBoard.module.css'
 import { HeatGrid, HeatLegend } from '../components/HeatGrid.tsx'
 import { PlayerDialog } from '../components/PlayerDialog.tsx'
 import propStyles from '../components/props.module.css'
-import { Slip } from '../components/Slip.tsx'
 import { SuggestPanel } from '../components/SuggestPanel.tsx'
 import type { Prop } from '../lib/model/candidates.ts'
 import { MARKET_IDS, MARKETS, type MarketId } from '../lib/model/markets.ts'
@@ -17,7 +16,6 @@ import { useIsWide } from '../state/useIsWide.ts'
 import { useWeekProps, type WeekProps } from '../state/useWeekProps.ts'
 import { isSharedWeek, placerFor } from '../lib/schedule.ts'
 import { useGroupTickets } from '../state/tickets.ts'
-import { useBoxed, useSlip } from '../state/slip.ts'
 import type { CalendarWeek, Game, KickoffWeather, WeekRef } from '../types.ts'
 import { WeekTicket, weekStatus } from '../components/SeasonWeeks.tsx'
 import { ticketWeeks, type TicketWeek } from '../lib/season.ts'
@@ -28,6 +26,8 @@ const sameWeek = (first: WeekRef, second: WeekRef) =>
   first.season === second.season &&
   first.seasonType === second.seasonType &&
   first.week === second.week
+
+type OpenProp = { prop: Prop; line: number }
 
 export function WeekPage() {
   const { data: scoreboard, dataUpdatedAt } = useSuspenseQuery(currentScoreboardQuery)
@@ -43,11 +43,14 @@ export function WeekPage() {
 
   const board = useWeekProps(games)
   const isWide = useIsWide()
+  const [open, setOpen] = useState<OpenProp | null>(null)
+  const openProp = (prop: Prop, line: number) => setOpen({ prop, line })
+  const hasSide = isWide && board.hasUpcoming
   const { tickets } = useGroupTickets()
   const ticketsByWeek = useMemo(() => new Map(ticketWeeks(tickets, current, dataUpdatedAt).map((entry) => [entry.week, entry])), [tickets, current, dataUpdatedAt])
 
   return (
-    <div className={styles.layout}>
+    <div className={styles.layout} data-side={hasSide}>
       <div className={ui.stack}>
         <WeekPicker
           ticketsByWeek={ticketsByWeek}
@@ -64,13 +67,14 @@ export function WeekPage() {
           games={games}
           ticketWeek={selected.seasonType === 2 ? ticketsByWeek.get(selected.week) : undefined}
           board={board}
+          onOpen={openProp}
           isChanging={isChanging}
         />
       </div>
-      <div className={styles.side}>
-        {isWide && board.hasUpcoming && <BotTicket picks={board.botPicks} games={board.upcoming.length} startsOpen />}
-        <Slip games={games} />
-      </div>
+      {hasSide && <div className={styles.side}><BotTicket picks={board.botPicks} games={board.upcoming.length} startsOpen onOpen={openProp} /></div>}
+      {open && (
+        <PlayerDialog key={open.prop.key} props={board.propsByGame.get(open.prop.game.id) ?? []} initial={open} onClose={() => setOpen(null)} />
+      )}
     </div>
   )
 }
@@ -124,15 +128,13 @@ interface WeekGamesProps {
   games: Game[]
   ticketWeek: TicketWeek | undefined
   board: WeekProps
+  onOpen: (prop: Prop, line: number) => void
   isChanging: boolean
 }
 
-type OpenProp = { prop: Prop; line: number }
-
-function WeekGames({ selected, label, games, ticketWeek, board, isChanging }: WeekGamesProps) {
+function WeekGames({ selected, label, games, ticketWeek, board, onOpen, isChanging }: WeekGamesProps) {
   const [style, setStyle] = useState<Style>('balanced')
   const [markets, setMarkets] = useState<ReadonlySet<MarketId>>(new Set(MARKET_IDS))
-  const [open, setOpen] = useState<OpenProp | null>(null)
   const [gameId, setGameId] = useState<string | null>(null)
   const [market, setMarket] = useState<MarketId>('recYds')
   const { upcoming, hasUpcoming, nfl, weather, lines, injuries, propsByGame, botPicks } = board
@@ -146,7 +148,6 @@ function WeekGames({ selected, label, games, ticketWeek, board, isChanging }: We
       ? isPast ? 'Everyone placed the same $5 ticket.' : 'Everyone places the same $5 ticket this week.'
       : null
   const game = games.find(({ id }) => id === gameId)
-  const openProp = (prop: Prop, line: number) => setOpen({ prop, line })
   const isStale = nfl.data && selected.seasonType === 2 && nfl.data.season === selected.season && nfl.data.throughWeek < selected.week - 1
 
   return (
@@ -173,25 +174,22 @@ function WeekGames({ selected, label, games, ticketWeek, board, isChanging }: We
           <WeekTicket entry={ticketWeek} />
         </section>
       )}
-      {!isWide && hasUpcoming && <BotTicket picks={botPicks} games={upcoming.length} startsOpen={false} />}
+      {!isWide && hasUpcoming && <BotTicket picks={botPicks} games={upcoming.length} startsOpen={false} onOpen={onOpen} />}
       {games.length > 0 && <GameStrip games={games} chosen={gameId} onChoose={setGameId} weather={weather.data} />}
       <div className={`${ui.stack} ${isChanging ? styles.stale : ''}`}>
         {game ? (
           <GameBoard
             key={game.id} game={game} props={propsByGame.get(game.id) ?? []} isLoading={nfl.isPending}
-            weather={weather.data?.[game.id]} weatherLoading={weather.isLoading} market={market} onMarket={setMarket} onOpen={openProp}
+            weather={weather.data?.[game.id]} weatherLoading={weather.isLoading} market={market} onMarket={setMarket} onOpen={onOpen}
           />
         ) : hasUpcoming && nfl.isSuccess && (
           <>
-            <PlayerSearch props={allProps} onOpen={openProp} />
-            <Hottest props={allProps} market={market} onMarket={setMarket} onOpen={openProp} />
-            <SuggestPanel games={allProps} style={style} onStyle={setStyle} markets={markets} onMarkets={setMarkets} onOpen={openProp} />
+            <PlayerSearch props={allProps} onOpen={onOpen} />
+            <Hottest props={allProps} market={market} onMarket={setMarket} onOpen={onOpen} />
+            <SuggestPanel games={allProps} style={style} onStyle={setStyle} markets={markets} onMarkets={setMarkets} onOpen={onOpen} />
           </>
         )}
       </div>
-      {open && (
-        <PlayerDialog key={open.prop.key} props={propsByGame.get(open.prop.game.id) ?? []} initial={open} onClose={() => setOpen(null)} />
-      )}
     </section>
   )
 }
@@ -200,22 +198,16 @@ const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: '
 
 /** Every game at a glance, so the call can go through them one by one. */
 function GameStrip({ games, chosen, onChoose, weather }: { games: Game[]; chosen: string | null; onChoose: (gameId: string | null) => void; weather: Record<string, KickoffWeather> | undefined }) {
-  const boxed = useBoxed()
-  const slip = useSlip()
-  const stateOf = (game: Game) => (slip.some((leg) => leg.eventId === game.id) ? 'picked' : boxed.includes(game.id) ? 'boxed' : 'open')
   return (
     <div className={boardStyles.strip} role="group" aria-label="Games">
       <button type="button" className={boardStyles.chip} aria-pressed={chosen === null} onClick={() => onChoose(null)}><b>All games</b><small>Hottest picks</small></button>
-      {games.map((game) => {
-        const state = stateOf(game)
-        return (
-          <button key={game.id} type="button" className={boardStyles.chip} data-state={state} aria-pressed={chosen === game.id} onClick={() => onChoose(game.id)}>
-            <b>{game.away.abbreviation} at {game.home.abbreviation}</b>
-            <small>{game.state === 'pre' ? dayFormat.format(new Date(game.kickoff)) : game.statusText}</small>
-            {game.state === 'pre' && <small><ConditionIcons game={game} weather={weather?.[game.id]} /> {state === 'open' ? '' : state === 'picked' ? 'Picked' : 'Boxed'}</small>}
-          </button>
-        )
-      })}
+      {games.map((game) => (
+        <button key={game.id} type="button" className={boardStyles.chip} aria-pressed={chosen === game.id} onClick={() => onChoose(game.id)}>
+          <b>{game.away.abbreviation} at {game.home.abbreviation}</b>
+          <small>{game.state === 'pre' ? dayFormat.format(new Date(game.kickoff)) : game.statusText}</small>
+          {game.state === 'pre' && <small><ConditionIcons game={game} weather={weather?.[game.id]} /></small>}
+        </button>
+      ))}
     </div>
   )
 }
@@ -226,7 +218,7 @@ function Hottest({ props, market, onMarket, onOpen }: { props: Prop[][]; market:
   return (
     <section className={`${ui.card} ${ui.tight}`}>
       <h3>Hottest players this week</h3>
-      <p className={ui.muted}>Percent chance of reaching each line. Hover a square for the reasons, choose it to add it to the ticket, or choose a name for their full map.</p>
+      <p className={ui.muted}>Percent chance of reaching each line. Hover a square for the reasons, or choose it for the player's history.</p>
       <MarketTabs market={market} onMarket={onMarket} />
       {rows.length === 0 ? <p>Nobody projects high enough for this prop.</p> : (
         <HeatGrid

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { leg, ticket } from '../test/fixtures.ts'
 import type { GameResult } from '../types.ts'
 import { breakdown, settledLegs } from './insights.ts'
-import { combineOdds, decimalToAmerican, parlayProbability, parseAmericanOdds } from './odds.ts'
+import { combineOdds, decimalToAmerican, parseAmericanOdds } from './odds.ts'
 import { eventsToGrade, gradeLeg, ticketPayout, ticketResult } from './tickets.ts'
 
 const game = (changes: Partial<GameResult> = {}): GameResult => ({
@@ -26,10 +26,6 @@ describe('odds', () => {
   it('combines and converts', () => {
     expect(combineOdds([100, 200, -200])).toBeCloseTo(9)
     expect(decimalToAmerican(9)).toBe(800)
-  })
-  it('gives no parlay chance when one leg has no estimate', () => {
-    expect(parlayProbability([0.5, 0.4])).toBeCloseTo(0.2)
-    expect(parlayProbability([0.5, null])).toBeNull()
   })
 })
 

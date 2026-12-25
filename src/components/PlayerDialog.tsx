@@ -1,19 +1,18 @@
 import { useState } from 'react'
-import { lineText } from '../lib/describe.ts'
+import { lineText, toCelsius } from '../lib/describe.ts'
 import { reasonsFor } from '../lib/explain.ts'
 import { chanceAt, type Prop } from '../lib/model/candidates.ts'
 import { MARKET_IDS, MARKETS, type MarketId } from '../lib/model/markets.ts'
 import type { PlayerHistory, PlayerLog } from '../lib/model/nflFile.ts'
 import { formatPercent } from '../lib/odds.ts'
-import { useSlip } from '../state/slip.ts'
 import { FactorBars, GameBars } from './charts.tsx'
 import { HeatGrid, HeatLegend } from './HeatGrid.tsx'
-import { InjuryTag, toggleProp } from './propActions.tsx'
+import { InjuryTag } from './InjuryTag.tsx'
 import styles from './props.module.css'
 import ui from '../ui.module.css'
 
 const weatherText = ({ roof, weather }: PlayerLog) =>
-  roof ? 'indoors' : weather ? `${weather.temperatureF}°F, wind ${weather.windMph} mph${weather.snow ? ', snow' : weather.precipitationMm >= 0.1 ? ', rain' : ''}` : 'outdoors'
+  roof ? 'indoors' : weather ? `${toCelsius(weather.temperatureF)}°C, wind ${weather.windMph} mph${weather.snow ? ', snow' : weather.precipitationMm >= 0.1 ? ', rain' : ''}` : 'outdoors'
 
 export function PlayerGames({ player, market, line, count }: { player: PlayerHistory; market: MarketId; line: number; count: number }) {
   const logs = player.logs.slice(-count)
@@ -66,12 +65,10 @@ export function Splits({ player, market, line, opponent }: { player: PlayerHisto
 export function PlayerDialog({ props, initial, onClose }: { props: Prop[]; initial: { prop: Prop; line: number }; onClose: () => void }) {
   const [market, setMarket] = useState(initial.prop.market)
   const [line, setLine] = useState(initial.line)
-  const slip = useSlip()
   const own = MARKET_IDS.flatMap((id) => props.find((prop) => prop.player.id === initial.prop.player.id && prop.market === id) ?? [])
   const prop = own.find((candidate) => candidate.market === market) ?? initial.prop
-  const { player, opponent, game } = prop
+  const { player, opponent } = prop
   const chance = chanceAt(prop, line)
-  const added = slip.some((leg) => leg.playerId === player.id && leg.eventId === game.id && leg.market === prop.market && leg.line === line)
 
   return (
     <dialog className={styles.dialog} aria-label={player.name} onClose={onClose} ref={(dialog) => { if (dialog && !dialog.open) dialog.showModal() }}>
@@ -96,10 +93,7 @@ export function PlayerDialog({ props, initial, onClose }: { props: Prop[]; initi
           <HeatLegend />
         </section>
         <section className={ui.tight}>
-          <div className={ui.between}>
-            <h3>{lineText(prop.market, line)}: {formatPercent(chance)}</h3>
-            <button type="button" className={ui.primary} aria-pressed={added} onClick={() => toggleProp(prop, line)}>{added ? 'Remove from ticket' : 'Add to ticket'}</button>
-          </div>
+          <h3>{lineText(prop.market, line)}: {formatPercent(chance)}</h3>
           <PlayerGames player={player} market={prop.market} line={line} count={15} />
         </section>
         <div className={styles.columns}>

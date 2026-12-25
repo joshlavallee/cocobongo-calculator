@@ -2,17 +2,14 @@ import { Suspense, lazy, useState } from 'react'
 import type { KeyPlayer, TeamNews } from '../lib/model/absences.ts'
 import { impliedTotals, type Prop } from '../lib/model/candidates.ts'
 import { MARKET_IDS, MARKETS, type MarketId } from '../lib/model/markets.ts'
-import { setBoxed, setSlip, useBoxed } from '../state/slip.ts'
 import type { Game, GameTeam, KickoffWeather } from '../types.ts'
-import { Conditions } from './Conditions.tsx'
+import { GameFacts } from './Conditions.tsx'
 import { HeatGrid, HeatLegend } from './HeatGrid.tsx'
-import { Icon } from './icons.tsx'
 import styles from './GameBoard.module.css'
 import propStyles from './props.module.css'
 import ui from '../ui.module.css'
 
 const GameRecap = lazy(() => import('./GameRecap.tsx'))
-const kickoffFormat = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
 interface GameBoardProps {
   game: Game
@@ -27,36 +24,36 @@ interface GameBoardProps {
 
 export function GameBoard({ game, props, isLoading, weather, weatherLoading, market, onMarket, onOpen }: GameBoardProps) {
   const [showRecap, setShowRecap] = useState(false)
-  const isBoxed = useBoxed().includes(game.id)
   const upcoming = game.state === 'pre'
   const totals = upcoming ? impliedTotals(game.overUnder, game.homeSpread) : null
   const rows = props.filter((prop) => prop.market === market).sort((first, second) => second.mean - first.mean)
   const newsOf = (team: GameTeam) => props.find((prop) => prop.player.team === team.abbreviation)?.ownNews
 
-  const toggleBox = () => {
-    setBoxed((ids) => (isBoxed ? ids.filter((id) => id !== game.id) : [...ids, game.id]))
-    if (!isBoxed) setSlip((legs) => legs.filter((leg) => leg.eventId !== game.id))
-  }
-
   return (
     <article className={`${ui.card} ${ui.stack}`} aria-label={`${game.away.shortName} at ${game.home.shortName}`}>
-      <div className={ui.between}>
-        <div className={styles.teams}>
-          <TeamName team={game.away} points={totals?.away} />
-          <span className={ui.muted}>at</span>
-          <TeamName team={game.home} points={totals?.home} />
+      <header className={styles.matchup}>
+        <TeamName team={game.away} points={totals?.away} />
+        <div className={styles.middle}>
+          {game.away.score !== null && game.home.score !== null && !upcoming
+            ? <b className={styles.score}>{game.away.score}<span aria-hidden="true"> – </span><span className="visually-hidden"> to </span>{game.home.score}</b>
+            : <span className={styles.at}>at</span>}
+          {!upcoming && <span className={`${ui.tag} ${game.completed ? ui.muted : ui.good}`}>{game.statusText}</span>}
         </div>
-        {upcoming ? <button type="button" className={styles.box} aria-pressed={isBoxed} onClick={toggleBox}><Icon name="box" size={16} />{isBoxed ? 'Boxed' : 'Box game'}</button> : <span className={`${ui.tag} ${game.completed ? ui.muted : ui.good}`}>{game.statusText}</span>}
-      </div>
-      <div className={ui.row}>
-        {upcoming && <Conditions game={game} weather={weather} isLoading={weatherLoading} />}
-        <span className={ui.muted}>
-          <time dateTime={game.kickoff}>{kickoffFormat.format(new Date(game.kickoff))}</time> · {game.venue?.name ?? 'Venue not announced'}{upcoming && game.overUnder !== null && ` · total ${game.overUnder}`}
-        </span>
-      </div>
-      {upcoming && props.length > 0 && <div className={propStyles.columns}><News team={game.away} opponent={game.home} news={newsOf(game.away)} /><News team={game.home} opponent={game.away} news={newsOf(game.home)} /></div>}
+        <TeamName team={game.home} points={totals?.home} />
+      </header>
+      <GameFacts game={game} weather={weather} isLoading={weatherLoading} />
+      {upcoming && props.length > 0 && (
+        <section className={styles.section}>
+          <h3>Who's missing</h3>
+          <div className={styles.newsColumns}>
+            <News team={game.away} opponent={game.home} news={newsOf(game.away)} />
+            <News team={game.home} opponent={game.away} news={newsOf(game.home)} />
+          </div>
+        </section>
+      )}
       {upcoming && (
-        <section className={ui.tight} aria-label="Heat map">
+        <section className={styles.section}>
+          <h3>Chance of reaching each line</h3>
           <MarketTabs market={market} onMarket={onMarket} />
           {isLoading && <p className={ui.muted}>Loading players…</p>}
           {!isLoading && rows.length === 0 && <p className={ui.muted}>Nobody projects high enough for this prop.</p>}
@@ -73,8 +70,10 @@ export function GameBoard({ game, props, isLoading, weather, weatherLoading, mar
           <HeatLegend />
         </section>
       )}
-      <div><button type="button" className={ui.button} aria-expanded={showRecap} onClick={() => setShowRecap(!showRecap)}>{upcoming ? 'Past meetings' : 'Touchdowns'}</button></div>
-      {showRecap && <Suspense fallback={<p className={ui.muted}>Loading…</p>}><GameRecap game={game} /></Suspense>}
+      <section className={styles.section}>
+        <div><button type="button" className={ui.button} aria-expanded={showRecap} onClick={() => setShowRecap(!showRecap)}>{upcoming ? 'Previous Meetings' : 'Touchdowns'}</button></div>
+        {showRecap && <Suspense fallback={<p className={ui.muted}>Loading…</p>}><GameRecap game={game} /></Suspense>}
+      </section>
     </article>
   )
 }
@@ -91,11 +90,11 @@ export function MarketTabs({ market, onMarket }: { market: MarketId; onMarket: (
 
 function TeamName({ team, points }: { team: GameTeam; points: number | undefined }) {
   return (
-    <span className={styles.team}>
-      {team.logo && <img src={smallLogo(team.logo)} alt="" width={32} height={32} />}
-      <span><b>{team.shortName}</b>{points !== undefined && <small>{points} points expected</small>}</span>
-      {team.score !== null && <b className={styles.score}>{team.score}</b>}
-    </span>
+    <div className={styles.team}>
+      {team.logo && <img src={smallLogo(team.logo)} alt="" width={72} height={72} />}
+      <b>{team.shortName}</b>
+      {points !== undefined && <small>{points} points expected</small>}
+    </div>
   )
 }
 
@@ -111,22 +110,32 @@ const GROUPS: { title: string; matches: (player: KeyPlayer) => boolean; effect: 
 
 /** Who is out or back, and whom that helps. */
 function News({ team, opponent, news }: { team: GameTeam; opponent: GameTeam; news: TeamNews | undefined }) {
-  const describe = ({ name, position, share, work, status }: KeyPlayer) => `${name} (${position}, ${Math.round(share * 100)}% ${WORK[work]}, ${status.toLowerCase()})`
   const groups = GROUPS.flatMap((group) => { const out = (news?.out ?? []).filter(group.matches); return out.length > 0 ? [{ ...group, out }] : [] })
   const back = (news?.back ?? []).filter(({ unit }) => unit === 'offence' || unit === 'corners')
   return (
-    <section className={ui.tight}>
-      <h3 className={styles.newsTitle}><Icon name="injury" size={16} /> {team.shortName}: who's missing</h3>
+    <section className={styles.news} aria-label={`${team.shortName}: who's missing`}>
+      <h4>{team.shortName}</h4>
       {groups.length === 0 && <p className={ui.muted}>No key players missing.</p>}
-      <ul className={styles.news}>
-        {groups.map(({ title, out, effect }) => <li key={title}><b>{title}:</b> {out.map(describe).join('; ')}. <span className={ui.muted}>{effect(opponent.abbreviation)}</span></li>)}
-        {back.length > 0 && <li><b className={ui.good}>Back:</b> {back.map(({ name, position }) => `${name} (${position})`).join(', ')}</li>}
-      </ul>
+      {groups.map(({ title, out, effect }) => (
+        <div key={title}>
+          <h5>{title}</h5>
+          <ul>
+            {out.map(({ id, name, position, share, work, status }) => (
+              <li key={id}>
+                <span><b>{name}</b> <small>{position} · {Math.round(share * 100)}% {WORK[work]}</small></span>
+                <small className={styles.status}>{status}</small>
+              </li>
+            ))}
+          </ul>
+          <p>{effect(opponent.abbreviation)}</p>
+        </div>
+      ))}
+      {back.length > 0 && <p className={styles.back}><b className={ui.good}>Back:</b> {back.map(({ name, position }) => `${name} (${position})`).join(', ')}</p>}
     </section>
   )
 }
 
 /** ESPN's own resizer: a few KB instead of a 500px original. */
-export function smallLogo(url: string): string {
-  return `https://a.espncdn.com/combiner/i?img=${encodeURIComponent(new URL(url).pathname)}&w=64&h=64`
+function smallLogo(url: string): string {
+  return `https://a.espncdn.com/combiner/i?img=${encodeURIComponent(new URL(url).pathname)}&w=144&h=144`
 }

@@ -1,6 +1,6 @@
 .layout { display: grid; gap: 1.25rem; }
 @media (min-width: 1100px) {
-  .layout { grid-template-columns: minmax(0, 1fr) 360px; align-items: start; }
+  .layout[data-side='true'] { grid-template-columns: minmax(0, 1fr) 360px; align-items: start; }
 }
 @media (min-width: 1100px) {
   .side { position: sticky; top: 4.75rem; display: grid; gap: 1.25rem; max-height: calc(100vh - 5.75rem); overflow-y: auto; }

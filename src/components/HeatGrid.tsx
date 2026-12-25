@@ -5,9 +5,8 @@ import { describeCell, HEAT_LEVELS, heatOf, reasonsFor, trackRecord } from '../l
 import { chanceAt, type Prop } from '../lib/model/candidates.ts'
 import { MARKETS } from '../lib/model/markets.ts'
 import { formatPercent } from '../lib/odds.ts'
-import { useSlip } from '../state/slip.ts'
 import { Icon } from './icons.tsx'
-import { InjuryTag, toggleProp } from './propActions.tsx'
+import { InjuryTag } from './InjuryTag.tsx'
 import styles from './HeatGrid.module.css'
 import ui from '../ui.module.css'
 
@@ -20,9 +19,9 @@ interface HeatGridProps {
   columns: readonly number[]
   caption: string
   corner: string
-  /** Opens the player when the row name is chosen. */
+  /** Opens the player when their name or a square is chosen. */
   onOpen?: (prop: Prop, line: number) => void
-  /** Replaces adding to the ticket. */
+  /** Marks a square as chosen instead of opening the player. */
   onChoose?: (prop: Prop, line: number) => void
   chosen?: { key: string; line: number }
 }
@@ -37,8 +36,7 @@ export function HeatGrid({ rows, columns, caption, corner, onOpen, onChoose, cho
   const tipId = useId()
   const body = useRef<HTMLTableSectionElement>(null)
   const usedTouch = useRef(false)
-  const slip = useSlip()
-  const choose = onChoose ?? toggleProp
+  const choose = onChoose ?? onOpen
 
   const locate = (target: EventTarget): Omit<Focus, 'pinned'> | null => {
     const cell = target instanceof Element ? target.closest<HTMLElement>('button[data-line]') : null
@@ -87,7 +85,7 @@ export function HeatGrid({ rows, columns, caption, corner, onOpen, onChoose, cho
                   </th>
                   {columns.map((line, columnIndex) => {
                     const chance = chanceAt(prop, line)
-                    const isChosen = chosen ? chosen.key === prop.key && chosen.line === line : slip.some((leg) => leg.playerId === prop.player.id && leg.eventId === prop.game.id && leg.market === prop.market && leg.line === line)
+                    const isChosen = chosen && chosen.key === prop.key && chosen.line === line
                     return (
                       <td key={line}>
                         <button
@@ -95,10 +93,10 @@ export function HeatGrid({ rows, columns, caption, corner, onOpen, onChoose, cho
                           tabIndex={line === start ? 0 : -1} aria-pressed={isChosen} aria-label={describeCell(prop, line)}
                           aria-describedby={focus?.prop === prop && focus.line === line ? tipId : undefined}
                           onClick={(event) => {
-                            // A finger can't hover, so the first tap explains and the button inside adds.
+                            // A finger can't hover, so the first tap explains and the button inside opens the player.
                             const found = usedTouch.current && !onChoose ? locate(event.currentTarget) : null
                             if (found) setFocus({ ...found, pinned: true })
-                            else choose(prop, line)
+                            else choose?.(prop, line)
                           }}
                         >
                           {Math.round(chance * 100)}
@@ -112,7 +110,7 @@ export function HeatGrid({ rows, columns, caption, corner, onOpen, onChoose, cho
           </tbody>
         </table>
       </div>
-      {focus && <HeatTip id={tipId} focus={focus} onAdd={() => { choose(focus.prop, focus.line); setFocus(null) }} onClose={() => setFocus(null)} />}
+      {focus && <HeatTip id={tipId} focus={focus} onOpen={() => { choose?.(focus.prop, focus.line); setFocus(null) }} onClose={() => setFocus(null)} />}
     </div>
   )
 }
@@ -126,11 +124,11 @@ interface HeatTipProps {
   beside?: boolean
   /** The chance in an ordinary game, when that is the point. */
   usual?: number
-  onAdd: () => void
+  onOpen: () => void
   onClose: () => void
 }
 
-export function HeatTip({ id, focus: { prop, line, box, pinned }, beside = false, usual, onAdd, onClose }: HeatTipProps) {
+export function HeatTip({ id, focus: { prop, line, box, pinned }, beside = false, usual, onOpen, onClose }: HeatTipProps) {
   const chance = chanceAt(prop, line)
   const reasons = reasonsFor(prop)
   const left = Math.max(8, Math.min(box.left + box.width / 2 - TIP_WIDTH / 2, window.innerWidth - TIP_WIDTH - 8))
@@ -149,8 +147,8 @@ export function HeatTip({ id, focus: { prop, line, box, pinned }, beside = false
       {usual !== undefined && <p>In a normal game this is a <b>{formatPercent(usual)}</b> chance. This week it's <b>{formatPercent(chance)}</b>.</p>}
       {reasons.length === 0 ? <p>Nothing about this game changes much.</p> : (
         <ul className={styles.reasons}>
-          {reasons.map(({ id: reasonId, icon, text, change }) => (
-            <li key={reasonId}><Icon name={icon} size={16} /><span>{text}</span><b className={change > 0 ? ui.good : ui.bad}>{change > 0 ? '+' : ''}{Math.round(change * 100)}%</b></li>
+          {reasons.map(({ id: reasonId, icon, shade, text, change }) => (
+            <li key={reasonId}><Icon name={icon} size={16} shade={shade} /><span>{text}</span><b className={change > 0 ? ui.good : ui.bad}>{change > 0 ? '+' : ''}{Math.round(change * 100)}%</b></li>
           ))}
         </ul>
       )}
@@ -158,7 +156,7 @@ export function HeatTip({ id, focus: { prop, line, box, pinned }, beside = false
       <p className={ui.muted}>Reached it: {trackRecord(prop, line).join(' · ') || 'no history'}</p>
       {pinned && (
         <div className={ui.row}>
-          <button type="button" className={ui.primary} onClick={onAdd}>Add or remove</button>
+          <button type="button" className={ui.primary} onClick={onOpen}>See player</button>
           <button type="button" className={ui.button} onClick={onClose}>Close</button>
         </div>
       )}

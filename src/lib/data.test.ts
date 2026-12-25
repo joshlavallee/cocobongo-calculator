@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { kickoffWeather } from '../api/weather.ts'
 import { ticket } from '../test/fixtures.ts'
+import { weatherSigns } from './describe.ts'
 import { isSharedWeek, PLACING, placerFor } from './schedule.ts'
 import { DEFAULT_ALGORITHM, parseAlgorithm, parseTicket } from './validate.ts'
 
@@ -21,6 +22,18 @@ describe('kickoff weather', () => {
   })
   it('says nothing when the hour is missing', () => {
     expect(kickoffWeather(forecast, '2026-12-29T18:00Z')).toBeNull()
+  })
+})
+
+describe('weather signs', () => {
+  const signsFor = (changes: object) => weatherSigns({ temperatureF: 50, windMph: 5, precipitationMm: 0, snow: false, code: 0, rainChance: 0, ...changes })
+  it('shows Celsius, bluer when colder and redder when hotter', () => {
+    const shown = [14, 32, 50, 64, 77, 90].map((temperatureF) => { const { text, shade } = signsFor({ temperatureF }).at(-1)!; return `${text} ${shade}` })
+    expect(shown).toEqual(['-10°C frigid', '0°C cold', '10°C cool', '18°C mild', '25°C warm', '32°C hot'])
+  })
+  it('deepens with rain and wind', () => {
+    expect([0, 0.5, 3].map((precipitationMm) => signsFor({ precipitationMm })[0]!.shade)).toEqual(['sun', 'rain', 'heavy-rain'])
+    expect([5, 12, 20].map((windMph) => signsFor({ windMph })[1]!.shade)).toEqual(['calm', 'breeze', 'gale'])
   })
 })
 

@@ -1,5 +1,5 @@
 import type { IconName } from '../components/icons.tsx'
-import { lineText } from './describe.ts'
+import { lineText, windShade, type Shade } from './describe.ts'
 import type { KeyPlayer } from './model/absences.ts'
 import { chanceAt, type Prop } from './model/candidates.ts'
 import { MARKETS } from './model/markets.ts'
@@ -17,13 +17,13 @@ export const HEAT_LEVELS = [
 /** Judged on the rounded percentage people see, so equal numbers always share a colour. */
 export const heatOf = (chance: number) => HEAT_LEVELS.find(({ from }) => Math.round(chance * 100) >= from * 100) ?? HEAT_LEVELS.at(-1)!
 
-export interface Reason { id: FactorId | 'line' | 'group'; icon: IconName; text: string; change: number }
+export interface Reason { id: FactorId | 'line' | 'group'; icon: IconName; shade?: Shade; text: string; change: number }
 
 const names = (players: KeyPlayer[]) => players.slice(0, 3).map(({ name, position }) => `${name} (${position})`).join(', ')
 /** Below this a factor isn't worth reading. */
 const WORTH_SAYING = 0.015
 
-function reasonText(factor: FactorId, prop: Prop, isGood: boolean): { icon: IconName; text: string } {
+function reasonText(factor: FactorId, prop: Prop, isGood: boolean): Pick<Reason, 'icon' | 'shade' | 'text'> {
   const { conditions, opponent, player, ownNews, opponentNews, lineup, defenceRank } = prop
   switch (factor) {
     case 'form':
@@ -50,9 +50,9 @@ function reasonText(factor: FactorId, prop: Prop, isGood: boolean): { icon: Icon
     case 'weather': {
       const { roof, weather } = conditions
       if (roof || !weather) return { icon: 'roof', text: 'Indoors, so no weather' }
-      if (weather.snow) return { icon: 'snow', text: 'Snow expected' }
-      if (weather.precipitationMm >= 0.1) return { icon: weather.precipitationMm >= 1 ? 'heavyRain' : 'rain', text: `${weather.precipitationMm >= 1 ? 'Heavy' : 'Light'} rain, wind ${Math.round(weather.windMph)} mph` }
-      return { icon: 'wind', text: `Wind ${Math.round(weather.windMph)} mph` }
+      if (weather.snow) return { icon: 'snow', shade: 'snow', text: 'Snow expected' }
+      if (weather.precipitationMm >= 0.1) return { ...(weather.precipitationMm >= 1 ? { icon: 'heavyRain', shade: 'heavy-rain' } : { icon: 'rain', shade: 'rain' }), text: `${weather.precipitationMm >= 1 ? 'Heavy' : 'Light'} rain, wind ${Math.round(weather.windMph)} mph` }
+      return { icon: 'wind', shade: windShade(weather.windMph), text: `Wind ${Math.round(weather.windMph)} mph` }
     }
     case 'venue':
       return { icon: 'home', text: prop.isHome ? 'Playing at home' : 'Playing away' }

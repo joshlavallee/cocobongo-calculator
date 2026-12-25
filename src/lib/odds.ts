@@ -27,17 +27,6 @@ export function combineOdds(americanOdds: number[]): number {
   return americanOdds.reduce((product, american) => product * americanToDecimal(american), 1)
 }
 
-/** Null when any leg has no estimate, because a partial product would look too good. */
-export function parlayProbability(probabilities: (number | null)[]): number | null {
-  if (probabilities.length === 0) return null
-  let product = 1
-  for (const probability of probabilities) {
-    if (probability === null) return null
-    product *= probability
-  }
-  return product
-}
-
 export function formatAmerican(american: number | null): string {
   if (american === null) return '–'
   return american > 0 ? `+${american.toLocaleString('en-US')}` : american.toLocaleString('en-US')
