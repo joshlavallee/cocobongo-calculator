@@ -5,9 +5,9 @@ import { missingTicketMessage } from './discord.ts'
 const at = (time: string) => Date.parse(time)
 
 describe('asking for a missing ticket', () => {
-  it('waits for the last Sunday check, summer time or not', () => {
-    expect(missingTicketMessage([], at('2026-12-27T19:14:00Z'))).toBeNull()
-    expect(missingTicketMessage([], at('2026-12-27T19:15:00Z'))).toContain("Week 16 ticket isn't on the site yet.** It was Matty's turn")
+  it('waits for the last Sunday check, in October and in December', () => {
+    expect(missingTicketMessage([], at('2026-12-27T18:14:00Z'))).toBeNull()
+    expect(missingTicketMessage([], at('2026-12-27T18:15:00Z'))).toContain("Week 16 ticket isn't on the site yet.** It was Matty's turn")
     expect(missingTicketMessage([], at('2026-10-04T18:14:00Z'))).toBeNull()
     expect(missingTicketMessage([], at('2026-10-04T18:15:00Z'))).toContain('Week 4')
   })

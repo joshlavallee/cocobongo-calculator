@@ -44,15 +44,16 @@ export function messageFor(group: Ticket[], bot: Ticket[], now: number): string 
   return day === 'Sun' ? picksMessage(bot, now) : day === 'Tue' ? resultsMessage(group, bot, now) : null
 }
 
-const winnipegClock = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Winnipeg', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-/** 1:15 PM, when the last Sunday check for a ticket is due. */
-const LAST_CHECK = 13 * 60 + 15
+/**
+ * 1:15 PM in Winnipeg, when the last Sunday check for a ticket is due, in minutes of the UTC day.
+ * Manitoba has stayed 5 hours behind UTC since it stopped changing its clocks in 2026. Older time zone data doesn't know, so it isn't asked.
+ */
+const LAST_CHECK = 18 * 60 + 15
 
 /** Once Sunday's checks are over, a nudge when that week's ticket isn't on the site. Null when there is nothing to say. */
 export function missingTicketMessage(published: Ticket[], now: number): string | null {
-  const parts = Object.fromEntries(winnipegClock.formatToParts(now).map(({ type, value }) => [type, value]))
-  if (parts.weekday !== 'Sun' || Number(parts.hour) * 60 + Number(parts.minute) < LAST_CHECK) return null
   const date = new Date(now)
+  if (date.getUTCDay() !== 0 || date.getUTCHours() * 60 + date.getUTCMinutes() < LAST_CHECK) return null
   const season = date.getUTCMonth() < 7 ? date.getUTCFullYear() - 1 : date.getUTCFullYear()
   const number = weekNumberOf(now, season)
   // The Sunday off before the Super Bowl counts as its week, but nothing is due yet.
