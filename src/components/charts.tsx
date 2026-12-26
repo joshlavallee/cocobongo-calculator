@@ -191,15 +191,15 @@ export interface SizeRow { picks: number; atOurRate: number; atSafeRate: number;
 const winRate = (chance: number) => (chance <= 0 ? 'never' : chance >= 0.1 ? formatPercent(chance) : `1 in ${Number((1 / chance).toPrecision(2)).toLocaleString('en-US')}`)
 
 /** What each extra pick does to the chance of the whole ticket hitting. */
-export function SizeTable({ rows, usual, rate }: { rows: SizeRow[]; usual: number; rate: number }) {
+export function SizeTable({ rows, usual, rate, name }: { rows: SizeRow[]; usual: number; rate: number; /** Whose tickets, when not the group's. */ name?: string | undefined }) {
   return (
     <div className={ui.scroll}>
       <table className={styles.sizes}>
-        <thead><tr><th scope="col">Picks</th><th scope="col">At our {formatPercent(rate)}</th><th scope="col">At {formatPercent(SAFE_CHANCE)} a pick</th><th scope="col">Our tickets</th></tr></thead>
+        <thead><tr><th scope="col">Picks</th><th scope="col">At {name ? `${name}'s` : 'our'} {formatPercent(rate)}</th><th scope="col">At {formatPercent(SAFE_CHANCE)} a pick</th><th scope="col">{name ? `${name}'s` : 'Our'} tickets</th></tr></thead>
         <tbody>
           {rows.map(({ picks, atOurRate, atSafeRate, tickets, won }) => (
             <tr key={picks} data-usual={picks === usual}>
-              <th scope="row">{picks}{picks === usual && <small> our usual</small>}</th><td>{winRate(atOurRate)}</td><td>{winRate(atSafeRate)}</td><td>{tickets === 0 ? '–' : `${won} of ${tickets}`}</td>
+              <th scope="row">{picks}{picks === usual && <small>{name ? ' the usual' : ' our usual'}</small>}</th><td>{winRate(atOurRate)}</td><td>{winRate(atSafeRate)}</td><td>{tickets === 0 ? '–' : `${won} of ${tickets}`}</td>
             </tr>
           ))}
         </tbody>

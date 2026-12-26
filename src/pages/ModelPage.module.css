@@ -13,3 +13,4 @@
 .verdict { font-size: 0.85rem; font-weight: 500; white-space: nowrap; }
 .new { padding: 0 0.4rem; border-radius: 6px; background: var(--tint); color: var(--on-tint); font-size: 0.7rem; font-weight: 600; }
 @media (max-width: 600px) { .ideas li { grid-template-columns: 1fr; } }
+.channels :is(th, td) { text-align: left; white-space: normal; }

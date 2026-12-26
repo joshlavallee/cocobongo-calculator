@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { eventsToGrade, gradingQuery } from '../api/queries.ts'
 import { livePick, type LivePick } from '../lib/tickets.ts'
 import type { Leg } from '../types.ts'
-import { useBotTickets, useGroupTickets } from './tickets.ts'
+import { useBotTickets, useGroupTickets, usePersonalTickets } from './tickets.ts'
 
 const currentMinute = () => Math.floor(Date.now() / 60_000) * 60_000
 
@@ -21,8 +21,9 @@ export function useClock(): number {
 export function useAutoGrade() {
   const { tickets } = useGroupTickets()
   const { tickets: bots } = useBotTickets()
+  const { tickets: personal } = usePersonalTickets()
   const now = useClock()
-  const { data, isFetching, error, refetch } = useQuery(gradingQuery(eventsToGrade([...tickets, ...bots], now)))
+  const { data, isFetching, error, refetch } = useQuery(gradingQuery(eventsToGrade([...tickets, ...bots, ...personal], now)))
   return { waiting: eventsToGrade(tickets, now).length, isFetching, failed: data?.failed ?? 0, live: data?.live ?? [], error, refetch }
 }
 

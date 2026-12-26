@@ -20,6 +20,14 @@ export function ticketPayout({ legs, payout }: Pick<Ticket, 'legs' | 'payout'>):
   return odds.length === live.length ? GROUP_STAKE * combineOdds(odds) : null
 }
 
+/** The same for someone's own ticket, whose stake is never shown: each refunded leg's price is divided out of the payout. */
+export function personalPayout({ legs, payout }: Pick<Ticket, 'legs' | 'payout'>): number | null {
+  const refunded = legs.filter((leg) => leg.result === 'void')
+  if (payout === null || refunded.length === 0) return payout
+  const odds = refunded.flatMap((leg) => leg.odds ?? [])
+  return refunded.length < legs.length && odds.length === refunded.length ? payout / combineOdds(odds) : null
+}
+
 /**
  * Grades one leg. Manual choices always win. A player with no recorded stats is
  * left for review: if they were inactive, most sportsbooks void the leg.
@@ -71,7 +79,7 @@ export function livePick(leg: Leg, games: GameResult[]): LivePick | null {
   return { actual, reached: actual >= leg.line, statusText: game.statusText }
 }
 
-export function gradeTicket(ticket: Ticket, games: GameResult[]): Ticket {
+export function gradeTicket<Kind extends Ticket>(ticket: Kind, games: GameResult[]): Kind {
   return {
     ...ticket,
     legs: ticket.legs.map((leg) => {

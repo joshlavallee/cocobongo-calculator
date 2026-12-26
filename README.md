@@ -58,7 +58,7 @@ Names players who blew a chance they should have taken: an end zone drop, two fa
 
 ### Group and Playbook
 
-**Group** lists who places the bet each week. **Playbook** explains how to read every chart, using made-up examples. **Our Model** shows how the chances are made, how good they are and what was tested. The info button beside each chart opens the same explanation.
+**Personal Plops** shows everyone's own tickets from Discord, one person at a time, with their stats and habits beside the group's. **Group** lists who places the bet each week. **Our Bot** explains how to post tickets on Discord. **Playbook** explains how to read every chart, using made-up examples. **Our Model** shows how the chances are made, how good they are and what was tested. The info button beside each chart opens the same explanation.
 
 ### On a phone
 
@@ -106,9 +106,10 @@ The site updates a few minutes later. In the repository's settings, Pages must h
 
 ## Discord
 
-One bot does two jobs. Neither runs until it is set up.
+One bot does three jobs. None runs until it is set up.
 
 - **Reads the group's ticket.** Post the screenshot in the tickets channel. On Sundays in season, GitHub looks for new posts every 5 minutes from noon to 1:15 PM Winnipeg time, and the next morning's run catches the rest. GitHub's schedule can run late. Once the site is updated, the bot marks the post ✅ and replies with every pick it read, or marks it ⚠️ and says why it couldn't. If there is still no ticket at the 1:15 check, it asks for one in the channel.
+- **Reads everyone's own tickets** from a second channel, on the same schedule. See [Personal tickets](#personal-tickets).
 - **Posts messages.** The bot ticket on Sunday mornings, and the week's results on Tuesdays.
 
 How tickets in the channel work:
@@ -119,15 +120,24 @@ How tickets in the channel work:
 - A `void: Player Name` line beside the picture refunds that pick.
 - A ticket in the `tickets/` folder wins over Discord's for the same week.
 - $5 slips are skipped until week 17, as in the folder. From then on any $5 slip counts as the group's, so keep side parlays out of this channel.
-- Pictures aren't saved, and the site never shows who posted.
+- Pictures aren't saved, and the site never shows who posted the group's ticket.
+
+### Personal tickets
+
+- Every post is a ticket of its own, at any stake. To fix one, delete the post and post a clearer picture.
+- Tickets belong to the Discord account that posted them, so they survive a change of name. The site shows the server's display name.
+- `public/data/personal.json` is made at each publish and never committed, because it holds people's names. It has a scrambled key for each account, made with the bot's token, instead of the Discord ID. Resetting the token changes the keys: tickets from the last 200 days move to the new ones by themselves, and older ones don't.
+- Everyone who can see the channel is listed, even without a ticket. Discord only allows that when **Server Members Intent** is on. Without it, people appear once they have written something there.
+- They never count in the group's record or the model.
+- What someone bet is saved encrypted with the bot's token, because the file is public, and nothing on the site shows it. It is kept for a future where people can sign in and see their own. After a token reset, posts from the last 200 days are read again; older wagers are lost.
 
 ### Setting it up
 
-1. At https://discord.com/developers/applications, create an application and open its **Bot** page. Turn off **Public Bot** and turn on **Message Content Intent**, which lets it see pictures.
+1. At https://discord.com/developers/applications, create an application and open its **Bot** page. Turn off **Public Bot**. Turn on **Message Content Intent**, which lets it see pictures, and **Server Members Intent**, which lets it list who is in the personal tickets channel.
 2. On the same page, reset the token and copy it. In this repository on GitHub, open Settings, then Secrets and variables, then Actions. Save it as a secret named `DISCORD_BOT_TOKEN`. Anyone with the token controls the bot, so don't share it.
 3. On the application's **OAuth2** page, tick the `bot` scope and these permissions: View Channels, Send Messages, Read Message History, Add Reactions. Open the link it makes to add the bot to the server.
 4. Make a channel only for the group's tickets. If it's private, add the bot to it.
-5. In Discord's settings, under Advanced, turn on Developer Mode. Right-click a channel to copy its ID. On the **Variables** tab beside the secrets, save `DISCORD_TICKETS_CHANNEL` for tickets and `DISCORD_POSTS_CHANNEL` for the bot's messages.
+5. In Discord's settings, under Advanced, turn on Developer Mode. Right-click a channel to copy its ID. On the **Variables** tab beside the secrets, save `DISCORD_TICKETS_CHANNEL` for the group's tickets, `DISCORD_PERSONAL_CHANNEL` for everyone's own and `DISCORD_POSTS_CHANNEL` for the bot's messages.
 
 GitHub pauses schedules after 60 days without a commit, so check the Actions page before each season.
 

@@ -3,7 +3,7 @@ import { leg, ticket } from '../test/fixtures.ts'
 import type { GameResult } from '../types.ts'
 import { breakdown, settledLegs } from './insights.ts'
 import { combineOdds, decimalToAmerican, parseAmericanOdds } from './odds.ts'
-import { eventsToGrade, gradeLeg, ticketPayout, ticketResult } from './tickets.ts'
+import { eventsToGrade, gradeLeg, personalPayout, ticketPayout, ticketResult } from './tickets.ts'
 
 const game = (changes: Partial<GameResult> = {}): GameResult => ({
   eventId: '100',
@@ -92,5 +92,15 @@ describe('hit rates', () => {
     const tickets = [ticket({ legs: [leg({ result: 'hit' }), leg({ result: 'miss', odds: 700 }), leg({ result: 'miss', odds: -150 }), leg()] })]
     const rows = breakdown(settledLegs(tickets, undefined), 'odds').map(({ label, hits, picks }) => [label, hits, picks])
     expect(rows).toEqual([['+150 to +299', 1, 1], ['+600 and longer', 0, 1], ['-299 to -150', 0, 1]])
+  })
+})
+
+describe("the payout on someone's own ticket", () => {
+  it('takes a refunded pick out without knowing the stake', () => {
+    // $10 at 3.00 and 2.00 pays $60, and $30 once the second is refunded.
+    const legs = (result: 'void' | 'hit') => [leg({ odds: 200, result: 'hit' }), leg({ odds: 100, result })]
+    expect(personalPayout({ legs: legs('hit'), payout: 60 })).toBe(60)
+    expect(personalPayout({ legs: legs('void'), payout: 60 })).toBeCloseTo(30)
+    expect(personalPayout({ legs: [leg({ result: 'hit' }), leg({ odds: null, result: 'void' })], payout: 60 })).toBeNull()
   })
 })

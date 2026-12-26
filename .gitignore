@@ -8,3 +8,5 @@ dist
 !/tickets/README.md
 # Sportsbook lines go stale within a day, so every publish saves its own.
 /public/data/lines.json
+# Holds people's names, so only the published site has it.
+public/data/personal.json

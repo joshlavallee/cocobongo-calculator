@@ -1,0 +1,58 @@
+import { BotHowTo, CHANNELS } from '../components/BotHowTo.tsx'
+import { LEG_MARKET_IDS, LEG_MARKETS } from '../lib/model/markets.ts'
+import styles from './ModelPage.module.css'
+import ui from '../ui.module.css'
+
+/** How to use the Discord bot. */
+export default function BotPage() {
+  return (
+    <div className={ui.stack}>
+      <div>
+        <h2>Our Bot</h2>
+        <p className={ui.muted}>CocoBongo Bot reads bet slips posted on Discord and adds them to this site.</p>
+      </div>
+      <section className={`${ui.card} ${ui.tight}`}>
+        <h3>Which channel to use</h3>
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- lets keyboards scroll it */}
+        <div className={ui.scroll} tabIndex={0} role="region" aria-label="Which channel to use">
+          <table className={styles.channels}>
+            <thead><tr><th scope="col">Channel</th><th scope="col">For</th><th scope="col">Shows up on</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">{CHANNELS.group}</th><td>The group's ticket, one a week</td><td><a href="#/tickets">Past Tickets</a> and <a href="#/stats">Insight</a></td></tr>
+              <tr><th scope="row">{CHANNELS.personal}</th><td>Your own tickets, any size and any number</td><td><a href="#/personal">Personal Plops</a>, under your name</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p className={ui.muted}>Your own tickets never count in the group's record or change the site's chances.</p>
+      </section>
+      <section className={`${ui.card} ${ui.tight}`}><h3>Post your own ticket</h3><BotHowTo channel="personal" /></section>
+      <section className={`${ui.card} ${ui.tight}`}><h3>Post the group's ticket</h3><BotHowTo channel="group" /></section>
+      <section className={`${ui.card} ${ui.tight}`}>
+        <h3>What its marks mean</h3>
+        <ul className={ui.tight}>
+          <li><b>✅ It's on the site.</b> The reply lists every pick. Reload the page if you don't see it within 10 minutes.</li>
+          <li><b>⚠️ It couldn't use the ticket.</b> The reply says why. Post it again once that's fixed, because it won't look at the same post twice.</li>
+          <li><b>No mark.</b> It hasn't looked yet. It checks every 5 minutes on Sundays from noon to 1:15 PM Winnipeg time, and every morning around 8. Either can run late.</li>
+        </ul>
+      </section>
+      <section className={`${ui.card} ${ui.tight}`}>
+        <h3>When a picture isn't enough</h3>
+        <ul className={ui.tight}>
+          <li><b>The date is cut off:</b> put the week on the first line beside the picture, such as "Week 17".</li>
+          <li><b>A pick was refunded:</b> add a line such as "void: Travis Kelce".</li>
+          <li><b>It can't read the picture:</b> type the ticket instead. Start with "Ticket week 17", then one pick per line, such as "Derrick Henry 80+ rushing yards".</li>
+        </ul>
+      </section>
+      <section className={`${ui.card} ${ui.tight}`}>
+        <h3>What it can read</h3>
+        <p>{LEG_MARKET_IDS.map((market) => LEG_MARKETS[market].label).join(', ')}. For player props other than sacks, it knows quarterbacks, running backs, receivers and tight ends.</p>
+        <p className={ui.muted}>It can't read unders, spreads or moneylines yet, so check the reply if your ticket has one. Other messages in the channel are ignored.</p>
+      </section>
+      <section className={`${ui.card} ${ui.tight}`}>
+        <h3>What everyone can see</h3>
+        <p>This site is public. Personal Plops shows your Discord display name, your picks with their odds, and what each ticket could pay. Pictures and account IDs are never published. What you bet is saved encrypted, so only the bot can read it.</p>
+        <p className={ui.muted}>Change your display name and the site follows at its next update, with your tickets still yours. Delete a post and its ticket goes too.</p>
+      </section>
+    </div>
+  )
+}

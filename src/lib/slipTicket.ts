@@ -22,6 +22,8 @@ export interface PlannedTicket {
   /** Counts on into the playoffs: the Wild Card round is 19. */
   week: number
   payout: number | null
+  /** Null when no wager could be read. */
+  stake: number | null
   drafts: Draft[]
   warnings: string[]
 }
@@ -47,8 +49,8 @@ function weekInName(name: string): number | null {
   return number >= 1 && number <= LAST_WEEK ? number : null
 }
 
-/** A plan, or the reason the slip can't become a group ticket. */
-export function planTicket(source: SlipSource, data: NflData): PlannedTicket | string {
+/** A plan, or the reason the slip can't become a ticket. Someone's own ticket can be for any amount, which must never be published as it is. */
+export function planTicket(source: SlipSource, data: NflData, { isPersonal = false } = {}): PlannedTicket | string {
   const named = weekInName(source.name)
   const namedSeason = Number(/20\d\d/.exec(source.name)?.[0] ?? data.season)
   const slip = readSlip(source.text, data, namedSeason, named ?? data.throughWeek)
@@ -56,18 +58,18 @@ export function planTicket(source: SlipSource, data: NflData): PlannedTicket | s
   if (slip.drafts.length === 0) return 'no picks could be read.'
   if (!when) return 'no date could be read. Put the week in the name, such as "2026 week 12".'
   const { seasonType, week } = weekFromNumber(when.season, when.week)
-  const isShared = isSharedWeek(when.season, seasonType, week)
-  if (!isShared && slip.stake !== null && slip.stake <= SMALL_STAKE) return `it is for $${slip.stake}, so it looks like a personal parlay.`
+  const isShared = !isPersonal && isSharedWeek(when.season, seasonType, week)
+  if (!isPersonal && !isShared && slip.stake !== null && slip.stake <= SMALL_STAKE) return `it is for $${slip.stake}, so it looks like a personal parlay.`
   const warnings = [...slip.problems]
   const usualStake = isShared ? SMALL_STAKE : GROUP_STAKE
   const stake = slip.stake ?? usualStake
-  if (slip.stake === null) warnings.push(`No wager could be read, so $${usualStake} is assumed.`)
-  if (pricesMatchPayout(pricesOf(slip.drafts), stake, slip.payout) === false) {
+  if (slip.stake === null && !isPersonal) warnings.push(`No wager could be read, so $${usualStake} is assumed.`)
+  if ((slip.stake !== null || !isPersonal) && pricesMatchPayout(pricesOf(slip.drafts), stake, slip.payout) === false) {
     warnings.push("The prices don't multiply to the payout, so a pick may be missing or misread.")
   }
   // Eight $5 copies are worth one $40 ticket, so every week's payout compares fairly.
   const payout = isShared && slip.payout !== null ? Math.round(slip.payout * (GROUP_STAKE / stake) * 100) / 100 : slip.payout
-  return { source, ...when, payout, drafts: slip.drafts, warnings }
+  return { source, ...when, payout, stake: slip.stake, drafts: slip.drafts, warnings }
 }
 
 /** Finished weeks can be built without the schedule, unless a pick is settled by the box score. */
@@ -95,7 +97,7 @@ export function buildTicket(plan: PlannedTicket, data: NflData, games: Game[] | 
 }
 
 /** Players without stats either sat out, which refunds the bet, or played and did nothing. */
-export function settleBySnaps(ticket: Ticket, snapsFor: (leg: Leg) => number | null): { ticket: Ticket; warnings: string[] } {
+export function settleBySnaps<Kind extends Ticket>(ticket: Kind, snapsFor: (leg: Leg) => number | null): { ticket: Kind; warnings: string[] } {
   const warnings: string[] = []
   const legs = ticket.legs.map((leg): Leg => {
     if (!leg.needsReview) return leg

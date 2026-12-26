@@ -38,6 +38,7 @@ jobs:
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_TICKETS_CHANNEL: ${{ vars.DISCORD_TICKETS_CHANNEL }}
+          DISCORD_PERSONAL_CHANNEL: ${{ vars.DISCORD_PERSONAL_CHANNEL }}
 
   publish:
     needs: check
@@ -77,6 +78,7 @@ jobs:
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_TICKETS_CHANNEL: ${{ vars.DISCORD_TICKETS_CHANNEL }}
+          DISCORD_PERSONAL_CHANNEL: ${{ vars.DISCORD_PERSONAL_CHANNEL }}
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
@@ -91,6 +93,7 @@ jobs:
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_TICKETS_CHANNEL: ${{ vars.DISCORD_TICKETS_CHANNEL }}
+          DISCORD_PERSONAL_CHANNEL: ${{ vars.DISCORD_PERSONAL_CHANNEL }}
       # Only the morning run posts, or the same message would go out every 5 minutes.
       - if: github.event.schedule == '0 13 * 9-12,1,2 *'
         run: npm run discord

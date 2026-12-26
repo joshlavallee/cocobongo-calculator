@@ -12,8 +12,10 @@ import ui from './ui.module.css'
 const TicketsPage = lazy(() => import('./pages/TicketsPage.tsx'))
 const StatsPage = lazy(() => import('./pages/StatsPage.tsx'))
 const ResearchPage = lazy(() => import('./pages/ResearchPage.tsx'))
+const PersonalPage = lazy(() => import('./pages/PersonalPage.tsx'))
 const BumsPage = lazy(() => import('./pages/BumsPage.tsx'))
 const GroupPage = lazy(() => import('./pages/GroupPage.tsx'))
+const BotPage = lazy(() => import('./pages/BotPage.tsx'))
 const ModelPage = lazy(() => import('./pages/ModelPage.tsx'))
 const PlaybookPage = lazy(() => import('./pages/PlaybookPage.tsx'))
 
@@ -22,9 +24,11 @@ const NAVIGATION = [
   { page: 'research', label: 'Research', href: '#/research' },
   { page: 'stats', label: 'Insight', href: '#/stats' },
   { page: 'tickets', label: 'Past Tickets', href: '#/tickets' },
+  { page: 'personal', label: 'Personal Plops', href: '#/personal' },
   { page: 'bums', label: 'Bums & Bans', href: '#/bums' },
   { page: 'group', label: 'Group', href: '#/group' },
   { page: 'playbook', label: 'Playbook', href: '#/playbook' },
+  { page: 'bot', label: 'Our Bot', href: '#/bot' },
   { page: 'model', label: 'Our Model', href: '#/model' },
 ] as const
 
@@ -78,6 +82,8 @@ function Page({ route }: { route: Route }) {
       return <WeekPage />
     case 'tickets':
       return <TicketsPage />
+    case 'personal':
+      return <PersonalPage memberId={route.section} />
     case 'bums':
       return <BumsPage />
     case 'stats':
@@ -86,6 +92,8 @@ function Page({ route }: { route: Route }) {
       return <ResearchPage />
     case 'group':
       return <GroupPage />
+    case 'bot':
+      return <BotPage />
     case 'model':
       return <ModelPage />
     case 'playbook':

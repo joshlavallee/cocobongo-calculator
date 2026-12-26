@@ -46,6 +46,12 @@ describe('tickets from the folder', () => {
     expect(plan(shared('40.00').replace('$15.00', '$120.00'))).toMatchObject({ payout: 120, warnings: [] })
     expect(plan(shared('5.00').replace('Sun Jan 3', 'Sun Dec 27'))).toContain('personal')
   })
+  it("takes someone's own ticket at any stake, and never scales it", () => {
+    const own = (text: string) => planTicket({ name: 'photo', text, voided: [] }, data, { isPersonal: true })
+    expect(own(slip('5.00').replace('120.00', '15.00'))).toMatchObject({ stake: 5, payout: 15, warnings: [] })
+    expect(own(slip('5.00').replace('Sun Dec 20', 'Sun Jan 3').replace('120.00', '15.00'))).toMatchObject({ week: 17, payout: 15 })
+    expect(own(slip('5.00').replace('Stake $5.00\n', ''))).toMatchObject({ stake: null, payout: 120, warnings: [] })
+  })
   it('gives the same ticket every time, and the site can read it', () => {
     const first = build(plan(slip()), [game(false)]).ticket
     expect(build(plan(slip()), [game(false)]).ticket).toEqual(first)

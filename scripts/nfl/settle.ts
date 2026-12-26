@@ -18,7 +18,7 @@ function snapsFor(ticket: Ticket, leg: Leg): number | null {
 }
 
 /** Settles finished games from their box scores, then players without stats from their snaps. */
-export async function settleTicket(ticket: Ticket, currentSeason: number): Promise<{ ticket: Ticket; warnings: string[] }> {
+export async function settleTicket<Kind extends Ticket>(ticket: Kind, currentSeason: number): Promise<{ ticket: Kind; warnings: string[] }> {
   const results = await Promise.allSettled(eventsToGrade([ticket], Date.now()).map((eventId) => fetchGameResult(eventId)))
   const failed = results.some(({ status }) => status === 'rejected') ? ["some results couldn't be loaded. Run this again."] : []
   const graded = gradeTicket(ticket, results.flatMap((result) => (result.status === 'fulfilled' ? result.value : [])))

@@ -143,7 +143,7 @@ export interface Verdicts {
   chartedThrough: number
   /** Everyone who is a bum or banned now, or has burned us this season. */
   byId: Map<string, Standing>
-  /** What went wrong on each missed pick, ours or the bot's, by pick id. */
+  /** What went wrong on each missed pick, whoever made it, by pick id. */
   evidence: Map<string, Evidence>
   /** Missed picks whose player left the game hurt, by pick id. */
   exits: Map<string, Exit>
@@ -153,11 +153,11 @@ export interface Verdicts {
 
 const teamGame = (season: number, week: number, team: string | null) => `${season}|${week}|${team}`
 
-/** The bot's misses are explained like ours, but only our own tickets decide who burned us. */
-export function judge(data: BumData, tickets: Ticket[], botTickets: Ticket[] = []): Verdicts {
+/** The bot's misses, and those on people's own tickets, are explained like ours. Only the group's tickets decide who burned us. */
+export function judge(data: BumData, tickets: Ticket[], otherTickets: Ticket[] = []): Verdicts {
   const picksOn = (from: Ticket[]) => from.flatMap((ticket) => ticket.legs.flatMap((leg) => (leg.playerId ? [{ season: ticket.season, week: weekNumber(ticket), leg, playerId: leg.playerId }] : [])))
   const ours = picksOn(tickets)
-  const picks = [...ours, ...picksOn(botTickets)]
+  const picks = [...ours, ...picksOn(otherTickets)]
   const picksById = Map.groupBy(ours, ({ playerId }) => playerId)
   const standings = data.players
     .map((player) => standingOf(player, data.season, (picksById.get(player.id) ?? []).filter(({ season }) => season === data.season)))

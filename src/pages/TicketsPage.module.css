@@ -23,3 +23,7 @@ button.head:hover { background: var(--raised); }
   .head > :nth-child(2):not(.status) { grid-area: 2 / 1; }
   .payout { grid-area: 2 / 2 / auto / span 2; font-size: 0.85rem; }
 }
+.person { text-decoration: none; }
+.person[aria-current] { border-color: transparent; color: var(--on-tint); background: var(--tint); }
+.compare :is(th, td) { white-space: normal; }
+@media (max-width: 600px) { .compare :is(th, td) { padding-inline: 0.3rem; font-size: 0.85rem; } }
