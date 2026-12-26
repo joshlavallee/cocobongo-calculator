@@ -36,6 +36,12 @@ describe("people's own tickets", () => {
     expect(tickets.map(({ id }) => id)).toEqual([older.id, ticketId(live.id)])
     expect([replies, read.mock.calls]).toEqual([[], []])
   })
+  it('adds a boost written on a saved post later, without answering again', async () => {
+    const message = post('2026-12-26T18:00Z', '1', { content: 'boost: 50%', reactions: marked(DONE) })
+    const { tickets, replies } = await merge([{ ...from(message), boost: null }], [message])
+    expect([tickets[0]?.boost, replies]).toEqual([50, []])
+    expect(readBackTo(ownerOf(message), { ...tickets[0]!, payout: 102.5 }, [])).toContain('to win $102.50 with a 50% profit boost')
+  })
   it('explains a post it cannot use once', async () => {
     const problem = async () => 'no picks could be read.'
     const first = await mergePersonal([], [post('2026-12-26T18:00Z', '1')], since, problem, ownerOf)

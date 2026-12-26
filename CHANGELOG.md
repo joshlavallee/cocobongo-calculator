@@ -6,6 +6,11 @@ What the group will notice, newest first. Every night at 10 PM Winnipeg time the
 - An entry is posted once. Editing it later doesn't post it again.
 - Keep an entry under 2,000 characters, Discord's limit. A test checks this.
 
+## 2026-12-26: Profit boosts
+
+- 🚀 Tickets now show the profit boost you used, like **50% profit boost**. It works for the group's tickets and your own
+- The bot looks for it on the ticket. If it misses it, edit your post and add a line like "boost: 50%"
+
 ## 2026-12-26: Pick your theme
 
 - 🎨 The site has a new look called **Glass**. You can switch to **Paper** (lined, with handwritten titles) or go back to **Classic**. Each one works in dark and light

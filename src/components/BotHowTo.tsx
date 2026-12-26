@@ -24,6 +24,7 @@ export function BotHowTo({ channel }: { channel: keyof typeof CHANNELS }) {
     <>
       <ol className={styles.steps}>{steps.map(({ title, text, picture }) => <li key={title}><b>{title}</b><span>{text}</span>{picture}</li>)}</ol>
       <p className={ui.muted}>The post has to be a picture showing the date, every pick and the payout. The bot can't open links. If Discord isn't in the list, or only a link shows up, post a screenshot of the ticket instead. If it takes two, put both in one post.</p>
+      <p className={ui.muted}>Used a profit boost? The bot looks for it on the ticket. If the site doesn't show it, edit your post and add a line like <b>boost: 50%</b>.</p>
     </>
   )
 }

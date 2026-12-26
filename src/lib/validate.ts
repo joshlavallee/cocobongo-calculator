@@ -71,6 +71,7 @@ export function parseTicket(value: unknown): Ticket | null {
     seasonType: number(fields.seasonType, 1, 4) ?? 2,
     week,
     payout: number(fields.payout, 0, 1_000_000_000),
+    ...(fields.boost !== undefined && { boost: number(fields.boost, 1, 500) }),
     legs: legs as Leg[],
   }
 }

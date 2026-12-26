@@ -47,3 +47,6 @@ export function formatPercent(probability: number | null): string {
   if (percent > 0 && percent < 0.1) return '<0.1%'
   return `${percent.toFixed(percent < 10 ? 1 : 0)}%`
 }
+
+/** A profit boost raises the winnings, not the wager that comes back with them. */
+export const boostedReturn = (total: number, stake: number, boost: number | null | undefined) => total + (total - stake) * ((boost ?? 0) / 100)

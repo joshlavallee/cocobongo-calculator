@@ -1,6 +1,6 @@
 import type { GameResult, Leg, LegResult, Ticket, TicketResult } from '../types.ts'
 import { isModelled, MARKETS } from './model/markets.ts'
-import { combineOdds } from './odds.ts'
+import { boostedReturn, combineOdds } from './odds.ts'
 
 /** Void legs drop out, as they do at a sportsbook. One miss loses the ticket. */
 export function ticketResult(legs: Pick<Leg, 'result'>[]): TicketResult {
@@ -13,19 +13,19 @@ export function ticketResult(legs: Pick<Leg, 'result'>[]): TicketResult {
 export const GROUP_STAKE = 40
 
 /** What the ticket pays if every remaining leg hits. A refunded leg takes its price out of the slip's payout. */
-export function ticketPayout({ legs, payout }: Pick<Ticket, 'legs' | 'payout'>): number | null {
+export function ticketPayout({ legs, payout, boost }: Pick<Ticket, 'legs' | 'payout' | 'boost'>): number | null {
   const live = legs.filter((leg) => leg.result !== 'void')
   if (live.length === legs.length) return payout
   const odds = live.flatMap((leg) => leg.odds ?? [])
-  return odds.length === live.length ? GROUP_STAKE * combineOdds(odds) : null
+  return odds.length === live.length ? boostedReturn(GROUP_STAKE * combineOdds(odds), GROUP_STAKE, boost) : null
 }
 
-/** The same for someone's own ticket, whose stake is never shown: each refunded leg's price is divided out of the payout. */
-export function personalPayout({ legs, payout }: Pick<Ticket, 'legs' | 'payout'>): number | null {
+/** The same for someone's own ticket, whose stake is never shown: each refunded leg's price is divided out of the payout. A boost makes that impossible. */
+export function personalPayout({ legs, payout, boost }: Pick<Ticket, 'legs' | 'payout' | 'boost'>): number | null {
   const refunded = legs.filter((leg) => leg.result === 'void')
   if (payout === null || refunded.length === 0) return payout
   const odds = refunded.flatMap((leg) => leg.odds ?? [])
-  return refunded.length < legs.length && odds.length === refunded.length ? payout / combineOdds(odds) : null
+  return !boost && refunded.length < legs.length && odds.length === refunded.length ? payout / combineOdds(odds) : null
 }
 
 /**

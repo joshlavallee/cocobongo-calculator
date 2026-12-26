@@ -4,6 +4,7 @@ import { recapOf } from '../lib/recap.ts'
 import { ticketPayout } from '../lib/tickets.ts'
 import { useGroupTickets } from '../state/tickets.ts'
 import { useLivePick } from '../state/useAutoGrade.ts'
+import { BoostTag } from './BoostTag.tsx'
 import { Confetti } from './Confetti.tsx'
 import type { CSSProperties } from 'react'
 import type { Leg } from '../types.ts'
@@ -61,7 +62,8 @@ export function WeekTicket({ entry, showsPayout = true, highlighted = [] }: { en
           {waiting > 0 && `, ${waiting} still to come`}.</>}{' '}
           <span className={ui.muted}>
             {showsPayout && payout !== null && `${entry.status === 'win' ? 'Paid' : entry.status === 'loss' ? 'Would have paid' : 'Pays'} ${formatMoney(payout)}.`}
-          </span>
+          </span>{' '}
+          <BoostTag boost={ticket.boost} />
         </p>
         {entry.status === 'win' && <Confetti ticketId={ticket.id} />}
         <PickList legs={ticket.legs} highlighted={highlighted} />

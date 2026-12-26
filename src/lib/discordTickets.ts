@@ -43,9 +43,15 @@ export const postedAt = (messageId: string) => Number(BigInt(messageId) >> 22n) 
 
 /** Text beside a picture only names the week or refunds a pick. It never replaces what the picture says. */
 export function sourceFrom(message: DiscordMessage, pictureText: string): SlipSource {
-  const { text, voided } = parseNotes(message.content)
+  const { text, voided, boost } = parseNotes(message.content)
   const [title = '', ...picks] = text.split('\n')
-  return { id: ticketId(message.id), name: title, text: pictureText || picks.join('\n'), voided }
+  return { id: ticketId(message.id), name: title, text: pictureText || picks.join('\n'), voided, boost }
+}
+
+/** A boost added to a post later still counts, without reading the picture again. */
+export function withNotedBoost<Kind extends Ticket>(ticket: Kind, { content }: DiscordMessage): Kind {
+  const { boost } = parseNotes(content)
+  return boost === undefined ? ticket : { ...ticket, boost }
 }
 
 export type ReadPost<Kind extends Ticket = Ticket> = (message: DiscordMessage) => Promise<{ ticket: Kind; warnings: string[] } | string>
@@ -62,7 +68,7 @@ export async function mergePosts(folder: Ticket[], published: Ticket[], messages
   for (const message of posts) {
     const isNew = !hasMark(message)
     const saved = published.find(({ id }) => id === ticketId(message.id))
-    const result = saved ? { ticket: saved, warnings: [] } : await read(message)
+    const result = saved ? { ticket: withNotedBoost(saved, message), warnings: [] } : await read(message)
     if (typeof result === 'string') {
       if (isNew) replies.push({ messageId: message.id, emoji: PROBLEM, content: `I couldn't use this ticket: ${result}\n${HELP}` })
       continue
@@ -90,7 +96,7 @@ const sortTickets = (tickets: Ticket[]) => tickets.toSorted((first, second) => f
 
 export const HELP = 'Post a clearer picture, or type the picks: start with a line that says "Ticket week 17", then one pick per line, such as "Derrick Henry 80+ rushing yards".'
 
-export const amountOf = ({ legs, payout }: Ticket) => `${legs.length} ${legs.length === 1 ? 'pick' : 'picks'}${payout === null ? '' : `, to win ${formatMoney(payout)}`}`
+export const amountOf = ({ legs, payout, boost }: Ticket) => `${legs.length} ${legs.length === 1 ? 'pick' : 'picks'}${payout === null ? '' : `, to win ${formatMoney(payout)}`}${boost ? ` with a ${boost}% profit boost 🚀` : ''}`
 export const pickLines = ({ legs }: Ticket) => legs.map((leg) => `- ${pickText(leg)}`)
 
 /** Everything the site will show, so anyone can spot a misread pick. */

@@ -3,7 +3,7 @@ import { weekNumberOf } from './season.ts'
 import { typicalChance } from './model/candidates.ts'
 import { isModelled, MARKETS, type LegMarket } from './model/markets.ts'
 import type { NflData, PlayerHistory } from './model/nflFile.ts'
-import { combineOdds, parseAmericanOdds } from './odds.ts'
+import { boostedReturn, combineOdds, parseAmericanOdds } from './odds.ts'
 
 /* Turns the text of a bet slip, typed or read from a picture, into picks people can check. */
 
@@ -100,6 +100,8 @@ export interface ReadSlip {
   drafts: Draft[]
   stake: number | null
   payout: number | null
+  /** A profit boost, in percent. */
+  boost: number | null
   /** The week number the slip's own dates fall in. The Wild Card round is 19. */
   week: { season: number; week: number } | null
   problems: string[]
@@ -122,6 +124,14 @@ function readMoney(lines: string[]): { stake: number | null; payout: number | nu
     labels.forEach(({ label }, position) => { found[label] ??= amounts[position] ?? null })
   })
   return found
+}
+
+/** "50% Profit Boost" or "Profit Boost: 50%", which can wrap onto the next line. */
+const BOOST = /(\d{1,3})\s*%[^\d%]{0,20}\bboost|\bboost(?:ed|er)?\b[^\d%]{0,20}(\d{1,3})\s*%/i
+export function readBoost(text: string): number | null {
+  const match = BOOST.exec(text)
+  const percent = Number(match?.[1] ?? match?.[2])
+  return percent >= 1 && percent <= 500 ? percent : null
 }
 
 const priceIn = (text: string) => [...text.matchAll(/(?<![\d.])([+-]\d{3,5}|\d{1,3}\.\d{2})(?![\d.])/g)].map((match) => parseAmericanOdds(match[1]!)).findLast((odds) => odds !== null) ?? null
@@ -186,7 +196,7 @@ function findByTeams(name: string, teams: string[], roster: PlayerHistory[], sea
 
 /** Dates on the slip decide the week. The given one is used when there are none. */
 export function readSlip(text: string, data: NflData, season: number, week: number): ReadSlip {
-  const slip: ReadSlip = { drafts: [], stake: null, payout: null, week: readWeek(text, data.season), problems: [] }
+  const slip: ReadSlip = { drafts: [], stake: null, payout: null, boost: readBoost(text), week: readWeek(text, data.season), problems: [] }
   const when = slip.week ?? { season, week }
   const players = data.players
     .filter((player) => player.logs.some((log) => log.season === when.season))
@@ -263,10 +273,12 @@ export function pricesOf(drafts: Draft[]): (number | null)[] {
 }
 
 /** Whether the picks' prices multiply to the payout. Null when something needed is missing. */
-export function pricesMatchPayout(odds: (number | null)[], stake: number, payout: number | null): boolean | null {
+export function pricesMatchPayout(odds: (number | null)[], stake: number, payout: number | null, boost: number | null = null): boolean | null {
   const known = odds.filter((price) => price !== null)
   if (payout === null || !(stake > 0) || known.length === 0 || known.length < odds.length) return null
-  return Math.abs((combineOdds(known) * stake) / payout - 1) <= ROUNDING
+  const plain = combineOdds(known) * stake
+  // A boost can be capped, so anything from none of it to all of it fits.
+  return payout >= plain * (1 - ROUNDING) && payout <= boostedReturn(plain, stake, boost) * (1 + ROUNDING)
 }
 
 /** Grades a finished week from its stats. A week still being played is left for the automatic check. */

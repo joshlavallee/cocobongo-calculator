@@ -124,6 +124,8 @@ export interface Ticket extends WeekRef {
   id: string
   /** What the sportsbook says a win pays. */
   payout: number | null
+  /** The profit boost used, in percent, which the payout already includes. Null without one, and missing on tickets nobody checked for it. */
+  boost?: number | null
   legs: Leg[]
 }
 

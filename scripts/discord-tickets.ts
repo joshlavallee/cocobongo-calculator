@@ -165,6 +165,18 @@ async function read() {
     return typeof built === 'string' ? built : { ...built, stake: plan.stake }
   }
 
+  /** Tickets saved before boosts were recorded are looked at once more, only for that. */
+  const checkBoosts = async <Kind extends Ticket>(saved: Kind[], messages: DiscordMessage[], isPersonal: boolean): Promise<Kind[]> => {
+    const checked: Kind[] = []
+    // One at a time, because they share one picture reader.
+    for (const ticket of saved) {
+      const message = ticket.boost === undefined && messages.find(({ id }) => ticketId(id) === ticket.id)
+      const bet = message ? await readBet(message, isPersonal).catch(() => null) : null
+      checked.push(bet === null ? ticket : { ...ticket, boost: typeof bet === 'string' ? null : (bet.ticket.boost ?? null) })
+    }
+    return checked
+  }
+
   const readPost: ReadPost = (message) => readBet(message, false)
   const replies: WaitingReply[] = []
 
@@ -172,7 +184,8 @@ async function read() {
   if (ticketsChannel) {
     try {
       const since = Date.now() - SEASON_MS
-      const merged = await mergePosts(folder, published, await listMessages(ticketsChannel, since), since, readPost)
+      const messages = await listMessages(ticketsChannel, since)
+      const merged = await mergePosts(folder, await checkBoosts(published, messages, false), messages, since, readPost)
       tickets = merged.tickets
       replies.push(...merged.replies.map((answer) => ({ ...answer, isPersonal: false })))
     } catch (error) {
@@ -183,7 +196,7 @@ async function read() {
   let own = personal
   if (personalChannel) {
     try {
-      own = await readPersonal(personalChannel, personal, (message) => readBet(message, true), replies)
+      own = await readPersonal(personalChannel, personal, (message) => readBet(message, true), (saved, messages) => checkBoosts(saved, messages, true), replies)
     } catch (error) {
       console.warn(`Personal tickets couldn't be read, so the published ones stay. ${reasonOf(error)}`)
     }
@@ -196,12 +209,14 @@ async function read() {
   const settledOwn = await Promise.all(own.tickets.map(async (ticket) => (await settleTicket(ticket, data.season)).ticket))
   await writeFile(personalTarget, `${JSON.stringify({ members: own.members, tickets: settledOwn } satisfies PersonalFile, null, 1)}\n`)
   console.log(`${counted(settledOwn.length, 'personal ticket')} from ${counted(own.members.length, 'person').replace('persons', 'people')}.`)
+  console.log(`${counted([...settled, ...settledOwn].filter(({ boost }) => boost).length, 'ticket')} with a profit boost.`)
   console.log(`${settled.length} tickets, ${settled.filter(isFromDiscord).length} from Discord.`)
 }
 
 /** Everyone's own tickets, and everyone who could post one. */
 async function readPersonal(
-  channel: string, published: PersonalFile, readBet: (message: DiscordMessage) => Promise<{ ticket: Ticket; stake: number | null; warnings: string[] } | string>, replies: WaitingReply[],
+  channel: string, published: PersonalFile, readBet: (message: DiscordMessage) => Promise<{ ticket: Ticket; stake: number | null; warnings: string[] } | string>,
+  checkBoosts: (saved: PersonalTicket[], messages: DiscordMessage[]) => Promise<PersonalTicket[]>, replies: WaitingReply[],
 ): Promise<PersonalFile> {
   const since = Date.now() - SEASON_MS
   const messages = await listMessages(channel, since)
@@ -211,7 +226,7 @@ async function readPersonal(
   const ownerOf = ({ author }: DiscordMessage): Member => ({ id: memberKey(author.id!), name: names.get(author.id!) ?? author.global_name ?? author.username ?? 'Someone' })
   // After the token changes, old wagers can't be opened, so posts that are still listed are read again.
   const usable = published.tickets.filter(({ id, sealedStake }) => sealedStake === null || canOpenWager(sealedStake, id) || !messages.some((message) => ticketId(message.id) === id))
-  const merged = await mergePersonal(usable, messages, since, async (message) => {
+  const merged = await mergePersonal(await checkBoosts(usable, messages), messages, since, async (message) => {
     const bet = await readBet(message)
     return typeof bet === 'string' ? bet : { warnings: bet.warnings, ticket: { ...bet.ticket, sealedStake: bet.stake === null ? null : sealWager(bet.stake, bet.ticket.id), owner: memberKey(message.author.id!) } satisfies PersonalTicket }
   }, ownerOf)

@@ -1,5 +1,5 @@
 import type { Leg, Ticket } from '../types.ts'
-import { amountOf, DONE, hasMark, HELP, isFromDiscord, isTicketPost, newestFirst, pickLines, postedAt, PREFIX, PROBLEM, SITE, ticketId, type DiscordMessage, type ReadPost, type Reply } from './discordTickets.ts'
+import { amountOf, DONE, hasMark, HELP, isFromDiscord, isTicketPost, newestFirst, pickLines, postedAt, PREFIX, PROBLEM, SITE, ticketId, withNotedBoost, type DiscordMessage, type ReadPost, type Reply } from './discordTickets.ts'
 import { expectedChance } from './model/groupRecord.ts'
 import { LEG_MARKETS } from './model/markets.ts'
 import { weekLabel, weekNumber } from './season.ts'
@@ -62,7 +62,7 @@ export async function mergePersonal(
     const isNew = !hasMark(message)
     const owner = ownerOf(message)
     const saved = published.find(({ id }) => id === ticketId(message.id))
-    const result = saved ? { ticket: saved, warnings: [] } : await read(message)
+    const result = saved ? { ticket: withNotedBoost(saved, message), warnings: [] } : await read(message)
     if (typeof result === 'string') {
       if (isNew) replies.push({ messageId: message.id, emoji: PROBLEM, content: `${plain(owner.name)}, I couldn't use this ticket: ${result}\n${HELP}` })
       continue

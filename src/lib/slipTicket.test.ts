@@ -52,6 +52,17 @@ describe('tickets from the folder', () => {
     expect(own(slip('5.00').replace('Sun Dec 20', 'Sun Jan 3').replace('120.00', '15.00'))).toMatchObject({ week: 17, payout: 15 })
     expect(own(slip('5.00').replace('Stake $5.00\n', ''))).toMatchObject({ stake: null, payout: 120, warnings: [] })
   })
+  it('reads a profit boost from the slip or a note, and expects the bigger payout', () => {
+    // $40 at 3.00 wins $80, and $120 with half as much again.
+    const boosted = slip().replace('$120.00', '$160.00')
+    expect(plan(boosted)).toMatchObject({ boost: null, warnings: [expect.stringContaining('boost: 50%')] })
+    for (const text of ['50% Profit Boost', 'Profit Boost 50%', 'Profit Boost\n50%']) expect(plan(`${boosted}\n${text}`)).toMatchObject({ boost: 50, payout: 160, warnings: [] })
+    const noted = planTicket({ name: 'photo', ...parseNotes('boost: 50%'), text: boosted }, data)
+    expect(noted).toMatchObject({ boost: 50, warnings: [] })
+    expect(parseTicket(JSON.parse(JSON.stringify(build(noted, [game(false)]).ticket)))?.boost).toBe(50)
+    expect(parseNotes('30% profit boost\nTicket week 17')).toEqual({ boost: 30, voided: [], text: 'Ticket week 17' })
+    expect(parseNotes('should have used the 50% boost on this')).not.toHaveProperty('boost')
+  })
   it('gives the same ticket every time, and the site can read it', () => {
     const first = build(plan(slip()), [game(false)]).ticket
     expect(build(plan(slip()), [game(false)]).ticket).toEqual(first)

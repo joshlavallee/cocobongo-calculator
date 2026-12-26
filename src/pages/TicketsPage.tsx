@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { currentScoreboardQuery } from '../api/queries.ts'
+import { BoostTag } from '../components/BoostTag.tsx'
 import { WeekRecap } from '../components/WeekRecap.tsx'
 import { PickDots, sundayOf, weekStatus } from '../components/SeasonWeeks.tsx'
 import { formatMoney } from '../lib/odds.ts'
@@ -81,7 +82,7 @@ function Season({ season, weeks, open, onToggle }: { season: number; weeks: Tick
 function Week({ entry, isOpen, onToggle }: { entry: TicketWeek; isOpen: boolean; onToggle: () => void }) {
   const [ticket] = entry.tickets
   const payout = ticket ? ticketPayout(ticket) : null
-  const title = <span className={styles.title}><b>{entry.label}</b> <small>{sundayOf(entry)}</small></span>
+  const title = <span className={styles.title}><b>{entry.label}</b> <small>{sundayOf(entry)}</small> <BoostTag boost={ticket?.boost} /></span>
   if (!canOpen(entry)) {
     return <li className={styles.week} data-status={entry.status}><div className={styles.head}>{title}<span className={styles.status}>{weekStatus(entry)}</span></div></li>
   }

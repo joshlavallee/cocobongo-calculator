@@ -1,7 +1,7 @@
 import type { Game, Leg, Ticket } from '../types.ts'
 import { isModelled } from './model/markets.ts'
 import type { NflData } from './model/nflFile.ts'
-import { draftToLeg, pricesMatchPayout, pricesOf, readSlip, type Draft } from './readSlip.ts'
+import { draftToLeg, pricesMatchPayout, pricesOf, readBoost, readSlip, type Draft } from './readSlip.ts'
 import { isSharedWeek } from './schedule.ts'
 import { LAST_WEEK, weekFromNumber, weekNumber } from './season.ts'
 import { GROUP_STAKE } from './tickets.ts'
@@ -14,6 +14,8 @@ export interface SlipSource {
   text: string
   /** Players whose bets were refunded. */
   voided: string[]
+  /** A profit boost someone wrote beside the picture. */
+  boost?: number | undefined
 }
 
 export interface PlannedTicket {
@@ -24,6 +26,7 @@ export interface PlannedTicket {
   payout: number | null
   /** Null when no wager could be read. */
   stake: number | null
+  boost: number | null
   drafts: Draft[]
   warnings: string[]
 }
@@ -31,12 +34,17 @@ export interface PlannedTicket {
 /** Usually someone's own side parlay. In a shared week, everyone's copy of the group's ticket. */
 const SMALL_STAKE = 5
 
-/** Notes beside a picture: "void: Name" lines refund a pick, and any other lines replace what was read. */
-export function parseNotes(notes: string): { text: string; voided: string[] } {
+/** A line that says nothing else, so chat about a boost is left alone. */
+const BOOST_NOTE = /^\W*(?:(?:profit\s+)?boost\W*\d{1,3}\s*%|\d{1,3}\s*%\s*(?:profit\s+)?boost)\W*$/i
+
+/** Notes beside a picture: "void: Name" lines refund a pick, "boost: 50%" adds a profit boost, and any other lines replace what was read. */
+export function parseNotes(notes: string): { text: string; voided: string[]; boost?: number } {
   const lines = notes.split('\n').map((line) => line.trim())
+  const boost = lines.filter((line) => BOOST_NOTE.test(line)).map((line) => readBoost(line)).find((percent) => percent !== null)
   return {
+    ...(boost !== undefined && { boost }),
     voided: lines.flatMap((line) => /^void:\s*(.+)$/i.exec(line)?.[1] ?? []),
-    text: lines.filter((line) => line && !/^void:/i.test(line)).join('\n'),
+    text: lines.filter((line) => line && !/^void:/i.test(line) && !BOOST_NOTE.test(line)).join('\n'),
   }
 }
 
@@ -63,13 +71,14 @@ export function planTicket(source: SlipSource, data: NflData, { isPersonal = fal
   const warnings = [...slip.problems]
   const usualStake = isShared ? SMALL_STAKE : GROUP_STAKE
   const stake = slip.stake ?? usualStake
+  const boost = source.boost ?? slip.boost
   if (slip.stake === null && !isPersonal) warnings.push(`No wager could be read, so $${usualStake} is assumed.`)
-  if ((slip.stake !== null || !isPersonal) && pricesMatchPayout(pricesOf(slip.drafts), stake, slip.payout) === false) {
-    warnings.push("The prices don't multiply to the payout, so a pick may be missing or misread.")
+  if ((slip.stake !== null || !isPersonal) && pricesMatchPayout(pricesOf(slip.drafts), stake, slip.payout, boost) === false) {
+    warnings.push("The prices don't multiply to the payout, so a pick may be missing or misread." + (boost === null ? ' If you used a profit boost, edit your post to add a line such as "boost: 50%".' : ''))
   }
   // Eight $5 copies are worth one $40 ticket, so every week's payout compares fairly.
   const payout = isShared && slip.payout !== null ? Math.round(slip.payout * (GROUP_STAKE / stake) * 100) / 100 : slip.payout
-  return { source, ...when, payout, stake: slip.stake, drafts: slip.drafts, warnings }
+  return { source, ...when, payout, stake: slip.stake, boost, drafts: slip.drafts, warnings }
 }
 
 /** Finished weeks can be built without the schedule, unless a pick is settled by the box score. */
@@ -77,7 +86,7 @@ export const needsSchedule = ({ season, week, drafts }: PlannedTicket, data: Nfl
   (season === data.season && week >= data.throughWeek) || drafts.some(({ market }) => !isModelled(market))
 
 export function buildTicket(plan: PlannedTicket, data: NflData, games: Game[] | undefined): { ticket: Ticket; warnings: string[] } | string {
-  const { source, season, week, payout, drafts } = plan
+  const { source, season, week, payout, boost, drafts } = plan
   const id = source.id ?? `folder-${source.name}`
   const warnings = [...plan.warnings]
   const legs: Leg[] = []
@@ -91,7 +100,7 @@ export function buildTicket(plan: PlannedTicket, data: NflData, games: Game[] | 
   return {
     warnings,
     ticket: {
-      id, ...weekFromNumber(season, week), payout, legs,
+      id, ...weekFromNumber(season, week), payout, boost, legs,
     },
   }
 }

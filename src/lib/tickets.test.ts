@@ -96,6 +96,9 @@ describe('hit rates', () => {
 })
 
 describe("the payout on someone's own ticket", () => {
+  it('leaves the payout out when a boosted ticket has a refund', () => {
+    expect(personalPayout({ legs: [leg({ odds: 200, result: 'hit' }), leg({ odds: 100, result: 'void' })], payout: 60, boost: 50 })).toBeNull()
+  })
   it('takes a refunded pick out without knowing the stake', () => {
     // $10 at 3.00 and 2.00 pays $60, and $30 once the second is refunded.
     const legs = (result: 'void' | 'hit') => [leg({ odds: 200, result: 'hit' }), leg({ odds: 100, result })]
