@@ -1,0 +1,44 @@
+# Changelog
+
+What the group will notice, newest first. Every night at 10 PM Winnipeg time the bot posts new entries in #cocobongo-updates.
+
+- Start each entry with `## YYYY-MM-DD: Title`. For a second update on the same day, use a different title.
+- An entry is posted once. Editing it later doesn't post it again.
+- Keep an entry under 2,000 characters, Discord's limit. A test checks this.
+
+## 2026-12-26: The big rebuild
+
+The whole site has been rebuilt around our weekly ticket.
+
+### 🤖 The bot
+- Share the group ticket from Bet365 to #cocobongo-group-tickets and it goes on the site
+- Share your own tickets to #personal-plops and get your own page of stats and habits
+- It looks for tickets every 10 minutes, from an hour before kickoff until the games end
+- Sundays at 10 AM it tags whoever's turn it is
+- It makes its own picks each week and gets scored against us
+
+### 📣 Updates (new!)
+- Every night at 10 PM Winnipeg time, the bot checks for changes to the site and posts them in #cocobongo-updates. Quiet night? No post
+
+### 🚔 Bums & Bans
+- Waste a real chance (like 2+ carries inside the 5 with no TD) and you're a BUM. Do it again before making up for it and you're BANNED
+- Labels show beside players across the site, and you can hide them from the picks and heat maps
+
+### 📊 Picks and research
+- Heat maps show each player's chance of hitting every line. Point at a square or tap it to see why
+- Model upgrades: snap share, team pace and more sportsbook signals
+- DUE tags for players in a slump (not a tip!)
+- Goal-line warnings when a teammate is stealing the short TDs
+
+### 🎟️ Past Tickets
+- Every score, who scored, and how our picks did
+- Every miss explained: Hurt, Robbed, Close, Quiet game or Never likely
+
+### ✨ Look and feel
+- Games grouped by day and kickoff, and each day folds away
+- Bot picks sorted into In progress, Yet to kick off and Complete
+- Much better on phones, with a light and dark mode
+
+**📖 New pages:** Personal Plops, Bums & Bans, Playbook, Our Bot (how to post tickets) and Our Model (how the percentages work)
+
+Got an idea to make the model better? Check Our Model and let us know 👇

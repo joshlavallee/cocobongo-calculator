@@ -28,6 +28,10 @@ export default function BotPage() {
       <section className={`${ui.card} ${ui.tight}`}><h3>Share your own ticket</h3><BotHowTo channel="personal" /></section>
       <section className={`${ui.card} ${ui.tight}`}><h3>Share the group's ticket</h3><p>On Sundays at 10 AM Winnipeg time, the bot tags whoever's turn it is to place the ticket. If it's already in, nobody gets tagged.</p><BotHowTo channel="group" /></section>
       <section className={`${ui.card} ${ui.tight}`}>
+        <h3>Updates to the site</h3>
+        <p>Every night at about 10 PM Winnipeg time, the bot posts what changed on the site in <b>#cocobongo-updates</b>. If nothing changed, it stays quiet.</p>
+      </section>
+      <section className={`${ui.card} ${ui.tight}`}>
         <h3>What its marks mean</h3>
         <ul className={ui.tight}>
           <li><b>✅ It's on the site.</b> The reply lists every pick. Reload the page if you don't see it within 10 minutes.</li>

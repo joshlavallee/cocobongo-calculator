@@ -1,0 +1,30 @@
+name: Post updates to Discord
+on:
+  schedule:
+    # Every night at about 10 PM in Winnipeg, which stays 5 hours behind UTC all year. GitHub can start it late.
+    - cron: '2 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Two at once could both post the same entry.
+concurrency:
+  group: updates
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm run updates
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_TICKETS_CHANNEL: ${{ vars.DISCORD_TICKETS_CHANNEL }}
+          DISCORD_PERSONAL_CHANNEL: ${{ vars.DISCORD_PERSONAL_CHANNEL }}
+          DISCORD_UPDATES_CHANNEL: ${{ vars.DISCORD_UPDATES_CHANNEL }}

@@ -6,8 +6,6 @@ import styles from './GameBoard.module.css'
 import propStyles from './props.module.css'
 import ui from '../ui.module.css'
 
-const matchup = ({ away, home }: Game) => `${away.abbreviation} at ${home.abbreviation}`
-
 /** Game cards by day, one line per kickoff time. On a phone, a long line swipes sideways. */
 export function GameStrip({ games, label, first, renderGame }: { games: Game[]; label: string; first?: ReactNode; renderGame: (game: Game) => ReactNode }) {
   const days = groupByDay(games)
@@ -27,11 +25,11 @@ export function GameStrip({ games, label, first, renderGame }: { games: Game[]; 
       </div>
       <div className={styles.strip} role="group" aria-label={label}>
         {days.map(({ key, name, slots }) => {
-          const own = slots.flatMap(({ items }) => items)
+          const count = slots.reduce((sum, { items }) => sum + items.length, 0)
           return (
             <Fold
               key={key} className={styles.day} title={name} isOpen={open.has(key)} onToggle={() => toggle(key)}
-              note={own.length > 3 ? `${own.length} games` : own.map(matchup).join(' · ')}
+              note={`${count} ${count === 1 ? 'game' : 'games'}`}
             >
               {slots.map(({ kickoff, items }) => (
                 <div key={kickoff} className={styles.slot} role="group" aria-label={kickoffLabel(kickoff)}>

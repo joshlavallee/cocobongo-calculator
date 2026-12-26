@@ -10,6 +10,7 @@ const token = process.env.DISCORD_BOT_TOKEN
 /** Channel ids aren't secret. The token is. */
 export const ticketsChannel = token ? process.env.DISCORD_TICKETS_CHANNEL || null : null
 export const personalChannel = token ? process.env.DISCORD_PERSONAL_CHANNEL || null : null
+export const updatesChannel = token ? process.env.DISCORD_UPDATES_CHANNEL || null : null
 export const postsChannel = token ? process.env.DISCORD_POSTS_CHANNEL || null : null
 /** Far enough back for a whole season. */
 export const SEASON_MS = 200 * 86_400_000

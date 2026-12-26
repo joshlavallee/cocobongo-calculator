@@ -7,8 +7,9 @@ details[open] > .title { margin-bottom: 0.35rem; }
 .pick > :nth-child(2) { grid-row: 1 / span 2; grid-column: 2; }
 .styles { justify-self: stretch; margin-top: 0.35rem; }
 .styles button { flex: 1 0 auto; padding: 0.2rem 0.35rem; font-size: 0.79rem; }
-.time { display: flex; align-items: center; gap: 0.6rem; color: var(--muted); font-size: 0.8rem; font-weight: 600; }
-.time::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+/* Purple capitals, so a kickoff time never reads like the grey matchup under a pick. */
+.time { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.5rem; color: var(--primary); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.time::after { content: ''; flex: 1; height: 1px; background: color-mix(in oklab, var(--primary) 45%, transparent); }
 .time + .picks > li:first-child .pick, .title ~ div .time + ul > li:first-child { border-top-color: transparent; }
 .section { margin: 0 -0.4rem; }
 .section > :last-child > div { padding: 0 0.4rem; }
