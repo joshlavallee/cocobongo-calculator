@@ -1,4 +1,5 @@
 import { Suspense, lazy } from 'react'
+import { Entrance } from './components/Entrance.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import { MenuDrawer } from './components/MenuDrawer.tsx'
 import { ThemeToggle } from './components/ThemeToggle.tsx'
@@ -41,6 +42,7 @@ export function App() {
   ))
   return (
     <>
+      <Entrance />
       <header className={styles.header}>
         <div className={styles.bar}>
           <h1 className={styles.logo}>

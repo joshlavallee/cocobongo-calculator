@@ -6,6 +6,10 @@ What the group will notice, newest first. Every night at 10 PM Winnipeg time the
 - An entry is posted once. Editing it later doesn't post it again.
 - Keep an entry under 2,000 characters, Discord's limit. A test checks this.
 
+## 2026-12-26: A proper entrance
+
+- 💩🚽 Open the site and see for yourself. It plays when you open or refresh the site, and a tap skips it
+
 ## 2026-12-26: Send us your ideas
 
 ### 💡 Suggest something
