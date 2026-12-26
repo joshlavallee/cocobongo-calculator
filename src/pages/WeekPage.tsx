@@ -64,7 +64,7 @@ export function WeekPage() {
         key={`${current.season}-${current.seasonType}-${current.week}`}
         current={current} label={label} games={games} ticketWeek={ticketWeek} board={board} botStarted={botStarted} gameId={gameId} onGame={setGameId} onOpen={openProp}
       />
-      {hasSide && <div className={styles.side}><BotTicket props={board.botProps} games={board.upcoming.length} started={botStarted} startsOpen onOpen={openProp} /></div>}
+      {hasSide && <div className={styles.side}><BotTicket props={board.botProps} games={board.upcoming.length} started={botStarted} weekGames={games} startsOpen onOpen={openProp} /></div>}
       {open && (
         <PlayerDialog key={open.prop.key} props={board.propsByGame.get(open.prop.game.id) ?? []} initial={open} onClose={() => setOpen(null)} />
       )}
@@ -132,7 +132,7 @@ function WeekGames({ current, label, games, ticketWeek, board, botStarted, gameI
           <WeekTicket entry={ticketWeek} />
         </section>
       )}
-      {!isWide && (hasUpcoming || botStarted.length > 0) && <BotTicket props={botProps} games={upcoming.length} started={botStarted} startsOpen={false} onOpen={onOpen} />}
+      {!isWide && (hasUpcoming || botStarted.length > 0) && <BotTicket props={botProps} games={upcoming.length} started={botStarted} weekGames={games} startsOpen={false} onOpen={onOpen} />}
       {games.length > 0 && <WeekStrip games={games} chosen={gameId} onChoose={onGame} weather={weather.data} />}
       {hasUpcoming && nfl.isSuccess && (!game || game.state === 'pre') && <HideFilters hidden={hidden} onHidden={setHidden} />}
       <div className={ui.stack}>

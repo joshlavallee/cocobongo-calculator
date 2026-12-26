@@ -3,7 +3,7 @@ import { parseGameResult, type RawSummary } from '../api/espn.ts'
 import { teamColour } from '../components/teamColours.ts'
 import { leg, ticket } from '../test/fixtures.ts'
 import type { GameResult, Leg } from '../types.ts'
-import { mergeBotPicks } from './botHistory.ts'
+import { mergeBotPicks, splitByProgress } from './botHistory.ts'
 import { shortStatus } from './describe.ts'
 import { messageFor } from './discord.ts'
 import { botScoreboard, repeatOffenders, replayTicket, settledLegs, ticketSizes } from './insights.ts'
@@ -131,4 +131,12 @@ describe('looking back', () => {
     expect(['Questionable', 'Out', 'Doubtful', 'Probable', 'Injured Reserve', 'Missed last 4 games'].map(shortStatus)).toEqual(['Q', 'O', 'D', 'E', 'IR', null])
   })
   it('knows a ticket by its week number', () => expect(weekNumber({ seasonType: 3, week: 1 })).toBe(19))
+})
+
+describe("the bot's started picks", () => {
+  it('counts a pick as complete only when its game is over', () => {
+    const started = [leg({ eventId: 'over' }), leg({ eventId: 'live', result: 'hit' }), leg({ eventId: 'gone', result: 'miss' }), leg({ eventId: 'gone', result: 'pending' })]
+    const { playing, complete } = splitByProgress(started, [{ id: 'over', state: 'post' }, { id: 'live', state: 'in' }])
+    expect([playing, complete]).toEqual([[started[1], started[3]], [started[0], started[2]]])
+  })
 })

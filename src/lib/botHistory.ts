@@ -1,4 +1,4 @@
-import type { Leg, Ticket, WeekRef } from '../types.ts'
+import type { Game, Leg, Ticket, WeekRef } from '../types.ts'
 import { lineText } from './describe.ts'
 import type { BotPick } from './model/bot.ts'
 
@@ -34,3 +34,10 @@ export function mergeBotPicks(histories: Ticket[][], current: WeekRef, fresh: Le
 
 /** "Emanuel Wilson, 90+ rushing & receiving yards" */
 export const pickText = ({ playerName, market, line }: Leg) => `${playerName}, ${market === 'td' && line === 1 ? 'anytime touchdown' : lineText(market, line)}`
+
+/** Picks whose games have kicked off, split into those still being played and those that are over. */
+export function splitByProgress(started: Leg[], games: Pick<Game, 'id' | 'state'>[]): { playing: Leg[]; complete: Leg[] } {
+  const stateOf = new Map(games.map(({ id, state }) => [id, state]))
+  const isOver = ({ eventId, result }: Leg) => { const state = stateOf.get(eventId ?? ''); return state ? state === 'post' : result !== 'pending' }
+  return { playing: started.filter((leg) => !isOver(leg)), complete: started.filter(isOver) }
+}

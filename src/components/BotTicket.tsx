@@ -1,7 +1,8 @@
 import { useId, useMemo, useRef, useState } from 'react'
 import { BOT_STYLE_IDS, BOT_STYLES, botTicket, type BotPick, type BotStyle } from '../lib/model/bot.ts'
 import type { Prop } from '../lib/model/candidates.ts'
-import type { Leg } from '../types.ts'
+import type { Game, Leg } from '../types.ts'
+import { splitByProgress } from '../lib/botHistory.ts'
 import { lineText } from '../lib/describe.ts'
 import { heatOf } from '../lib/explain.ts'
 import { groupByKickoff, kickoffLabel } from '../lib/kickoffs.ts'
@@ -24,12 +25,14 @@ interface BotTicketProps {
   games: number
   /** Best Bet picks saved before kickoff, for games that have started. They can't change any more. */
   started: Leg[]
+  /** This week's games, to tell which of those are over. */
+  weekGames: Game[]
   startsOpen: boolean
   onOpen: (prop: Prop, line: number) => void
 }
 
 /** The bot's ticket, in the style of your choice. Only Best Bet is saved and scored against us. */
-export function BotTicket({ props, games, started, startsOpen, onOpen }: BotTicketProps) {
+export function BotTicket({ props, games, started, weekGames, startsOpen, onOpen }: BotTicketProps) {
   const [style, setStyle] = useState<BotStyle>('best')
   const picks = useMemo(() => props && botTicket(props, style), [props, style])
   const [focus, setFocus] = useState<Focus | null>(null)
@@ -37,6 +40,7 @@ export function BotTicket({ props, games, started, startsOpen, onOpen }: BotTick
   const tipId = useId()
   const hide = () => setFocus((current) => (current?.pinned ? current : null))
   const isBest = style === 'best'
+  const { playing, complete } = splitByProgress(started, weekGames)
   const expected = picks?.reduce((sum, { chance }) => sum + chance, 0) ?? 0
 
   return (
@@ -48,8 +52,8 @@ export function BotTicket({ props, games, started, startsOpen, onOpen }: BotTick
             {BOT_STYLE_IDS.map((id) => <button key={id} type="button" aria-pressed={style === id} onClick={() => { setStyle(id); setFocus(null) }}>{BOT_STYLES[id].label}</button>)}
           </div>
           <p className={ui.muted}>{BOT_STYLES[style].description} Hover a pick to see why, or tap it on a phone.</p>
-          {isBest && started.length > 0 && <div className={ui.tight}><h3>Started</h3>{groupByKickoff(started, ({ kickoff }) => kickoff).map(({ kickoff, items }) => <div key={kickoff}><h4 className={styles.time}>{kickoffLabel(kickoff)}</h4><PickList legs={items} /></div>)}</div>}
-          {isBest && games > 0 && started.length > 0 && <h3>Still to come</h3>}
+          {isBest && <StartedPicks title="In progress" legs={playing} />}
+          {isBest && games > 0 && started.length > 0 && <h3>Yet to kick off</h3>}
           {games === 0 ? null : picks === null ? <p role="status" className={ui.muted}>Working out the picks…</p> : picks.length === 0 ? <p>Nothing stands out in the games left this week.</p> : (
             <>
               {groupByKickoff(picks, ({ prop }) => prop.game.kickoff).map(({ kickoff, items }) => (
@@ -85,6 +89,7 @@ export function BotTicket({ props, games, started, startsOpen, onOpen }: BotTick
               <p className={ui.muted}>About {expected < 1 ? 'one or none' : Math.round(expected)} of {picks.length} should hit.{style !== 'multiTd' && games > picks.length && ` Nothing stands out in the other ${games - picks.length === 1 ? 'game' : `${games - picks.length} games`}.`} Click a pick for the player's full history.</p>
             </>
           )}
+          {isBest && <StartedPicks title="Complete" legs={complete} />}
         </div>
       </details>
       {focus && (
@@ -94,5 +99,15 @@ export function BotTicket({ props, games, started, startsOpen, onOpen }: BotTick
         />
       )}
     </section>
+  )
+}
+
+function StartedPicks({ title, legs }: { title: string; legs: Leg[] }) {
+  if (legs.length === 0) return null
+  return (
+    <div className={ui.tight}>
+      <h3>{title}</h3>
+      {groupByKickoff(legs, ({ kickoff }) => kickoff).map(({ kickoff, items }) => <div key={kickoff}><h4 className={styles.time}>{kickoffLabel(kickoff)}</h4><PickList legs={items} /></div>)}
+    </div>
   )
 }

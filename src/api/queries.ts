@@ -37,7 +37,8 @@ export const weekQuery = (ref: WeekRef, initial?: { games: Game[]; updatedAt: nu
     initialDataUpdatedAt: initial?.updatedAt,
     // Final scores don't change.
     staleTime: ({ state }) => (state.data?.length && state.data.every(({ completed }) => completed) ? Infinity : 5 * MINUTE),
-    refetchInterval: ({ state }) => (isLive(state.data) ? MINUTE : false),
+    // Slower before kickoff, so a page left open still notices when a game starts.
+    refetchInterval: ({ state }) => (isLive(state.data) ? MINUTE : state.data?.some(({ state: progress }) => progress === 'pre') ? 5 * MINUTE : false),
   })
 
 const scoresQuery = queryOptions({
