@@ -20,7 +20,7 @@ describe('bot ticket', () => {
     expect(pick.chance).toBeGreaterThan(pick.usual)
   })
   it('prefers a boost from the game itself to a high sportsbook line, but still fills every game', () => {
-    const onlyTheLine = prop({ own: 19, mean: 80 })
+    const onlyTheLine = prop({ own: 20 * fit.scale, mean: 80 })
     const boosted = prop()
     expect(botTicket([[onlyTheLine, boosted]])[0]?.prop).toBe(boosted)
     expect(botTicket([[onlyTheLine]])[0]?.prop).toBe(onlyTheLine)

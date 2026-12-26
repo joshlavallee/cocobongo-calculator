@@ -47,3 +47,6 @@
 .sizes { max-width: 640px; }
 .sizes tr[data-usual='true'] > * { background: var(--tint); }
 .sizes small { color: var(--muted); font-weight: 400; }
+.shares { max-width: 640px; }
+.shares .bar { grid-template-columns: 9.5rem minmax(0, 1fr) 3.2rem; }
+.barTrack[data-whole='true'] { border-radius: 0 4px 4px 0; background: var(--raised); }

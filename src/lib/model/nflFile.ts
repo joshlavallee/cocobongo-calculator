@@ -3,7 +3,7 @@ import type { StatLine } from './markets.ts'
 import type { DefenceRating, FitKey, GameLog, Weather } from './projection.ts'
 
 /** The compact file written by scripts/update-data.ts, and how the app unpacks it. */
-export const LINE_KEYS = ['pa', 'pc', 'py', 'pt', 'ra', 'ry', 'rt', 'tg', 'rc', 'cy', 'ct', 'ay'] as const satisfies readonly (keyof StatLine)[]
+export const LINE_KEYS = ['pa', 'pc', 'py', 'pt', 'ra', 'ry', 'rt', 'tg', 'rc', 'cy', 'ct', 'ay', 'sn'] as const satisfies readonly (keyof StatLine)[]
 
 /** null: under a roof. 0: outdoors, weather unknown. Otherwise temperature, wind, rain, snow. */
 type PackedWeather = null | 0 | number[]
@@ -13,7 +13,7 @@ type PackedLogs = [seasons: number[], weeks: number[], teams: string[], ...line:
 type PackedPlayer<Logs> = [id: string, name: string, position: Position, team: string, logs: Logs]
 
 /** Raise this whenever the shape below changes. It is part of the file's address, so a new page never reads a copy the browser saved for the old one. */
-export const NFL_FORMAT = 2
+export const NFL_FORMAT = 3
 
 export interface NflFile {
   updatedAt: string
@@ -26,6 +26,8 @@ export interface NflFile {
   due: { touchdowns: LabelTally; others: LabelTally }
   /** Per team and prop: overall, then extra at home, on the road, to the top receiver, to the others. Above 1 means it allows more. */
   defences: Record<string, Record<string, number[]>>
+  /** Per team: how many plays it runs, compared with a typical team. Above 0 is more. */
+  pace: Record<string, number>
   /** Starting defenders and blockers, with their snap shares: counting missed games as zero, and when playing. */
   regulars: [id: string, name: string, team: string, position: string, usual: number, playing: number, missedInARow: number][]
 }
@@ -43,6 +45,7 @@ export interface NflData {
   players: PlayerHistory[]
   byId: Map<string, PlayerHistory>
   defences: NflFile['defences']
+  pace: NflFile['pace']
   regulars: Regular[]
   due: NflFile['due']
 }
@@ -85,8 +88,8 @@ function unpackLogs([seasons, weeks, teams, ...line]: PackedLogs, games: NflFile
 export function unpackNfl(file: NflFile): NflData {
   const players = file.players.map(([id, name, position, team, logs]) => ({ id, name, position, team, logs: unpackLogs(logs, file.games) }))
   const regulars = file.regulars.map(([id, name, team, position, usual, playing, missedInARow]) => ({ id, name, team, position, usual, playing, missedInARow }))
-  const { updatedAt, season, throughWeek, defences, due } = file
-  return { updatedAt, season, throughWeek, defences, due, players, regulars, byId: new Map(players.map((player) => [player.id, player])) }
+  const { updatedAt, season, throughWeek, defences, pace, due } = file
+  return { updatedAt, season, throughWeek, defences, pace, due, players, regulars, byId: new Map(players.map((player) => [player.id, player])) }
 }
 
 export function defenceRating(data: NflData, team: string, key: FitKey, isDefenceHome: boolean | null, receiverRank: number | null = null): DefenceRating | null {

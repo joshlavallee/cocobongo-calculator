@@ -1,4 +1,7 @@
 import { Suspense, lazy, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { bumsQuery } from '../api/queries.ts'
+import { goalLineWarnings } from '../lib/goalLine.ts'
 import type { KeyPlayer, TeamNews } from '../lib/model/absences.ts'
 import { impliedTotals, type Prop } from '../lib/model/candidates.ts'
 import { MARKET_IDS, MARKETS, type MarketId } from '../lib/model/markets.ts'
@@ -50,6 +53,7 @@ export function GameBoard({ game, props, isShown, isLoading, weather, weatherLoa
           </div>
         </section>
       )}
+      {upcoming && props.length > 0 && <GoalLine teams={[game.away, game.home].map((team) => ({ team, news: newsOf(team) }))} />}
       {upcoming && <BumsInGame players={players} />}
       {upcoming && (
         <section className={styles.section}>
@@ -75,6 +79,20 @@ export function GameBoard({ game, props, isShown, isLoading, weather, weatherLoa
         {(!upcoming || showRecap) && <Suspense fallback={<p className={ui.muted}>Loading…</p>}><GameRecap game={game} /></Suspense>}
       </section>
     </article>
+  )
+}
+
+/** A touchdown pick can lose the ball to a teammate right where it counts. Says so, and leaves the chances alone. */
+function GoalLine({ teams }: { teams: { team: GameTeam; news: TeamNews | undefined }[] }) {
+  const { data } = useQuery(bumsQuery)
+  const found = teams.flatMap(({ team, news }) => goalLineWarnings(data?.goalLine?.[team.abbreviation] ?? [], new Set(news?.out.map(({ id }) => id)), new Set(news?.back.map(({ id }) => id))).map((text) => ({ team, text })))
+  if (found.length === 0) return null
+  return (
+    <section className={styles.goalLine}>
+      <h3><span aria-hidden="true">⚠️</span> Watch the goal line</h3>
+      <ul>{found.map(({ team, text }) => <li key={text}><b>{team.abbreviation}</b> {text}</li>)}</ul>
+      <small>Worth knowing before a touchdown pick. It doesn't change the chances.</small>
+    </section>
   )
 }
 

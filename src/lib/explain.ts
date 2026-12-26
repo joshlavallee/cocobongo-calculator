@@ -27,7 +27,7 @@ function reasonText(factor: FactorId, prop: Prop, isGood: boolean): Pick<Reason,
   const { conditions, opponent, player, ownNews, opponentNews, lineup, defenceRank } = prop
   switch (factor) {
     case 'form':
-      return { icon: 'trend', text: isGood ? 'Recent games and role are above the usual' : 'Recent games and role are below the usual' }
+      return { icon: 'trend', text: `Recent games and role are ${isGood ? 'above' : 'below'} the usual${isGood === prop.snaps > 0 && Math.abs(prop.snaps) >= 0.1 ? `, and so is time on the field` : ''}` }
     case 'matchup':
       return { icon: 'shield', text: `${opponent.abbreviation} ${isGood ? 'allow more' : 'allow less'} to ${player.position}s than most${defenceRank === null ? '' : `, ${defenceRank <= 16 ? `number ${defenceRank} softest` : `number ${33 - defenceRank} toughest`}`}` }
     case 'teammates': {
@@ -65,6 +65,9 @@ export function reasonsFor(prop: Prop): Reason[] {
   if (prop.bookLine !== null) {
     const change = prop.mean / prop.own - 1
     reasons.push({ id: 'line', icon: 'line', change, text: `Sportsbooks set the line at ${prop.bookLine}, ${change >= 0 ? 'above' : 'below'} our view` })
+  } else if (prop.mean !== prop.own) {
+    const change = prop.mean / prop.own - 1
+    reasons.push({ id: 'line', icon: 'line', change, text: prop.isUnlisted ? 'Sportsbooks left this player out, which usually means a smaller role' : `Sportsbooks expect ${change > 0 ? 'more' : 'fewer'} yards from them than we do` })
   }
   return reasons.filter(({ change }) => Math.abs(change) >= WORTH_SAYING).sort((first, second) => Math.abs(second.change) - Math.abs(first.change))
 }

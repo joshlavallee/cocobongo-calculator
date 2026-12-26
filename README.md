@@ -50,7 +50,7 @@ Names players who blew a chance they should have taken: an end zone drop, two fa
 
 ### Insight and Research
 
-**Insight** looks for our habits: how we do against the bot, who keeps letting us down, what each extra pick costs, whether yards or catches would have beaten our touchdowns, our hit rate by prop, position, odds and weather, and how tickets were lost. **Research** covers the league: who keeps reaching a line, which defences to target, what injuries and weather do, and how accurate the estimates are.
+**Insight** looks for our habits: how we do against the bot, who keeps letting us down, what each extra pick costs, whether yards or catches would have beaten our touchdowns, our hit rate by prop, position, odds and weather, and how tickets were lost. **Research** covers the league: who keeps reaching a line, which defences to target, and what injuries and weather do.
 
 | Insight | Research |
 |---|---|
@@ -58,7 +58,7 @@ Names players who blew a chance they should have taken: an end zone drop, two fa
 
 ### Group and Playbook
 
-**Group** lists who places the bet each week. **Playbook** explains how to read every chart, using made-up examples. The info button beside each chart opens the same explanation.
+**Group** lists who places the bet each week. **Playbook** explains how to read every chart, using made-up examples. **Our Model** shows how the chances are made, how good they are and what was tested. The info button beside each chart opens the same explanation.
 
 ### On a phone
 
@@ -134,14 +134,17 @@ GitHub pauses schedules after 60 days without a commit, so check the Actions pag
 ## How a pick is scored
 
 ```
-projection = own recent average × form and workload × defence × teammates out × defenders out × team total × weather × home or away
-blended    = projection pulled toward the sportsbook's line
+projection = own recent average × form, workload and time on the field × defence × teammates out × defenders out × team total and pace × weather × home or away
+blended    = projection pulled toward the sportsbook's line, or cut when the book left the player out
 chance     = how often players with that projection reached the line
 ```
 
 - `scripts/fit-model.ts` measures every strength on 2022 to 2025 and tests on 2026, which the fit never sees. The slider value 1.0 means "as measured".
-- On 2026, the chances were close to what happened. The Research page has the full comparison.
-- The single best-looking pick per game: said 77%, hit 77%; said 62%, hit 60%; said 48%, hit 48%.
+- On 2026, the chances were close to what happened. The **Our Model** page has the full comparison, and every idea that was tested.
+- The single best-looking pick per game: said 77%, hit 72%; said 62%, hit 61%; said 49%, hit 46%.
+- Time on the field (snap share lately against usual) and how many plays each team runs were added in December 2026, after refitting with each season from 2023 to 2026 held out in turn.
+- When a game has at least 11 players listed and someone is not among them, the projection is cut. The cut is measured on weeks 1 to 9 and checked on the weeks after.
+- Raise `NFL_FORMAT` when `nfl.json` changes shape, and run `npm run fit` after changing any input.
 - Workload counts targets, how far downfield they were thrown, and carries. It made every catch and yardage estimate better on both 2025 and 2026. Carries and targets near the goal line were tested for touchdowns too, and made those estimates worse, so they were left out.
 - Sportsbook lines beat the model on their own for every yardage and catch prop, so picks lean on them.
 - The group's own record moves the ranking only. It never changes a chance, and small samples are pulled hard toward zero.
@@ -150,16 +153,16 @@ chance     = how often players with that projection reached the line
 
 A pick must be at least 40% likely this week, above the player's average, and less than 50% likely in a normal game for them. The bot takes the line this week helps most, prefers players the game itself helps (injuries, matchup, form) over ones only the sportsbook line favours, and mixes the kinds of prop.
 
-On 192 games of 2026 it said 56% and hit 56%, for lines those players normally reach 30% of the time. On 2025 it said 52% and hit 50%, but the model was fitted on that season. `src/lib/model/bot.ts` holds the rule.
+On 225 games of 2026 it said 55% and hit 59%, for lines those players normally reach 30% of the time. On 2025 it said 52% and hit 51%, but the model was fitted on that season. `src/lib/model/bot.ts` holds the rule.
 
 That is **Best Bet**, the default, and the only one saved and scored against us. The other styles, on the same games:
 
 | Style | Picks | 2026 said / hit | 2025 said / hit |
 |---|---|---|---|
-| Safest | Likeliest pick per game, at a line of at least half the player's average | 88% / 90% | 86% / 87% |
-| TD Only | Likeliest touchdown scorer per game | 50% / 53% | 48% / 47% |
-| Multi TD | Likeliest to score twice, from the best half of the games | 21% / 26% | 19% / 22% |
-| Mongo | 12% to 25% chances that this week helps | 22% / 21% | 21% / 26% |
+| Safest | Likeliest pick per game, at a line of at least half the player's average | 88% / 90% | 86% / 85% |
+| TD Only | Likeliest touchdown scorer per game | 52% / 55% | 49% / 49% |
+| Multi TD | Likeliest to score twice, from the best half of the games | 23% / 28% | 21% / 21% |
+| Mongo | 12% to 25% chances that this week helps | 22% / 21% | 22% / 24% |
 
 ## Where to change things
 
@@ -168,6 +171,8 @@ That is **Best Bet**, the default, and the only one saved and scored against us.
 | Who places the bet each week | `src/lib/schedule.ts` |
 | The words that explain each chart | `src/lib/lessons.ts` |
 | What makes a bum, and how a ban is lifted | `src/lib/bums.ts`, `src/lib/keyPlays.ts` |
+| The words and tested ideas on Our Model | `src/lib/modelNotes.ts` |
+| When the goal-line warning shows | `src/lib/goalLine.ts` |
 | What counts as hurt, robbed, close or never likely | `src/lib/misses.ts` |
 | How a slip is read | `src/lib/readSlip.ts` |
 

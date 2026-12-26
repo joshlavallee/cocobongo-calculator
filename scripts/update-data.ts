@@ -7,12 +7,12 @@ import { fileURLToPath } from 'node:url'
 import { MARKET_IDS, MARKETS } from '../src/lib/model/markets.ts'
 import { dueFor } from '../src/lib/due.ts'
 import { LINE_KEYS, packPlayers, type LabelTally, type NflFile } from '../src/lib/model/nflFile.ts'
-import { chanceOfReaching, project, type FitKey, type MarketFit } from '../src/lib/model/projection.ts'
+import { chanceOfReaching, paceOf, project, type FitKey, type MarketFit } from '../src/lib/model/projection.ts'
 import modelFile from '../src/lib/model/fit.json' with { type: 'json' }
 import { fitKey, loadHistory, rateDefence, replay, roleKey, type Priors } from './nfl/history.ts'
 
 const KEEP_SEASONS = 3
-const { appearances, lastSeason, regulars } = await loadHistory(new Date().getFullYear() - 4)
+const { appearances, lastSeason, regulars, plays } = await loadHistory(new Date().getFullYear() - 4)
 const priors: Priors = Object.fromEntries(Object.entries(modelFile.fit).map(([key, fit]) => [key, fit.prior]))
 const { samples, defences } = replay(appearances, priors)
 const throughWeek = Math.max(...appearances.filter(({ season }) => season === lastSeason).map(({ week }) => week))
@@ -30,7 +30,7 @@ for (const [id, played] of Map.groupBy(appearances, ({ playerId }) => playerId))
     kept.map(({ season, week, team, opponent, home, conditions, line }) => [
       season, week, team, opponent, home ? 1 : 0,
       conditions.roof ? null : conditions.weather ? [Math.round(conditions.weather.temperatureF), Math.round(conditions.weather.windMph), tidy(conditions.weather.precipitationMm), conditions.weather.snow ? 1 : 0] : 0,
-      ...LINE_KEYS.map((key) => line[key]),
+      ...LINE_KEYS.map((key) => line[key] ?? 0),
     ]),
   ])
 }
@@ -62,6 +62,7 @@ const file: NflFile = {
       return [fitKey(market, position), [tidy(athome.overall), tidy(athome.atSite), tidy(rateDefence(games, false).atSite), ...roles]]
     })),
   )])),
+  pace: Object.fromEntries(teams.map((team) => [team, tidy(paceOf([...plays.get(`${lastSeason}|${team}`)!.values()]))])),
   regulars: regulars.map(({ id, name, team, position, usual, playing, missedInARow }) => [id, name, team, position, tidy(usual), tidy(playing), missedInARow]),
 }
 const target = new URL('../public/data/nfl.json', import.meta.url)

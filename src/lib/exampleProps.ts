@@ -29,7 +29,7 @@ function receiver(name: string, receiverRank: number, yards: number[], changes: 
   return {
     key: name, game, player: { id: name, name, position: 'WR', team: 'Team A', logs }, opponent: game.away, isHome: true, market: 'recYds',
     fit, own: mean, mean, average, bookLine: null, factors, defenceRank: (changes.matchup ?? 1) >= 1 ? 4 : 29, injury: null, due: null,
-    lineup: { ...FULL_STRENGTH, receiverRank }, conditions: { home: true, teamPoints: null, favouredBy: null, roof: null, weather: null },
+    snaps: 0, isUnlisted: false, lineup: { ...FULL_STRENGTH, receiverRank }, conditions: { home: true, teamPoints: null, favouredBy: null, roof: null, weather: null },
     ownNews: news(out), opponentNews: news(), edge: 0, tilt: 0, score: 0,
   }
 }

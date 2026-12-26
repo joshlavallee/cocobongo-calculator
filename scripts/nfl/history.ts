@@ -1,6 +1,6 @@
 import { MARKET_IDS, MARKETS, type MarketId } from '../../src/lib/model/markets.ts'
 import type { Regular } from '../../src/lib/model/nflFile.ts'
-import { baseline, type Baseline, type Conditions, type DefenceRating, type FitKey, type GameLog } from '../../src/lib/model/projection.ts'
+import { baseline, paceOf, type Baseline, type Conditions, type DefenceRating, type FitKey, type GameLog } from '../../src/lib/model/projection.ts'
 import { FULL_STRENGTH, offenceLineup, recentShare, STARTER_SHARE, UNITS, type Lineup, type OffencePlayer, type Unit } from '../../src/lib/model/lineup.ts'
 import type { Position } from '../../src/types.ts'
 import { gameWeather, isRoofed, loadGames, loadPlayers, loadSnaps, loadWeeks, type Row } from './source.ts'
@@ -40,6 +40,8 @@ export async function loadHistory(firstSeason: number) {
   const espnIdsByPfr = new Map(players.filter((player) => player.pfr_id && player.espn_id).map((player) => [player.pfr_id!, player.espn_id!.replace('.0', '')]))
   const { missing, regulars } = trackStarters(snaps, espnIdsByPfr, lastSeason)
 
+  const snapShares = new Map(snaps.flatMap((row) => { const id = espnIdsByPfr.get(row.pfr_player_id!); return id ? [[`${id}|${row.season}|${Number(row.week)}`, Math.round(toNumber(row.offense_pct) * 100)] as const] : [] }))
+
   const appearances = weeks.flat().flatMap((row): Appearance[] => {
     const position = POSITIONS[row.position!]
     const game = games.get(row.game_id!)
@@ -63,12 +65,29 @@ export async function loadHistory(firstSeason: number) {
         pa: toNumber(row.attempts), pc: toNumber(row.completions), py: toNumber(row.passing_yards), pt: toNumber(row.passing_tds),
         ra: toNumber(row.carries), ry: toNumber(row.rushing_yards), rt: toNumber(row.rushing_tds),
         tg: toNumber(row.targets), rc: toNumber(row.receptions), cy: toNumber(row.receiving_yards), ct: toNumber(row.receiving_tds),
-        ay: toNumber(row.receiving_air_yards),
+        ay: toNumber(row.receiving_air_yards), sn: snapShares.get(`${playerId}|${row.season}|${Number(row.week)}`) ?? 0,
       },
     }]
   }).sort((first, second) => first.season - second.season || first.week - second.week)
   addLineups(appearances, missing)
-  return { appearances, lastSeason, regulars }
+  const plays = countPlays(appearances)
+  for (const appearance of appearances) {
+    const before = (team: string) => paceOf([...plays.get(`${appearance.season}|${team}`) ?? []].filter(([week]) => week < appearance.week).map(([, count]) => count))
+    appearance.conditions.pace = { own: before(appearance.team), opponent: before(appearance.opponent) }
+  }
+  return { appearances, lastSeason, regulars, plays }
+}
+
+/** Passes and carries by "season|team", then week, in order. */
+function countPlays(appearances: Appearance[]): Map<string, Map<number, number>> {
+  const plays = new Map<string, Map<number, number>>()
+  for (const { season, team, week, line } of appearances) {
+    const key = `${season}|${team}`
+    if (!plays.has(key)) plays.set(key, new Map())
+    const weeks = plays.get(key)!
+    weeks.set(week, (weeks.get(week) ?? 0) + line.pa + line.ra)
+  }
+  return plays
 }
 
 type Missing = Map<string, Partial<Record<Unit, number>>>

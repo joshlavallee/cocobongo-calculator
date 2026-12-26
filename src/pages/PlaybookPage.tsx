@@ -80,21 +80,6 @@ export default function PlaybookPage({ section }: { section: string | undefined 
           rows={[heatRow('Strong wind', EFFECT_COLUMNS, [-0.12, -0.09, 0.03]), heatRow('Lead back out', EFFECT_COLUMNS, [0.01, 0.02, 0.22]), heatRow('Snow', EFFECT_COLUMNS, [-0.15, null, 0.06])]}
         />
       </Lesson>
-      <Lesson id="trust" isTarget={section === 'trust'}>
-        <CalibrationChart points={CALIBRATION} />
-      </Lesson>
-      <Lesson id="books" isTarget={section === 'books'}>
-        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- lets keyboards scroll it */}
-        <div className={ui.scroll} tabIndex={0} role="region" aria-label="Example errors against sportsbook lines">
-          <table>
-            <thead><tr><th scope="col">Prop</th><th scope="col">Ours</th><th scope="col">Books</th><th scope="col">Blended</th><th scope="col">Lean</th></tr></thead>
-            <tbody>
-              <tr><th scope="row">Receiving yards</th><td>0.640</td><td>0.612</td><td>0.608</td><td>70%</td></tr>
-              <tr><th scope="row">Rushing yards</th><td>0.598</td><td>0.601</td><td>0.590</td><td>40%</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </Lesson>
 
       <PageHeading href="#/bums">Bums & Bans</PageHeading>
       <Lesson id="bums" isTarget={section === 'bums'} rules={<VerdictTable />}>
@@ -115,6 +100,23 @@ export default function PlaybookPage({ section }: { section: string | undefined 
       </Lesson>
       <Lesson id="losses" isTarget={section === 'losses'}>
         <LossBars counts={[{ misses: 1, tickets: 1 }, { misses: 2, tickets: 2 }, { misses: 3, tickets: 3 }, { misses: 4, tickets: 6 }]} />
+      </Lesson>
+
+      <PageHeading href="#/model">Our Model</PageHeading>
+      <Lesson id="trust" isTarget={section === 'trust'}>
+        <CalibrationChart points={CALIBRATION} />
+      </Lesson>
+      <Lesson id="books" isTarget={section === 'books'}>
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- lets keyboards scroll it */}
+        <div className={ui.scroll} tabIndex={0} role="region" aria-label="Example errors against sportsbook lines">
+          <table>
+            <thead><tr><th scope="col">Prop</th><th scope="col">Ours</th><th scope="col">Books</th><th scope="col">Blended</th><th scope="col">Lean</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Receiving yards</th><td>0.640</td><td>0.612</td><td>0.608</td><td>70%</td></tr>
+              <tr><th scope="row">Rushing yards</th><td>0.598</td><td>0.601</td><td>0.590</td><td>40%</td></tr>
+            </tbody>
+          </table>
+        </div>
       </Lesson>
     </div>
   )

@@ -7,10 +7,11 @@ import { writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { packGame, type BumFile, type BumGame } from '../src/lib/bums.ts'
 import { keyPlaysOn, type KeyPlay } from '../src/lib/keyPlays.ts'
+import { GOAL_LINE, LAST_GAMES, SET_PLAY, type GoalLineFile, type GoalLinePlayer } from '../src/lib/goalLine.ts'
 import { espnTeam, POSITIONS } from './nfl/history.ts'
 import type { PackedExit } from '../src/lib/exits.ts'
 import { findExits } from './nfl/exits.ts'
-import { loadCharting, loadGames, loadInjuryReports, loadPlayers, loadPlays, loadSnaps, loadWeeks } from './nfl/source.ts'
+import { loadCharting, loadGames, loadInjuryReports, loadPlayers, loadPlays, loadSnaps, loadWeeks, type Row } from './nfl/source.ts'
 
 /** The first season with group tickets. Older plays would only make the download bigger. */
 const FIRST_SEASON = 2026
@@ -21,6 +22,30 @@ const exits: PackedExit[] = []
 const lastSeason = Math.max(...games.filter((game) => game.home_score !== '').map((game) => Number(game.season)))
 const byPlayer = new Map<string, BumGame[]>()
 let chartedThrough = 0
+let goalLine: GoalLineFile = {}
+
+/** Who got the ball near the goal line, for each team: all season, and in its last few games. */
+function findGoalLine(plays: Row[]): GoalLineFile {
+  const known = new Map(players.map((row) => [row.gsis_id!, row]))
+  const isChance = (play: Row) => play.two_point_attempt !== '1' && play.qb_kneel !== '1' && play.qb_spike !== '1' && Boolean(play.receiver_player_id || (play.play_type === 'run' && play.rusher_player_id))
+  return Object.fromEntries([...Map.groupBy(plays.filter((play) => play.posteam), (play) => espnTeam(play.posteam))].map(([team, own]) => {
+    const recentWeeks = new Set([...new Set(own.map(({ week }) => toNumber(week)))].sort((first, second) => first - second).slice(-LAST_GAMES))
+    const found = new Map<string, GoalLinePlayer>()
+    for (const play of own.filter((candidate) => isChance(candidate) && candidate.yardline_100 && toNumber(candidate.yardline_100) <= GOAL_LINE)) {
+      const id = (play.receiver_player_id || play.rusher_player_id)!
+      const row = known.get(id)
+      if (!row?.espn_id) continue
+      const player = found.get(id) ?? { id: row.espn_id.replace('.0', ''), name: row.display_name!, position: row.position!, looks: [0, 0], shortCarries: 0, shortTouchdowns: 0 }
+      found.set(id, player)
+      player.looks[0] += 1
+      if (recentWeeks.has(toNumber(play.week))) player.looks[1] += 1
+      if (play.receiver_player_id || toNumber(play.yardline_100) > SET_PLAY) continue
+      player.shortCarries += 1
+      if (play.td_player_id === id) player.shortTouchdowns += 1
+    }
+    return [team, [...found.values()]]
+  }))
+}
 
 for (let season = FIRST_SEASON; season <= lastSeason; season++) {
   const isCurrent = season === lastSeason
@@ -33,6 +58,7 @@ for (let season = FIRST_SEASON; season <= lastSeason; season++) {
     loadInjuryReports(season, isCurrent).catch(() => { console.log(`No injury reports for ${season}.`); return [] }),
   ])
   exits.push(...findExits(season, { plays, snaps, reports, players }))
+  if (isCurrent) goalLine = findGoalLine(plays)
   if (isCurrent) chartedThrough = Math.max(0, ...charting.map(({ week }) => toNumber(week)))
   const charted = new Map(charting.map((row) => [`${row.nflverse_game_id}|${toNumber(row.nflverse_play_id)}`, row]))
   const touchdowns = new Map<string, number>()
@@ -57,7 +83,7 @@ for (let season = FIRST_SEASON; season <= lastSeason; season++) {
 }
 
 const file: BumFile = {
-  updatedAt: new Date().toISOString(), season: lastSeason, chartedThrough, exits,
+  updatedAt: new Date().toISOString(), season: lastSeason, chartedThrough, exits, goalLine,
   players: players.flatMap((row): BumFile['players'] => {
     const position = POSITIONS[row.position!]
     const own = byPlayer.get(row.gsis_id!)

@@ -1,6 +1,6 @@
 import type { Prop } from './candidates.ts'
 import { MARKETS, type MarketId } from './markets.ts'
-import { chanceOfReaching, type MarketFit } from './projection.ts'
+import { chanceOfReaching, usualMean, type MarketFit } from './projection.ts'
 
 /**
  * The bot's ticket: one pick per game that is likely this week but wouldn't be in a normal one.
@@ -24,13 +24,13 @@ const ABOVE_AVERAGE = 1.1
 const LEFT_OUT: ReadonlySet<MarketId> = new Set(['passYds', 'cmp', 'passTds'])
 export const isBotMarket = (market: MarketId) => !LEFT_OUT.has(market)
 
-export const hasRealBoost = (fit: MarketFit, average: number, own: number) => own >= average * fit.scale * REAL_BOOST
+export const hasRealBoost = (fit: MarketFit, average: number, own: number) => own >= usualMean(fit, average) * REAL_BOOST
 
 /** The line this week helps the most, among those the player usually falls short of. */
 export function unusualLine(fit: MarketFit, market: MarketId, average: number, mean: number): UnusualLine | null {
   const { columns, lowest } = MARKETS[market]
   const options = columns.filter((line) => line >= lowest && line >= average * ABOVE_AVERAGE)
-    .map((line) => ({ line, chance: chanceOfReaching(fit, mean, line), usual: chanceOfReaching(fit, average * fit.scale, line) }))
+    .map((line) => ({ line, chance: chanceOfReaching(fit, mean, line), usual: chanceOfReaching(fit, usualMean(fit, average), line) }))
     .filter(({ chance, usual }) => chance >= LIKELY_ENOUGH && usual < ORDINARY && chance - usual >= SMALLEST_LIFT)
   return options.length === 0 ? null : options.reduce((best, option) => (liftOf(option) > liftOf(best) ? option : best))
 }
@@ -72,7 +72,7 @@ export function lineFor(style: BotStyle, fit: MarketFit, market: MarketId, avera
   if (style === 'best') return unusualLine(fit, market, average, mean)
   if ((style === 'td' || style === 'multiTd') && market !== 'td') return null
   const { columns, lowest } = MARKETS[market]
-  const at = (line: number): UnusualLine => ({ line, chance: chanceOfReaching(fit, mean, line), usual: chanceOfReaching(fit, average * fit.scale, line) })
+  const at = (line: number): UnusualLine => ({ line, chance: chanceOfReaching(fit, mean, line), usual: chanceOfReaching(fit, usualMean(fit, average), line) })
   if (style === 'td' || style === 'multiTd') return at(style === 'td' ? 1 : 2)
   const options = columns.filter((line) => line >= lowest).map(at)
   // Lines rise and chances fall, so the first line that is high enough is the safest.

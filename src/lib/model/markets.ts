@@ -10,6 +10,8 @@ export interface StatLine {
   tg: number; rc: number; cy: number; ct: number
   /** How far downfield those targets were thrown, added up. */
   ay: number
+  /** Share of the team's snaps, in percent. Missing or 0 when nobody recorded it. */
+  sn?: number
 }
 
 export type MarketId = 'td' | 'recYds' | 'rec' | 'rushYds' | 'rushRecYds' | 'passYds' | 'passTds' | 'cmp'

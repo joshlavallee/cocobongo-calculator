@@ -19,7 +19,7 @@ export const LESSONS = {
       ['Left to right', 'gets harder, so the numbers always drop. A row that stays strong for longer has a higher ceiling.'],
       ['Hover or tap a square', 'to see why: injuries, the defence, recent form, the weather and more.'],
     ],
-    takeaway: "Player A is safe up to about 50 yards, then it's closer to a coin flip. Player B only averages 22, but 30+ is a 45% chance this week because a starter is out. In a normal week it would be 26%. That's the kind of pick to look for.",
+    takeaway: "Player A is safe up to about 50 yards, then it's closer to a coin flip. Player B only averages 22, but 30+ is a 43% chance this week because a starter is out. In a normal week it would be 24%. That's the kind of pick to look for.",
   },
   reliable: {
     title: 'Who keeps reaching a line',

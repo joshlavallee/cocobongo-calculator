@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { nflQuery } from '../api/queries.ts'
 import { BumReason, BumTag } from '../components/Bums.tsx'
 import { ChartTitle } from '../components/ChartTitle.tsx'
-import { CalibrationChart, HeatTable } from '../components/charts.tsx'
+import { HeatTable } from '../components/charts.tsx'
 import { PlayerGames, Splits } from '../components/PlayerDialog.tsx'
 import propStyles from '../components/props.module.css'
 import { lineText } from '../lib/describe.ts'
@@ -11,7 +11,6 @@ import { REPORT } from '../lib/model/candidates.ts'
 import { MARKET_IDS, MARKETS, type MarketId } from '../lib/model/markets.ts'
 import type { NflData, PlayerHistory } from '../lib/model/nflFile.ts'
 import type { FitKey } from '../lib/model/projection.ts'
-import { formatPercent } from '../lib/odds.ts'
 import type { Position } from '../types.ts'
 import ui from '../ui.module.css'
 
@@ -37,7 +36,7 @@ export default function ResearchPage() {
       <Effects title="What the weather really does" corner="Conditions" effects={REPORT.conditionEffects}>
         Compared with each player's own average, 2022 to {REPORT.season}. Hover a cell for the number of games. Snow is rare, so treat it as a hint.
       </Effects>
-      <ReportCard />
+      <p className={ui.muted}>How the chances are made, and how far to trust them, is on <a href="#/model">Our Model</a>.</p>
     </div>
   )
 }
@@ -157,38 +156,6 @@ function Effects({ title, corner, effects, children }: { title: string; corner: 
           cells: changes.map(({ key, games, change }) => ({ key, value: change, text: change === null ? 'too few' : signed(change), title: `${label}, ${keyLabel(key)}: ${games} player games` })),
         }))}
       />
-    </section>
-  )
-}
-
-function ReportCard() {
-  return (
-    <section className={`${ui.card} ${ui.tight}`}>
-      <ChartTitle lesson="trust">How far to trust the estimates</ChartTitle>
-      <p>The model learned from 2022 to 2025, then was tested on {REPORT.season} through week {REPORT.throughWeek}. When it said {formatPercent(REPORT.calibration.at(-3)?.chance ?? null)}, it happened {formatPercent(REPORT.calibration.at(-3)?.happened ?? null)} of the time.</p>
-      <p>
-        Suggested picks run slightly hopeful, because choosing the best-looking prop also favours our mistakes. Replaying {REPORT.season}, one pick per game:{' '}
-        {REPORT.suggestions.map(({ said, happened }) => `said ${formatPercent(said)}, hit ${formatPercent(happened)}`).join('; ')}.
-      </p>
-      <div className={propStyles.columns}>
-        <CalibrationChart points={REPORT.calibration} />
-        <div className={ui.tight}>
-          <ChartTitle lesson="books" level="h4">Against opening sportsbook lines</ChartTitle>
-          <p className={ui.muted}>Average error in weeks 10 and later, where lower is better. The sportsbooks usually beat our own model, so picks lean on their lines by the amount shown.</p>
-          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- lets keyboards scroll it */}
-          <div className={ui.scroll} tabIndex={0} role="region" aria-label="Errors against sportsbook lines">
-            <table>
-              <thead><tr><th scope="col">Prop</th><th scope="col">Ours</th><th scope="col">Books</th><th scope="col">Blended</th><th scope="col">Lean</th></tr></thead>
-              <tbody>
-                {REPORT.againstLines.map(({ market, ours, books, blended, trust }) => (
-                  <tr key={market}><th scope="row">{MARKETS[market as MarketId].label}</th><td>{ours.toFixed(3)}</td><td>{books.toFixed(3)}</td><td>{blended.toFixed(3)}</td><td>{formatPercent(trust)}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className={ui.muted}>Good estimates are not a profit. The sportsbook keeps a cut of every leg, and a parlay pays that cut on all of them.</p>
-        </div>
-      </div>
     </section>
   )
 }

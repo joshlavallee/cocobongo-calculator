@@ -1,0 +1,15 @@
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li { display: grid; align-content: start; gap: 0.25rem; padding: 0.8rem 0.9rem; border-radius: var(--radius-inner); background: var(--raised); font-size: 0.9rem; counter-increment: step; }
+.steps li::before { content: counter(step); display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--primary); color: var(--on-primary); font-size: 0.8rem; font-weight: 700; }
+.steps span { color: var(--muted); }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1.25rem 2.5rem; }
+.details summary { cursor: pointer; font-size: 0.9rem; font-weight: 500; }
+.details dl { display: grid; gap: 0.5rem; margin-top: 0.6rem; font-size: 0.875rem; }
+.details dt { font-weight: 600; }
+.details dd { margin: 0; color: var(--muted); }
+.ideas { display: grid; }
+.ideas li { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0.25rem 1rem; padding: 0.7rem 0; border-top: 1px solid var(--line); }
+.ideas li:first-child { border-top: 0; }
+.verdict { font-size: 0.85rem; font-weight: 500; white-space: nowrap; }
+.new { padding: 0 0.4rem; border-radius: 6px; background: var(--tint); color: var(--on-tint); font-size: 0.7rem; font-weight: 600; }
+@media (max-width: 600px) { .ideas li { grid-template-columns: 1fr; } }

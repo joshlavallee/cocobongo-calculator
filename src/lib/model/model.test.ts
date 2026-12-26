@@ -12,7 +12,7 @@ import { FULL_STRENGTH, offenceLineup, recentShare } from './lineup.ts'
 import type { MarketId } from './markets.ts'
 import { MARKET_IDS } from './markets.ts'
 import { LINE_KEYS, packPlayers, unpackNfl, type NflFile } from './nflFile.ts'
-import { chanceOfReaching, meanForLine } from './projection.ts'
+import { chanceOfReaching, FULLY_LISTED, meanForLine, paceOf, snapTrend, withBooks, type GameLog } from './projection.ts'
 import { bestPicks } from './suggest.ts'
 
 const receiver = (yards: number, catches = 5) => LINE_KEYS.map((key) => ({ tg: 8, rc: catches, cy: yards }[key as string] ?? 0))
@@ -23,6 +23,7 @@ const file: NflFile = {
     ['2', 'Sam Other', 'WR', 'BBB', Array.from({ length: 12 }, (_, index) => [2026, index + 4, 'BBB', 'CCC', 0, [40, 14, 2, 0], ...receiver(80)])],
   ]),
   regulars: [['90', 'Cory Corner', 'BBB', 'CB', 0.9, 0.95, 0], ['91', 'Gone Guard', 'BBB', 'G', 0.05, 0.9, 9]],
+  pace: { AAA: 0.05, BBB: -0.05 },
   defences: { AAA: { 'recYds:WR': [1.2, 1, 1] }, BBB: { 'recYds:WR': [1, 1, 1] } },
 }
 const data = unpackNfl(file)
@@ -52,6 +53,39 @@ describe('chances', () => {
   })
   it('splits the total by the spread', () => {
     expect(impliedTotals(44, -4)).toEqual({ home: 24, away: 20 })
+  })
+})
+
+describe('time on the field and pace', () => {
+  const logs = (shares: number[]): GameLog[] => shares.map((sn, index) => ({ season: 2026, week: index + 1, team: 'AAA', opponent: 'BBB', home: true, line: { pa: 0, pc: 0, py: 0, pt: 0, ra: 0, ry: 0, rt: 0, tg: 0, rc: 0, cy: 0, ct: 0, ay: 0, sn } }))
+  it('rises with a growing role, falls with a shrinking one, and skips games nobody recorded', () => {
+    expect(snapTrend(logs([30, 30, 30, 80, 85]), 2026)).toBeGreaterThan(0.1)
+    expect(snapTrend(logs([85, 85, 85, 30, 25]), 2026)).toBeLessThan(-0.1)
+    expect(snapTrend(logs([0, 0, 0]), 2026)).toBe(0)
+    expect(snapTrend(logs([60, 60, 0, 60]), 2026)).toBeCloseTo(snapTrend(logs([60, 60, 60]), 2026), 5)
+  })
+  it('calls a team typical until it has played', () => {
+    expect(paceOf([])).toBe(0)
+    expect(paceOf([75, 75, 75])).toBeGreaterThan(0)
+  })
+})
+
+describe('what the sportsbook gives away', () => {
+  const fit = FIT['recYds:WR']!
+  const signals = { unlisted: { recYds: 0.6 }, backYards: 0.5 }
+  it('cuts players it left out, unless told not to follow it', () => {
+    const view = { line: null, isUnlisted: true, yardsGap: null }
+    expect(withBooks(fit, 'recYds', 50, 50, view, signals, 0.6).mean).toBeCloseTo(30)
+    expect(withBooks(fit, 'recYds', 50, 50, view, signals, 0.6, 0).mean).toBe(50)
+  })
+  it('only calls someone left out once most of the game is listed', () => {
+    const others = (count: number) => Object.fromEntries(Array.from({ length: count }, (_, index) => [`x${index}|recYds`, 40]))
+    const few = yards(find({ bookLines: others(3) }))
+    const full = yards(find({ bookLines: others(FULLY_LISTED) }))
+    expect(few.isUnlisted).toBe(false)
+    expect(full.isUnlisted).toBe(true)
+    expect(full.mean).toBeLessThan(few.mean)
+    expect(reasonsFor(full).some(({ text }) => text.includes('left this player out'))).toBe(true)
   })
 })
 

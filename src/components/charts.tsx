@@ -223,3 +223,22 @@ export function LossBars({ counts }: { counts: { misses: number; tickets: number
     </ul>
   )
 }
+
+/** One bar per row, longest first, with the number always printed. */
+export function ShareBars({ rows, digits = 0, isWhole = false }: { rows: { key: string; label: string; share: number }[]; digits?: number; /** The track is 100%, not the longest bar. */ isWhole?: boolean }) {
+  const widest = isWhole ? 1 : Math.max(0.01, ...rows.map(({ share }) => share))
+  return (
+    <ul className={`${styles.bars} ${styles.shares}`}>
+      {rows.map(({ key, label, share }) => {
+        const text = share <= 0.005 && digits === 0 ? 'none' : `${(share * 100).toFixed(digits)}%`
+        return (
+          <li key={key} className={styles.bar} title={`${label}: ${text}`}>
+            <span>{label}</span>
+            <span className={styles.barTrack} data-whole={isWhole} aria-hidden="true"><i className={styles.barFill} style={{ left: 0, width: `${Math.max(0, share / widest) * 100}%`, background: 'var(--primary)', borderRadius: '0 4px 4px 0' }} /></span>
+            <output>{text}</output>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}

@@ -19,8 +19,8 @@
 .main { max-width: 1400px; margin: 0 auto; padding: 1.75rem 1rem 3rem; }
 .menu { display: none; }
 .menu > button { width: 38px; padding: 0; }
-/* The full bar needs about 1060px, so an upright tablet gets the menu and a sideways one the bar. */
-@media (max-width: 1079px) {
+/* The full bar needs about 1160px, so an upright tablet gets the menu and a sideways one the bar. */
+@media (max-width: 1179px) {
   .bar { flex-wrap: nowrap; gap: 0.5rem; }
   .nav { display: none; }
   .menu { display: block; }

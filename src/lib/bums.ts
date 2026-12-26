@@ -1,5 +1,6 @@
 import type { Leg, Position, Ticket } from '../types.ts'
 import type { LegMarket } from './model/markets.ts'
+import type { GoalLineFile } from './goalLine.ts'
 import { exitKey, unpackExits, type Exit, type PackedExit } from './exits.ts'
 import { CLOSE_CARRY, PLAY_KINDS, type KeyPlay, type PlayKind } from './keyPlays.ts'
 import { weekFromNumber, weekLabel, weekNumber } from './season.ts'
@@ -16,11 +17,13 @@ export interface BumFile {
   players: [id: string, name: string, position: Position, team: string, games: PackedGame[]][]
   /** Missing from files saved before December 2026. */
   exits?: PackedExit[]
+  /** By team, this season. Missing from files saved before December 26, 2026. */
+  goalLine?: GoalLineFile
 }
 
 export interface BumGame { season: number; week: number; opponent: string; touchdowns: number; catches: number; receivingYards: number; rushingYards: number; plays: KeyPlay[] }
 export interface BumPlayer { id: string; name: string; position: Position; team: string; games: BumGame[] }
-export interface BumData { updatedAt: string; season: number; chartedThrough: number; players: BumPlayer[]; /** Who left which game hurt, by exitKey. */ exits: Map<string, Exit> }
+export interface BumData { updatedAt: string; season: number; chartedThrough: number; players: BumPlayer[]; /** Who left which game hurt, by exitKey. */ exits: Map<string, Exit>; goalLine?: GoalLineFile }
 
 export const packGame = (game: BumGame): PackedGame => [
   game.season, game.week, game.opponent, game.touchdowns, game.catches, game.receivingYards, game.rushingYards,

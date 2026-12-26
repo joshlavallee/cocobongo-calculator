@@ -50,3 +50,7 @@
 .chip small { display: flex; align-items: center; gap: 0.3rem; color: var(--muted); }
 .chip[aria-pressed='true'] { background: var(--tint); border-color: var(--primary); }
 .pastGame { padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius-inner); }
+.goalLine { display: grid; gap: 0.35rem; padding: 0.7rem 0.9rem; border-left: 3px solid var(--warn); border-radius: 6px; background: color-mix(in oklab, var(--warn) 9%, transparent); font-size: 0.9rem; }
+.goalLine h3 { font-size: 1rem; }
+.goalLine ul { display: grid; gap: 0.3rem; }
+.goalLine small { color: var(--muted); }

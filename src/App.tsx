@@ -14,6 +14,7 @@ const StatsPage = lazy(() => import('./pages/StatsPage.tsx'))
 const ResearchPage = lazy(() => import('./pages/ResearchPage.tsx'))
 const BumsPage = lazy(() => import('./pages/BumsPage.tsx'))
 const GroupPage = lazy(() => import('./pages/GroupPage.tsx'))
+const ModelPage = lazy(() => import('./pages/ModelPage.tsx'))
 const PlaybookPage = lazy(() => import('./pages/PlaybookPage.tsx'))
 
 const NAVIGATION = [
@@ -24,6 +25,7 @@ const NAVIGATION = [
   { page: 'bums', label: 'Bums & Bans', href: '#/bums' },
   { page: 'group', label: 'Group', href: '#/group' },
   { page: 'playbook', label: 'Playbook', href: '#/playbook' },
+  { page: 'model', label: 'Our Model', href: '#/model' },
 ] as const
 
 export function App() {
@@ -84,6 +86,8 @@ function Page({ route }: { route: Route }) {
       return <ResearchPage />
     case 'group':
       return <GroupPage />
+    case 'model':
+      return <ModelPage />
     case 'playbook':
       return <PlaybookPage section={route.section} />
   }

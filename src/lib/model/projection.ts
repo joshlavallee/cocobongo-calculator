@@ -35,6 +35,8 @@ export interface Conditions {
   /** True under a roof, null when unknown. */
   roof: boolean | null
   weather: Weather | null
+  /** How many plays each side usually runs, from paceOf. More plays mean more chances for everyone. */
+  pace?: { own: number; opponent: number } | undefined
 }
 
 /** Actual over expected production allowed to a position, already pulled toward 1. */
@@ -46,9 +48,9 @@ export interface DefenceRating {
 }
 
 export type FeatureId =
-  | 'form' | 'usage' | 'depth' | 'defence' | 'defenceSite' | 'defenceRole'
+  | 'form' | 'usage' | 'snaps' | 'depth' | 'defence' | 'defenceSite' | 'defenceRole'
   | 'targetsGone' | 'carriesGone' | 'backupQb' | 'blockers' | 'corners' | 'cornersTop' | 'safeties' | 'front'
-  | 'points' | 'favoured'
+  | 'points' | 'favoured' | 'ownPace' | 'opponentPace'
   | 'roof' | 'rain' | 'heavyRain' | 'snow' | 'wind' | 'home'
 
 export type FactorId = 'form' | 'matchup' | 'teammates' | 'defenders' | 'scoring' | 'weather' | 'venue'
@@ -56,11 +58,11 @@ export type FactorWeights = Record<FactorId, number>
 export const DEFAULT_WEIGHTS: FactorWeights = { form: 1, matchup: 1, teammates: 1, defenders: 1, scoring: 1, weather: 1, venue: 1 }
 
 const FACTOR_FEATURES: Record<FactorId, readonly FeatureId[]> = {
-  form: ['form', 'usage', 'depth'],
+  form: ['form', 'usage', 'snaps', 'depth'],
   matchup: ['defence', 'defenceSite', 'defenceRole'],
   teammates: ['targetsGone', 'carriesGone', 'backupQb', 'blockers'],
   defenders: ['corners', 'cornersTop', 'safeties', 'front'],
-  scoring: ['points', 'favoured'],
+  scoring: ['points', 'favoured', 'ownPace', 'opponentPace'],
   weather: ['roof', 'rain', 'heavyRain', 'snow', 'wind'],
   venue: ['home'],
 }
@@ -70,6 +72,8 @@ export const FEATURE_IDS = Object.values(FACTOR_FEATURES).flat()
 export interface MarketFit {
   prior: number
   scale: number
+  /** Above 0 when players with a high average do even better than it says, and those with a low one worse. */
+  stretch?: number
   effects: Partial<Record<FeatureId, number>>
   /** Counts: how much more spread out than chance alone. Yards: typical share of the projection reached. */
   spread: number | { at: number; ratios: number[] }[]
@@ -105,7 +109,23 @@ function weightedAverage(
   return total / weight
 }
 
-export interface Baseline { average: number; form: number; usage: number }
+/** Whether the player is on the field more than usual lately. It shows a changing role before the numbers do. */
+export function snapTrend(logs: GameLog[], season: number): number {
+  const known = logs.filter(({ line }) => line.sn)
+  const share = ({ sn = 0 }: StatLine) => sn / 100
+  const usual = weightedAverage(known, season, share, 0.92, 0.4, 0.4, 1)
+  const recent = weightedAverage(known, season, share, 0.6, 0.4, usual, 1)
+  return Math.max(-1, Math.min(1, Math.log((recent + 0.05) / (usual + 0.05))))
+}
+
+const TYPICAL_PLAYS = 62
+/** Passes and carries per game over a team's last 8 games this season, compared with a typical team. */
+export function paceOf(plays: number[]): number {
+  const recent = plays.slice(-8)
+  return Math.log((recent.reduce((sum, count) => sum + count, 0) + 2 * TYPICAL_PLAYS) / (recent.length + 2) / TYPICAL_PLAYS)
+}
+
+export interface Baseline { average: number; form: number; usage: number; snaps: number }
 
 /** `logs` run oldest to newest and must stop before the game being projected. */
 export function baseline(logs: GameLog[], season: number, market: MarketId, prior: number): Baseline {
@@ -118,7 +138,7 @@ export function baseline(logs: GameLog[], season: number, market: MarketId, prio
   const work = WORK[market]
   const usage = work ? weightedAverage(logs, season, work, 0.85, 0.4, average, 1) : average
   const ratio = (value: number) => Math.log(Math.min(Math.max(value / average, 0.3), 3))
-  return { average, form: average > 0 ? ratio(recent) : 0, usage: average > 0 ? ratio(usage) : 0 }
+  return { average, form: average > 0 ? ratio(recent) : 0, usage: average > 0 ? ratio(usage) : 0, snaps: snapTrend(logs, season) }
 }
 
 const TYPICAL_POINTS = 22
@@ -133,6 +153,7 @@ export function features(base: Baseline, conditions: Conditions, defence: Defenc
   return {
     form: base.form,
     usage: base.usage,
+    snaps: base.snaps,
     defence: defence ? Math.log(defence.overall) : 0,
     defenceSite: defence ? Math.log(defence.atSite) : 0,
     defenceRole: defence ? Math.log(defence.forRole) : 0,
@@ -147,6 +168,8 @@ export function features(base: Baseline, conditions: Conditions, defence: Defenc
     front: lineup.front,
     points: teamPoints !== null && teamPoints > 0 ? Math.log(teamPoints / TYPICAL_POINTS) : 0,
     favoured: favouredBy === null ? 0 : Math.max(-2, Math.min(2, favouredBy / 7)),
+    ownPace: conditions.pace?.own ?? 0,
+    opponentPace: conditions.pace?.opponent ?? 0,
     roof: roof ? 1 : 0,
     rain: rain >= 0.1 && rain < 1 ? 1 : 0,
     heavyRain: rain >= 1 ? 1 : 0,
@@ -155,6 +178,9 @@ export function features(base: Baseline, conditions: Conditions, defence: Defenc
     home: home === null ? 0 : home ? 0.5 : -0.5,
   }
 }
+
+/** What the player does in an ordinary game, before anything about this one. */
+export const usualMean = (fit: MarketFit, average: number) => average * fit.scale * (average / fit.prior) ** (fit.stretch ?? 0)
 
 export interface Projection { mean: number; average: number; factors: Record<FactorId, number> }
 
@@ -169,7 +195,7 @@ export function project(
       return [factor, Math.exp(strength * weights[factor])]
     }),
   ) as Record<FactorId, number>
-  const mean = FACTOR_IDS.reduce((product, factor) => product * factors[factor], base.average * fit.scale)
+  const mean = FACTOR_IDS.reduce((product, factor) => product * factors[factor], usualMean(fit, base.average))
   return { mean, average: base.average, factors }
 }
 
@@ -242,9 +268,36 @@ export function blendWithLine(fit: MarketFit, own: number, bookLine: number, tru
 
 /** With no line to beat, measures the lift over the player's ordinary game, and trusts it half as much. */
 export function liftOverUsual(fit: MarketFit, mean: number, average: number): number {
-  const usual = average * fit.scale
+  const usual = usualMean(fit, average)
   const line = Math.max(1, Math.round(usual))
   return (chanceOfReaching(fit, mean, line) - chanceOfReaching(fit, usual, line)) / 2
+}
+
+/** What the sportsbook says about a player beyond this prop's own line. Measured by scripts/fit-model.ts. */
+export interface BookSignals {
+  /** What players usually do, as a share of our projection, when the game's lines are up and theirs is missing. */
+  unlisted: Partial<Record<MarketId, number>>
+  /** How far a running back's touchdowns follow the sportsbook's view of his yards. */
+  backYards: number
+}
+/** Lines go up a few players at a time. With this many listed in a game, someone missing was left out on purpose. */
+export const FULLY_LISTED = 11
+
+export interface BookView {
+  line: number | null
+  /** True when the game is fully listed without this player. */
+  isUnlisted: boolean
+  /** The sportsbook's view of a running back's yards over ours, as a log. Only for touchdowns, which have no line we can see. */
+  yardsGap: number | null
+}
+
+/** Our projection after hearing the sportsbook out. `follow` is 1 as measured, and 0 ignores it. */
+export function withBooks(fit: MarketFit, market: MarketId, own: number, average: number, view: BookView, signals: BookSignals, trust: number, follow = 1): Blend {
+  if (view.line !== null) return blendWithLine(fit, own, view.line, Math.min(1, trust * follow))
+  const mean = view.isUnlisted
+    ? own * (signals.unlisted[market] ?? 1) ** Math.min(1, follow)
+    : own * Math.exp(Math.min(1, signals.backYards * follow) * (view.yardsGap ?? 0))
+  return { mean, edge: liftOverUsual(fit, mean, average) }
 }
 
 /** The alternate lines a sportsbook is likely to offer around a projection. */
