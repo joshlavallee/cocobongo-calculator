@@ -88,6 +88,18 @@ export interface ChannelPeople {
   isComplete: boolean
 }
 
+async function namesIn(guildId: string, userIds: string[]): Promise<Map<string, string>> {
+  const found = await Promise.all([...new Set(userIds)].map((userId) => get<GuildMember>(`/guilds/${guildId}/members/${userId}`).then((member) => [[userId, nameOf(member)] as const], () => [])))
+  return new Map(found.flat())
+}
+
+/** Display names of the people who posted. Anyone who has left the server is missing. */
+export async function namesOf(channel: string, userIds: string[]): Promise<Map<string, string>> {
+  if (userIds.length === 0) return new Map()
+  const { guild_id: guildId } = await get<{ guild_id: string }>(`/channels/${channel}`)
+  return namesIn(guildId, userIds)
+}
+
 /** Everyone a channel was shared with. Discord only lists members to bots with "Server Members Intent" turned on. */
 export async function peopleIn(channel: string, posters: string[]): Promise<ChannelPeople> {
   const { guild_id: guildId, permission_overwrites: rules } = await get<{ guild_id: string; permission_overwrites: ChannelRule[] }>(`/channels/${channel}`)
@@ -96,7 +108,6 @@ export async function peopleIn(channel: string, posters: string[]): Promise<Chan
     const people = members.filter(({ user, roles: own }) => !user.bot && isInChannel(guildId, rules, { userId: user.id, roles: own }))
     return { names: new Map(people.map((member) => [member.user.id, nameOf(member)])), isComplete: true }
   } catch {
-    const found = await Promise.all([...new Set(posters)].map((userId) => get<GuildMember>(`/guilds/${guildId}/members/${userId}`).then((member) => [[userId, nameOf(member)] as const], () => [])))
-    return { names: new Map(found.flat()), isComplete: false }
+    return { names: await namesIn(guildId, posters), isComplete: false }
   }
 }

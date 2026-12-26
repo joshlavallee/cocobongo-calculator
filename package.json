@@ -16,6 +16,7 @@
     "scores": "node --experimental-strip-types --no-warnings scripts/save-scores.ts",
     "bot": "node --experimental-strip-types --no-warnings scripts/save-bot.ts",
     "discord": "node --experimental-strip-types --no-warnings scripts/post-discord.ts",
+    "ideas": "node --experimental-strip-types --no-warnings scripts/collect-ideas.ts",
     "updates": "node --experimental-strip-types --no-warnings scripts/post-updates.ts",
     "discord-tickets": "node --experimental-strip-types --no-warnings scripts/discord-tickets.ts",
     "tickets": "node --experimental-strip-types --no-warnings scripts/read-tickets.ts",

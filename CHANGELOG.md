@@ -6,6 +6,25 @@ What the group will notice, newest first. Every night at 10 PM Winnipeg time the
 - An entry is posted once. Editing it later doesn't post it again.
 - Keep an entry under 2,000 characters, Discord's limit. A test checks this.
 
+## 2026-12-26: Send us your ideas
+
+### 💡 Suggest something
+- Post in #cocobongo-updates and start your message with **Idea:**, like "Idea: show kickers too"
+- The bot collects them every night at about 10 PM Winnipeg time, just before the updates go out
+- Every idea waits in a queue until we've talked about it. Nothing gets lost
+
+### What the marks on your message mean
+- 💡 Saved
+- 🛠️ Planned
+- ✅ It's on the site
+- ❌ We talked about it and passed
+
+Heads up: ideas are kept on the project's public GitHub page with your display name.
+
+### ✨ Also new
+- Kickoff times stand out more in the bot's ticket
+- Each day of games shows how many there are
+
 ## 2026-12-26: The big rebuild
 
 The whole site has been rebuilt around our weekly ticket.

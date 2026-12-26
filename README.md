@@ -106,8 +106,9 @@ The site updates a few minutes later. In the repository's settings, Pages must h
 
 ## Discord
 
-One bot does four jobs. None runs until it is set up.
+One bot does five jobs. None runs until it is set up.
 
+- **Collects ideas.** Messages in the updates channel that start with `Idea:` become GitHub issues with the `idea` label, every night before the update goes out. Open ones are the queue. Add the `planned` label to accept one. Close it as completed once it ships, or as not planned to discard it. The bot shows each step on the Discord message (💡 🛠️ ✅ ❌) the next time it runs.
 - **Posts what's new.** Add an entry to `CHANGELOG.md` with each change people will notice. At 10 PM Winnipeg time, `.github/workflows/updates.yml` posts the entries that aren't in the updates channel yet (`DISCORD_UPDATES_CHANNEL`). Run that workflow by hand to post sooner.
 - **Reads the group's ticket.** In Bet365, open the ticket under My Bets, tap Share and send it to the tickets channel. From an hour before a game until it ends, on any day, `.github/workflows/watch.yml` looks for new posts every 10 minutes. The daily publish catches the rest. GitHub's timers can be hours late, so the watcher wakes every half hour, waits when a game is less than about 4 hours away, and then does its own timing. Once the site is updated, the bot marks the post ✅ and replies with every pick it read, or marks it ⚠️ and says why it couldn't. On Sunday at 10 AM Winnipeg time it tags whoever's turn it is to place the ticket, unless it is already in. If there is still no ticket by 1:15 PM, it asks once more. Who gets tagged is in `DISCORD_ACCOUNTS` in `src/lib/schedule.ts`. Those keys are made with the bot's token, so after a token reset it goes by display name until they are updated.
 - **Reads everyone's own tickets** from a second channel, on the same schedule. See [Personal tickets](#personal-tickets).

@@ -1,4 +1,4 @@
-name: Post updates to Discord
+name: Collect ideas and post updates
 on:
   schedule:
     # Every night at about 10 PM in Winnipeg, which stays 5 hours behind UTC all year. GitHub can start it late.
@@ -7,6 +7,8 @@ on:
 
 permissions:
   contents: read
+  # Suggestions are kept as issues.
+  issues: write
 
 # Two at once could both post the same entry.
 concurrency:
@@ -22,7 +24,14 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: npm run updates
+      - run: npm run ideas
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_UPDATES_CHANNEL: ${{ vars.DISCORD_UPDATES_CHANNEL }}
+      # Trouble with the ideas shouldn't hold back an update.
+      - if: always()
+        run: npm run updates
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_TICKETS_CHANNEL: ${{ vars.DISCORD_TICKETS_CHANNEL }}

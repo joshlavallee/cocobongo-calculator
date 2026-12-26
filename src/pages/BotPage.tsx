@@ -1,4 +1,5 @@
 import { BotHowTo, CHANNELS } from '../components/BotHowTo.tsx'
+import { IDEA_MARKS } from '../lib/ideas.ts'
 import { LEG_MARKET_IDS, LEG_MARKETS } from '../lib/model/markets.ts'
 import styles from './ModelPage.module.css'
 import ui from '../ui.module.css'
@@ -32,7 +33,18 @@ export default function BotPage() {
         <p>Every night at about 10 PM Winnipeg time, the bot posts what changed on the site in <b>#cocobongo-updates</b>. If nothing changed, it stays quiet.</p>
       </section>
       <section className={`${ui.card} ${ui.tight}`}>
-        <h3>What its marks mean</h3>
+        <h3>Suggest an idea</h3>
+        <p>Post it in <b>#cocobongo-updates</b> and start with <b>Idea:</b>, such as "Idea: show kickers too". The bot collects them every night at about 10 PM, and we go through the list together. Its marks on your message show where it got to:</p>
+        <ul className={ui.tight}>
+          <li><b>{IDEA_MARKS.queue} Saved.</b> It's in the queue until we talk about it.</li>
+          <li><b>{IDEA_MARKS.planned} Planned.</b> We're going to build it.</li>
+          <li><b>{IDEA_MARKS.shipped} Done.</b> It's on the site.</li>
+          <li><b>{IDEA_MARKS.discarded} Not this time.</b> We talked about it and passed.</li>
+        </ul>
+        <p className={ui.muted}>Ideas and display names are public on <a href="https://github.com/joshlavallee/cocobongo-calculator/issues?q=is%3Aissue+label%3Aidea" target="_blank" rel="noreferrer">the project's list on GitHub</a>.</p>
+      </section>
+      <section className={`${ui.card} ${ui.tight}`}>
+        <h3>What its marks on a ticket mean</h3>
         <ul className={ui.tight}>
           <li><b>✅ It's on the site.</b> The reply lists every pick. Reload the page if you don't see it within 10 minutes.</li>
           <li><b>⚠️ It couldn't use the ticket.</b> The reply says why. Post it again once that's fixed, because it won't look at the same post twice.</li>

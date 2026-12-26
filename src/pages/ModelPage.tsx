@@ -28,7 +28,7 @@ export default function ModelPage() {
       <Ideas />
       <section className={`${ui.card} ${ui.tight}`}>
         <h3>Suggest a change</h3>
-        <p>Got a theory? Post it in Discord with three things: what you noticed, which kind of prop it should change, and whether it should raise or lower the chance.</p>
+        <p>Got a theory? Post it in <b>#cocobongo-updates</b> on Discord, starting with <b>Idea:</b>. Include three things: what you noticed, which kind of prop it should change, and whether it should raise or lower the chance.</p>
         <p className={ui.muted}>An idea gets in if it makes the estimates more accurate on games the model has not seen. To try your own mix today, open <b>Tune the algorithm</b> on <a href="#/">This Week</a>. It only changes your screen.</p>
       </section>
     </div>
