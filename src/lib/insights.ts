@@ -7,29 +7,40 @@ import { weekNumber } from './season.ts'
 import { ticketResult } from './tickets.ts'
 
 /** A settled leg with the facts of the game it was played in, when we have them. */
-export interface SettledLeg { leg: Leg; ticket: Ticket; hit: boolean; log: PlayerLog | null }
+export interface SettledLeg {
+  leg: Leg; ticket: Ticket; hit: boolean; log: PlayerLog | null
+  /** Where the game was. Comes from a teammate when the player has no stats that week. */
+  place: Pick<PlayerLog, 'home' | 'roof' | 'weather'> | null
+}
 
 const logOf = (player: PlayerHistory | undefined, ticket: Ticket) =>
   player?.logs.find((log) => log.season === ticket.season && log.week === weekNumber(ticket)) ?? null
 
+const teamGame = (season: number, week: number, team: string | null) => `${season}|${week}|${team}`
+
 export function settledLegs(tickets: Ticket[], data: NflData | undefined): SettledLeg[] {
+  const places = new Map(data?.players?.flatMap(({ logs }) => logs.map((log) => [teamGame(log.season, log.week, log.team), log] as const)))
   return tickets.flatMap((ticket) =>
     ticket.legs
       .filter((leg) => leg.result === 'hit' || leg.result === 'miss')
-      .map((leg) => ({
-        leg, ticket, hit: leg.result === 'hit',
-        log: (leg.playerId && logOf(data?.byId.get(leg.playerId), ticket)) || null,
-      })),
+      .map((leg) => {
+        const log = (leg.playerId && logOf(data?.byId.get(leg.playerId), ticket)) || null
+        return { leg, ticket, hit: leg.result === 'hit', log, place: log ?? places.get(teamGame(ticket.season, weekNumber(ticket), leg.teamAbbreviation)) ?? null }
+      }),
   )
 }
 
-function conditionLabel({ log }: SettledLeg): string {
-  if (!log) return 'Not known'
-  if (log.roof) return 'Indoors'
-  if (!log.weather) return 'Not known'
-  if (log.weather.snow) return 'Snow'
-  if (log.weather.precipitationMm >= 0.1) return 'Rain'
-  return log.weather.windMph >= 12 ? 'Windy and dry' : 'Calm and dry'
+const NO_WEATHER = 'No weather recorded'
+const NO_SIDE = 'Game total or defender'
+/** Groups that only say something is missing, so they never count as a pattern. */
+const GAPS: ReadonlySet<string> = new Set([NO_WEATHER, NO_SIDE, 'Unknown', 'Not recorded'])
+
+function conditionLabel({ place }: SettledLeg): string {
+  if (place?.roof) return 'Indoors'
+  if (!place?.weather) return NO_WEATHER
+  if (place.weather.snow) return 'Snow'
+  if (place.weather.precipitationMm >= 0.1) return 'Rain'
+  return place.weather.windMph >= 12 ? 'Windy and dry' : 'Calm and dry'
 }
 
 const ODDS_RANGES = [
@@ -49,7 +60,7 @@ export const DIMENSIONS = {
   opponent: { label: 'Against', of: ({ leg }: SettledLeg) => leg.opponentAbbreviation ?? 'Unknown' },
   odds: { label: 'Odds', of: ({ leg }: SettledLeg) => (leg.odds === null ? 'Not recorded' : oddsRangeLabel(leg.odds)) },
   conditions: { label: 'Weather', of: conditionLabel },
-  venue: { label: 'Home or away', of: ({ log }: SettledLeg) => (log ? (log.home ? 'Home' : 'Away') : 'Not known') },
+  venue: { label: 'Home or away', of: ({ place }: SettledLeg) => (place ? (place.home ? 'Home' : 'Away') : NO_SIDE) },
 } as const
 export type DimensionId = keyof typeof DIMENSIONS
 
@@ -94,7 +105,7 @@ export function standouts(legs: SettledLeg[]) {
   const dimensions: DimensionId[] = ['market', 'position', 'player', 'conditions', 'venue', 'odds']
   return dimensions
     .flatMap((dimension) => breakdown(legs, dimension).flatMap(({ expected, ...row }) => (expected === null ? [] : [{ dimension, ...row, expected }])))
-    .filter((row) => row.picks >= MINIMUM_PICKS && !['Not known', 'Unknown', 'Not recorded'].includes(row.label) && (row.low > row.expected || row.high < row.expected))
+    .filter((row) => row.picks >= MINIMUM_PICKS && !GAPS.has(row.label) && (row.low > row.expected || row.high < row.expected))
     .sort((first, second) => Math.abs(second.hitRate - second.expected) * Math.sqrt(second.picks) - Math.abs(first.hitRate - first.expected) * Math.sqrt(first.picks))
     .slice(0, 6)
 }

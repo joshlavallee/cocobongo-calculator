@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { leg, ticket } from '../../test/fixtures.ts'
 import type { Game, KickoffWeather } from '../../types.ts'
-import { nearMisses, settledLegs } from '../insights.ts'
+import { breakdown, nearMisses, settledLegs } from '../insights.ts'
 import { heatOf, reasonsFor, trackRecord } from '../explain.ts'
 import { draftToLeg, findPlayer, parseProp, readSlip } from '../readSlip.ts'
 import { DEFAULT_ALGORITHM } from '../validate.ts'
@@ -237,5 +237,13 @@ Stake To Return`, data, 2026, 10)
     const legs = settledLegs([ticket({ week: 10, legs: [missed] })], data)
     expect(legs[0]?.log?.weather?.precipitationMm).toBe(2)
     expect(nearMisses(legs)[0]?.share).toBeCloseTo(0.8)
+  })
+})
+
+describe('home or away', () => {
+  it("uses the team's game when the player has no stats, and says so when a pick has no side", () => {
+    const pick = (changes: Parameters<typeof leg>[0]) => leg({ result: 'miss', ...changes })
+    const legs = settledLegs([ticket({ week: 10, legs: [pick({ playerId: 'nobody', teamAbbreviation: 'BBB' }), pick({ playerId: null, teamAbbreviation: null, market: 'total' })] })], data)
+    expect(breakdown(legs, 'venue').map(({ label }) => label).sort()).toEqual(['Away', 'Game total or defender'])
   })
 })
