@@ -115,6 +115,17 @@ describe('our tickets', () => {
     const late = ticket({ week: 16, legs: [leg({ result: 'miss' })] })
     expect(judge(file(game(16, { plays: [play('uncharted')] })), [late]).evidence.get('leg-1')).toMatchObject({ reasons: [], isCharted: false })
   })
+  it("explains the bot's misses without calling them ours", () => {
+    const { byId, evidence } = judge(file(bad(3)), [], [missed])
+    expect(evidence.get('leg-1')?.reasons).toEqual(['Dropped a touchdown'])
+    expect(byId.get('1')).toMatchObject({ isOurs: false, burns: [] })
+  })
+  it("waits for a game whose plays aren't published", () => {
+    const pick = (week: number, team: string) => ticket({ week, legs: [leg({ result: 'miss', teamAbbreviation: team })] })
+    const { opponent } = bad(3)
+    expect(judge(file(bad(3)), [pick(3, opponent)]).waiting.size).toBe(0)
+    expect(judge(file(bad(3)), [pick(4, opponent)]).waiting.size).toBe(1)
+  })
   it('counts playoff tickets by the stats week', () => {
     const wildCard = ticket({ seasonType: 3, week: 1, legs: [leg({ result: 'miss' })] })
     expect(judge(file(bad(19)), [wildCard]).byId.get('1')?.burns).toHaveLength(1)

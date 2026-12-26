@@ -224,7 +224,7 @@ function PlayerSearch({ props, onOpen }: { props: Prop[][]; onOpen: (prop: Prop,
       {wanted.length >= 2 && (
         <>
           <p role="status" className={ui.muted}>{matches.length === 0 ? 'No available player matches.' : `${matches.length} shown. Choose one for their heat map.`}</p>
-          <div className={ui.row}>{matches.map((prop) => <button key={prop.player.id} type="button" className={propStyles.chip} onClick={() => onOpen(prop, MARKETS[prop.market].columns[0]!)}>{prop.player.name} · {prop.player.team}&nbsp;<BumTag playerId={prop.player.id} /></button>)}</div>
+          <div className={ui.row}>{matches.map((prop) => <button key={prop.player.id} type="button" className={propStyles.chip} onClick={() => onOpen(prop, MARKETS[prop.market].columns[0]!)}>{prop.player.name} · {prop.player.team}&nbsp;<BumTag playerId={prop.player.id} tip="inButton" /></button>)}</div>
         </>
       )}
     </div>

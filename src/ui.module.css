@@ -26,7 +26,7 @@
 .button:disabled { opacity: 0.55; cursor: not-allowed; }
 .primary { composes: button; background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .tag { padding: 0.05rem 0.5rem; border: 1px solid currentColor; border-radius: 99px; font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
-.badge { display: inline-block; padding: 0 0.32rem; border-radius: 6px; font-size: 0.68rem; font-weight: 600; line-height: 1.45; vertical-align: 0.08em; cursor: help; }
+.badge { display: inline-block; padding: 0 0.32rem; border-radius: 6px; font-size: 0.68rem; font-weight: 600; line-height: 1.45; vertical-align: 0.08em; }
 .field { display: grid; gap: 0.25rem; min-width: 0; font-size: 0.85rem; color: var(--muted); }
 .field > :is(input, select) { color: var(--text); font-size: 0.9375rem; }
 .scroll { overflow-x: auto; }

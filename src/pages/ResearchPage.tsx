@@ -88,7 +88,7 @@ function Reliable({ data }: { data: NflData }) {
           {rows.map(({ player, games, hits, average }) => (
             <li key={player.id} className={propStyles.row}>
               <button type="button" className={propStyles.open} aria-pressed={player === chosen} onClick={() => setChosenId(player.id)}>
-                <span className={propStyles.name}>{player.name} <BumTag playerId={player.id} /> <small>{player.position} {player.team}</small></span>
+                <span className={propStyles.name}>{player.name} <BumTag playerId={player.id} tip="inButton" /> <small>{player.position} {player.team}</small></span>
                 <span className={ui.muted}>averages {average.toFixed(1)}</span>
               </button>
               <span className={propStyles.chance}><b>{hits} of {games}</b><span className={propStyles.meter} aria-hidden="true"><i style={{ width: `${(hits / games) * 100}%` }} /></span></span>

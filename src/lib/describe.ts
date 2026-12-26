@@ -51,5 +51,11 @@ export function weatherSigns(weather: KickoffWeather): Sign[] {
 const SHORT_STATUS: [RegExp, string][] = [
   [/^questionable/i, 'Q'], [/^doubtful/i, 'D'], [/^out/i, 'O'], [/^(probable|expected)/i, 'E'], [/^injured reserve/i, 'IR'], [/^suspen/i, 'SUS'], [/^physically unable/i, 'PUP'], [/^non-football/i, 'NFI'],
 ]
+const STATUS_MEANING: Record<string, string> = {
+  Q: 'Might not play. Check again before kickoff.', D: "Probably won't play.", O: "Won't play.", E: 'Should play.', IR: 'On injured reserve, so out for at least several weeks.',
+  SUS: 'Suspended by the league or team.', PUP: "Not healthy enough to practise, so can't play yet.", NFI: "Out with an injury or illness from outside football.",
+}
+/** What a status means for a pick. */
+export const statusMeaning = (status: string) => STATUS_MEANING[shortStatus(status) ?? ''] ?? null
 /** The usual injury report letters. Null for anything else, such as "Missed last game". */
 export const shortStatus = (status: string) => SHORT_STATUS.find(([pattern]) => pattern.test(status))?.[1] ?? null

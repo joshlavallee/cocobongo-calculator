@@ -3,17 +3,17 @@ import { leg } from '../test/fixtures.ts'
 import type { Evidence } from './bums.ts'
 import type { Exit } from './exits.ts'
 import type { KeyPlay } from './keyPlays.ts'
-import { missReason } from './misses.ts'
+import { missExplanation, missReason } from './misses.ts'
 
 const play = (changes: Partial<KeyPlay>): KeyPlay => ({ kind: 'defended', endZone: true, yards: 5, by: null, ...changes })
 const evidence = (plays: KeyPlay[], reasons: string[] = []) => new Map<string, Evidence>([['leg-1', { reasons, plays, isCharted: true }]])
-const none = { exits: new Map<string, Exit>(), evidence: new Map<string, Evidence>() }
+const none = { exits: new Map<string, Exit>(), evidence: new Map<string, Evidence>(), waiting: new Set<string>() }
 const missed = (changes = {}) => leg({ result: 'miss', actual: 0, ...changes })
 
 describe('why a pick missed', () => {
   it('puts an injury first', () => {
     const exits = new Map<string, Exit>([['leg-1', { isNoted: true, quarter: 1, clock: '9:00', injury: 'Knee', snaps: 0.2 }]])
-    expect(missReason(missed(), { exits, evidence: evidence([play({})]) })).toBe('hurt')
+    expect(missReason(missed(), { ...none, exits, evidence: evidence([play({})]) })).toBe('hurt')
   })
   it('calls a chance at the goal line robbed, but not a drop somewhere else', () => {
     expect(missReason(missed(), { ...none, evidence: evidence([play({})]) })).toBe('robbed')
@@ -29,5 +29,15 @@ describe('why a pick missed', () => {
     expect(missReason(missed({ market: 'recYds', line: 50, actual: 40 }), none)).toBe('close')
     expect(missReason(missed({ market: 'recYds', line: 50, actual: 39 }), none)).toBe('quiet')
     expect(missReason(missed({ modelProbability: 0.2 }), none)).toBe('unlikely')
+  })
+  it('waits for the plays before calling a game quiet, but not before calling it close', () => {
+    const waiting = new Set(['leg-1'])
+    expect(missReason(missed(), { ...none, waiting })).toBe('waiting')
+    expect(missReason(missed({ market: 'recYds', line: 50, actual: 45 }), { ...none, waiting })).toBe('close')
+  })
+  it("explains itself with the pick's own numbers", () => {
+    expect(missExplanation(missed({ market: 'rushRecYds', line: 80, actual: 36, modelProbability: 0.49 }), 'quiet')).toEqual([
+      'A fair pick that never got going.', 'Finished with 36 of the 80 rushing & receiving yards needed.', 'We gave this a 49% chance before the game.',
+    ])
   })
 })

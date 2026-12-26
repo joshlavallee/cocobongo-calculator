@@ -1,12 +1,13 @@
+import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { bumsQuery } from '../api/queries.ts'
-import { CARRIES_NEEDED, playText, strikeWeek, VERDICTS, worstFirst, type Evidence, type Standing } from '../lib/bums.ts'
+import { CARRIES_NEEDED, playText, strikeWeek, VERDICTS, worstFirst, type Evidence, type Standing, type Verdicts } from '../lib/bums.ts'
 import { exitText } from '../lib/exits.ts'
-import { MISS_REASONS, missReason, type MissReason } from '../lib/misses.ts'
+import { MISS_REASONS, missExplanation, missReason } from '../lib/misses.ts'
 import { CLOSE_CARRY, PLAY_KINDS } from '../lib/keyPlays.ts'
-import { weekFromNumber, weekLabel } from '../lib/season.ts'
 import { useBums } from '../state/bums.tsx'
 import type { Leg } from '../types.ts'
+import { Tip, type TipMode } from './Tip.tsx'
 import styles from './Bums.module.css'
 import ui from '../ui.module.css'
 
@@ -17,28 +18,36 @@ interface BumBadgeProps {
   /** One of our picks this season: a solid label instead of an outline. */
   isOurs: boolean
   burnedUs: boolean
-  title?: string | undefined
+  /** What it means for this player. Without it, the label explains nothing. */
+  text?: ReactNode
+  tip?: TipMode | undefined
 }
 
 /** Orange for a bum, red for a ban. */
-export function BumBadge({ status, isOurs, burnedUs, title }: BumBadgeProps) {
+export function BumBadge({ status, isOurs, burnedUs, text, tip = 'own' }: BumBadgeProps) {
   return (
-    <span className={styles.badge} data-status={status} data-ours={isOurs} title={title}>
+    <Tip className={styles.badge} mode={text ? tip : 'none'} text={text} data-status={status} data-ours={isOurs}>
       <span aria-hidden="true">{status === 'banned' ? '🚔' : '🍑'}</span> {status === 'banned' ? 'BANNED' : 'BUM'}
       {isOurs && <span className="visually-hidden">, one of our picks</span>}
       {burnedUs && <> <span aria-hidden="true">💸</span><span className="visually-hidden">, burned us</span></>}
-    </span>
+    </Tip>
   )
 }
 
 /** The label beside a name. Nothing for players in the clear. */
-export function BumTag({ playerId }: { playerId: string | null }) {
+export function BumTag({ playerId, tip }: { playerId: string | null; tip?: TipMode }) {
   const bums = useBums()
   const standing = playerId === null ? undefined : bums?.byId.get(playerId)
   if (!bums || !standing || standing.status === 'clear') return null
-  const { status, strikes, toGo, isOurs, burns } = standing
-  const title = `${strikes.map((strike) => `${weekLabel(weekFromNumber(bums.season, strike.week))}: ${strike.reasons.join(', ')}`).join('. ')}. ${goodGames(toGo)} to clear.`
-  return <BumBadge status={status} isOurs={isOurs} burnedUs={burns.length > 0} title={title} />
+  const { status, isOurs, burns } = standing
+  const text = (
+    <>
+      <b>{status === 'banned' ? "Banned: wasted another chance before making up for the first" : 'Bum: wasted a real chance'}</b>
+      <Strikes standing={standing} season={bums.season} />
+      {isOurs && <small>One of our picks this season.</small>}
+    </>
+  )
+  return <BumBadge status={status} isOurs={isOurs} burnedUs={burns.length > 0} text={text} tip={tip} />
 }
 
 /** Why a player is a bum, for places with room to say it. */
@@ -48,7 +57,7 @@ export function BumReason({ playerId }: { playerId: string }) {
   if (!bums || !standing || standing.status === 'clear') return null
   return (
     <div className={styles.callout} data-status={standing.status}>
-      <BumTag playerId={playerId} />
+      <BumTag playerId={playerId} tip="none" />
       <Strikes standing={standing} season={bums.season} />
     </div>
   )
@@ -83,16 +92,17 @@ export function MissEvidence({ leg }: { leg: Leg }) {
   const evidence = bums?.evidence.get(leg.id)
   return (
     <>
-      {bums && <MissTag reason={missReason(leg, bums)} />}
+      {bums && <MissTag leg={leg} verdicts={bums} />}
       {exit && <p className={styles.hurt}><span aria-hidden="true">🤕</span> {exitText(exit)}</p>}
       {evidence && <Plays evidence={evidence} />}
     </>
   )
 }
 
-function MissTag({ reason }: { reason: MissReason }) {
-  const { label, why, isLuck } = MISS_REASONS[reason]
-  return <span className={styles.reason} data-luck={isLuck} title={why}>{label}</span>
+function MissTag({ leg, verdicts }: { leg: Leg; verdicts: Verdicts }) {
+  const reason = missReason(leg, verdicts)
+  const { label, isLuck } = MISS_REASONS[reason]
+  return <Tip className={styles.reason} data-luck={isLuck} text={<><b>{label}</b>{missExplanation(leg, reason).map((line) => <span key={line}>{line}</span>)}</>}>{label}</Tip>
 }
 
 function Plays({ evidence }: { evidence: Evidence }) {
@@ -113,7 +123,7 @@ export function BumCards({ standings, season }: { standings: Standing[]; season:
     <ul className={styles.cards}>
       {standings.map((standing) => (
         <li key={standing.player.id} className={styles.callout} data-status={standing.status}>
-          <div className={ui.between}><b>{standing.player.name} <small>{standing.player.position} · {standing.player.team}</small></b><BumTag playerId={standing.player.id} /></div>
+          <div className={ui.between}><b>{standing.player.name} <small>{standing.player.position} · {standing.player.team}</small></b><BumTag playerId={standing.player.id} tip="none" /></div>
           <Strikes standing={standing} season={season} />
         </li>
       ))}

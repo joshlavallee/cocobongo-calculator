@@ -68,7 +68,7 @@ export function BotTicket({ props, games, started, startsOpen, onOpen }: BotTick
                         // A finger can't hover, so the first tap explains and the button inside opens the player.
                         onClick={(event) => { if (usedTouch.current) show(event.currentTarget, true); else { setFocus(null); onOpen(prop, line) } }}
                       >
-                        <span className={styles.name}><b>{prop.player.name}</b> <BumTag playerId={prop.player.id} /> <DueTag due={prop.due} market={prop.market} /> {lineText(prop.market, line)}</span>
+                        <span className={styles.name}><b>{prop.player.name}</b> <BumTag playerId={prop.player.id} tip="none" /> <DueTag due={prop.due} market={prop.market} tip="none" /> {lineText(prop.market, line)}</span>
                         <span className={heatStyles.chip} data-heat={heatOf(chance).level}>{formatPercent(chance)}</span>
                         <small>{prop.player.team} {prop.isHome ? 'vs' : 'at'} {prop.opponent.abbreviation} · {prop.player.position} · averages {prop.average.toFixed(1)}{prop.market === 'td' && ` ${MARKETS.td.unit}s`}</small>
                       </button>

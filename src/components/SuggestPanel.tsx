@@ -62,7 +62,7 @@ export function SuggestPanel({ games, style, onStyle, markets, onMarkets, onOpen
             {picks.map(({ prop, line, chance: legChance }) => (
               <li key={prop.key} className={styles.row} style={{ gridTemplateColumns: 'minmax(0, 1fr) auto' }}>
                 <button type="button" className={styles.open} onClick={() => onOpen(prop, line)}>
-                  <span className={styles.name}>{prop.player.name} <BumTag playerId={prop.player.id} /> <DueTag due={prop.due} market={prop.market} /> <small>{prop.game.away.abbreviation} at {prop.game.home.abbreviation}</small></span>
+                  <span className={styles.name}>{prop.player.name} <BumTag playerId={prop.player.id} tip="inButton" /> <DueTag due={prop.due} market={prop.market} tip="inButton" /> <small>{prop.game.away.abbreviation} at {prop.game.home.abbreviation}</small></span>
                   <span className={styles.prop}>{lineText(prop.market, line)}</span>
                 </button>
                 <span className={heatStyles.chip} data-heat={heatOf(legChance).level}>{formatPercent(legChance)}</span>

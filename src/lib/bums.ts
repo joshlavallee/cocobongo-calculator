@@ -143,15 +143,22 @@ export interface Verdicts {
   chartedThrough: number
   /** Everyone who is a bum or banned now, or has burned us this season. */
   byId: Map<string, Standing>
-  /** What went wrong on each of our missed picks, by pick id. */
+  /** What went wrong on each missed pick, ours or the bot's, by pick id. */
   evidence: Map<string, Evidence>
-  /** Our missed picks whose player left the game hurt, by pick id. */
+  /** Missed picks whose player left the game hurt, by pick id. */
   exits: Map<string, Exit>
+  /** Missed picks from games whose plays haven't been published yet, by pick id. */
+  waiting: Set<string>
 }
 
-export function judge(data: BumData, tickets: Ticket[]): Verdicts {
-  const picks = tickets.flatMap((ticket) => ticket.legs.flatMap((leg) => (leg.playerId ? [{ season: ticket.season, week: weekNumber(ticket), leg, playerId: leg.playerId }] : [])))
-  const picksById = Map.groupBy(picks, ({ playerId }) => playerId)
+const teamGame = (season: number, week: number, team: string | null) => `${season}|${week}|${team}`
+
+/** The bot's misses are explained like ours, but only our own tickets decide who burned us. */
+export function judge(data: BumData, tickets: Ticket[], botTickets: Ticket[] = []): Verdicts {
+  const picksOn = (from: Ticket[]) => from.flatMap((ticket) => ticket.legs.flatMap((leg) => (leg.playerId ? [{ season: ticket.season, week: weekNumber(ticket), leg, playerId: leg.playerId }] : [])))
+  const ours = picksOn(tickets)
+  const picks = [...ours, ...picksOn(botTickets)]
+  const picksById = Map.groupBy(ours, ({ playerId }) => playerId)
   const standings = data.players
     .map((player) => standingOf(player, data.season, (picksById.get(player.id) ?? []).filter(({ season }) => season === data.season)))
     .filter(({ status, burns }) => status !== 'clear' || burns.length > 0)
@@ -165,7 +172,10 @@ export function judge(data: BumData, tickets: Ticket[]): Verdicts {
     const exit = leg.result === 'miss' ? data.exits.get(exitKey(playerId, season, week)) : undefined
     return exit ? [[leg.id, exit]] : []
   }))
-  return { season: data.season, chartedThrough: data.chartedThrough, exits, byId: new Map(standings.map((standing) => [standing.player.id, standing])), evidence }
+  // Every team is somebody's opponent, so that says whose games are in.
+  const published = new Set(data.players.flatMap(({ games }) => games.map(({ season, week, opponent }) => teamGame(season, week, opponent))))
+  const waiting = new Set(picks.filter(({ season, week, leg }) => leg.result === 'miss' && leg.teamAbbreviation !== null && !published.has(teamGame(season, week, leg.teamAbbreviation))).map(({ leg }) => leg.id))
+  return { season: data.season, chartedThrough: data.chartedThrough, exits, waiting, byId: new Map(standings.map((standing) => [standing.player.id, standing])), evidence }
 }
 
 /** Banned first, then whoever cost us picks, then the latest offence. */

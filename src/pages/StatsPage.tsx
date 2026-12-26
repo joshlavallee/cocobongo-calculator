@@ -88,12 +88,13 @@ function Misses({ legs }: { legs: SettledLeg[] }) {
   if (!bums || missed.length === 0) return null
   const byReason = Map.groupBy(missed, ({ leg }) => missReason(leg, bums))
   const unlucky = missed.filter(({ leg }) => MISS_REASONS[missReason(leg, bums)].isLuck).length
+  const waiting = byReason.get('waiting')?.length ?? 0
   return (
     <section className={`${ui.card} ${ui.tight}`}>
       <h3>Bad luck or bad pick?</h3>
-      <p>{unlucky} of our {missed.length} misses had bad luck behind them. The other {missed.length - unlucky} never really got a chance.</p>
+      <p>{unlucky} of our {missed.length} misses had bad luck behind them. {missed.length - unlucky - waiting} never really got a chance.{waiting > 0 && ` It's too early to say for ${waiting}.`}</p>
       <ul>
-        {MISS_REASON_IDS.map((id) => {
+        {MISS_REASON_IDS.filter((id) => id !== 'waiting' || waiting > 0).map((id) => {
           const own = byReason.get(id) ?? []
           return (
             <li key={id} className={propStyles.row}>
