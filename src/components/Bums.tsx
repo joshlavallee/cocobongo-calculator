@@ -70,7 +70,7 @@ export function BumsInGame({ players }: { players: { id: string }[] }) {
   if (!bums || found.length === 0) return null
   return (
     <div className={ui.tight}>
-      <h3>Bums in this game</h3>
+      <h3>Bums & Bans in this game</h3>
       <BumCards standings={found} season={bums.season} />
     </div>
   )
