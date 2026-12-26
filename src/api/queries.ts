@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import type { Game, GameResult, WeekRef } from '../types.ts'
 import { unpackBums, type BumFile } from '../lib/bums.ts'
-import { unpackNfl, type NflFile } from '../lib/model/nflFile.ts'
+import { NFL_FORMAT, unpackNfl, type NflFile } from '../lib/model/nflFile.ts'
 import { eventsToGrade, gradeTicket } from '../lib/tickets.ts'
 import { botTickets, groupTickets } from '../state/groupTickets.ts'
 import {
@@ -58,7 +58,7 @@ export const pastWeekQuery = (ref: WeekRef) =>
 
 export const nflQuery = queryOptions({
   queryKey: ['nfl'],
-  queryFn: async ({ signal }) => unpackNfl((await fetchJson(`${import.meta.env.BASE_URL}data/nfl.json`, signal)) as NflFile),
+  queryFn: async ({ signal }) => unpackNfl((await fetchJson(`${import.meta.env.BASE_URL}data/nfl.json?format=${NFL_FORMAT}`, signal)) as NflFile),
   staleTime: 60 * MINUTE,
   gcTime: Infinity,
 })

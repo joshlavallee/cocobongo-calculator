@@ -12,6 +12,9 @@ type PackedLog = [season: number, week: number, team: string, opponent: string, 
 type PackedLogs = [seasons: number[], weeks: number[], teams: string[], ...line: number[][]]
 type PackedPlayer<Logs> = [id: string, name: string, position: Position, team: string, logs: Logs]
 
+/** Raise this whenever the shape below changes. It is part of the file's address, so a new page never reads a copy the browser saved for the old one. */
+export const NFL_FORMAT = 2
+
 export interface NflFile {
   updatedAt: string
   season: number
