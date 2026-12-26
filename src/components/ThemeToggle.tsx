@@ -9,7 +9,7 @@ export function ThemeToggle() {
     <button
       type="button"
       className={ui.button}
-      aria-label={`Switch to ${next} theme`}
+      aria-label={`Switch to ${next} mode`}
       onClick={() => {
         document.documentElement.dataset.theme = next
         localStorage.setItem('coco-bongo:theme', next)

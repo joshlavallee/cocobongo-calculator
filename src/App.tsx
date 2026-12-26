@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react'
 import { Entrance } from './components/Entrance.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
+import { LookMenu, LookPicker } from './components/LookPicker.tsx'
 import { MenuDrawer } from './components/MenuDrawer.tsx'
 import { ThemeToggle } from './components/ThemeToggle.tsx'
 import { WeekPage } from './pages/WeekPage.tsx'
@@ -33,6 +34,12 @@ const NAVIGATION = [
   { page: 'model', label: 'Our Model', href: '#/model' },
 ] as const
 
+function jiggle(peach: Element) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const poses = ['none', 'scale(1.22, 0.8)', 'scale(0.84, 1.2) rotate(-9deg)', 'scale(1.12, 0.9) rotate(7deg)', 'scale(0.95, 1.06) rotate(-4deg)', 'scale(1.03, 0.98) rotate(2deg)', 'none']
+  peach.animate({ transform: poses }, { duration: 620, easing: 'ease-out' })
+}
+
 export function App() {
   const route = useRoute()
   const links = NAVIGATION.map(({ page, label, href }) => (
@@ -46,17 +53,17 @@ export function App() {
       <header className={styles.header}>
         <div className={styles.bar}>
           <h1 className={styles.logo}>
-            <span aria-hidden="true">🍑</span>
-            <span>Coco Bongo Calculator</span>
+            <a href="#/" aria-label="Coco Bongo Calculator: go to This Week" onClick={({ currentTarget }) => jiggle(currentTarget)}>🍑</a>
           </h1>
           <nav className={styles.nav} aria-label="Main">
             {links}
           </nav>
           <div className={styles.theme}>
+            <span className={styles.look}><LookMenu /></span>
             <ThemeToggle />
           </div>
           <div className={styles.menu}>
-            <MenuDrawer><nav aria-label="Main">{links}</nav></MenuDrawer>
+            <MenuDrawer><nav aria-label="Main">{links}</nav><LookPicker /></MenuDrawer>
           </div>
         </div>
       </header>

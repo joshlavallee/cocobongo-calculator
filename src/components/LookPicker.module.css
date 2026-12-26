@@ -1,0 +1,10 @@
+.picker { display: grid; gap: 0.45rem; }
+.looks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.look { display: grid; gap: 0.35rem; padding: 0.35rem 0.35rem 0.4rem; border: 1px solid var(--line); border-radius: 10px; background: none; font-size: 0.82rem; font-weight: 500; cursor: pointer; }
+.look:hover { border-color: var(--water); }
+.look[aria-pressed='true'] { border-color: var(--primary); background: var(--tint); color: var(--on-tint); }
+.look i { display: block; height: 42px; border: 1px solid var(--line); border-radius: 6px; }
+.look i[data-preview='classic'] { background: var(--plop) 0 0 / 100% 4px no-repeat, light-dark(#ffffff, #242633); }
+.look i[data-preview='paper'] { background: linear-gradient(90deg, transparent 8px, #e58bb0 8px 9.5px, transparent 9.5px), repeating-linear-gradient(transparent 0 7px, #b9d6ea 7px 8px), #fffdf6; }
+.look i[data-preview='glass'] { background: linear-gradient(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.4)) center / 66% 56% no-repeat, linear-gradient(115deg, #3c96d7, #d6509f 60%, #f08c5f); }
+.menu { position: fixed; inset: 3.7rem max(1rem, calc((100vw - 1400px) / 2 + 1rem)) auto auto; width: 18rem; margin: 0; padding: 0.8rem 0.9rem 0.9rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--text); box-shadow: 0 12px 32px rgb(0 0 0 / 0.3); }

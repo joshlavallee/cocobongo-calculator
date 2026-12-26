@@ -6,22 +6,25 @@
   backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--line);
 }
+/* A hint of the plop's colours along the bottom edge. */
+.header::after { content: ''; position: absolute; inset: auto 0 -1px; height: 1px; background: var(--plop); opacity: 0.55; }
 .bar { max-width: 1400px; margin: 0 auto; padding: 0.6rem 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.25rem; }
-.logo { display: flex; align-items: center; gap: 0.5rem; font-size: 1.1rem; letter-spacing: -0.015em; }
-.logo span:last-child { background: linear-gradient(90deg, var(--primary), var(--pink)); background-clip: text; color: transparent; }
+.logo { display: flex; line-height: 1; }
+.logo a { display: block; padding: 0.1rem; border-radius: 12px; font-size: 2.1rem; line-height: 1; text-decoration: none; transform-origin: 50% 80%; -webkit-tap-highlight-color: transparent; }
 .nav { display: flex; gap: 0.25rem; }
 .nav a { padding: 0.4rem 0.9rem; border-radius: 99px; color: var(--muted); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
 .nav a { white-space: nowrap; }
 .nav a:hover { color: var(--text); background: var(--raised); }
 .nav a[aria-current] { background: var(--tint); color: var(--on-tint); }
-.theme { margin-left: auto; }
-.theme button { width: 38px; padding: 0; }
+.theme { display: flex; gap: 0.4rem; margin-left: auto; }
+.theme > button, .look > button { width: 38px; padding: 0; }
 .main { max-width: 1400px; margin: 0 auto; padding: 1.75rem 1rem 3rem; }
 .menu { display: none; }
 .menu > button { width: 38px; padding: 0; }
-/* Ten links need about 1330px, or 1250px closer together. Below that, the menu. */
-@media (max-width: 1339px) { .nav a { padding-inline: 0.62rem; } }
-@media (max-width: 1259px) {
+/* Ten links need about 1230px, or 1140px closer together. Below that, the menu. */
+@media (max-width: 1239px) { .nav a { padding-inline: 0.62rem; } }
+@media (max-width: 1149px) {
+  .look { display: none; }
   .bar { flex-wrap: nowrap; gap: 0.5rem; }
   .nav { display: none; }
   .menu { display: block; }

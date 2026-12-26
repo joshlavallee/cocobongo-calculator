@@ -1,6 +1,9 @@
 .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; counter-reset: step; }
 .steps li { display: grid; align-content: start; gap: 0.25rem; padding: 0.8rem 0.9rem; border-radius: var(--radius-inner); background: var(--raised); font-size: 0.9rem; counter-increment: step; }
-.steps li::before { content: counter(step); display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--primary); color: var(--on-primary); font-size: 0.8rem; font-weight: 700; }
+.steps li:nth-child(3n + 1) { --step: var(--water); }
+.steps li:nth-child(3n + 2) { --step: var(--pink); }
+.steps li:nth-child(3n) { --step: var(--peach); }
+.steps li::before { content: counter(step); display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--step, var(--primary)); color: var(--on-primary); font-size: 0.8rem; font-weight: 700; }
 .steps span { color: var(--muted); }
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1.25rem 2.5rem; }
 .details summary { cursor: pointer; font-size: 0.9rem; font-weight: 500; }

@@ -10,11 +10,13 @@
     <link rel="preconnect" href="https://site.web.api.espn.com" crossorigin />
     <title>Coco Bongo Calculator</title>
     <script>
-      // Runs before the first paint so the saved theme never flashes.
+      // Runs before the first paint so the saved mode and theme never flashes.
       try {
         document.documentElement.dataset.theme = localStorage.getItem('coco-bongo:theme') === 'light' ? 'light' : 'dark'
+        document.documentElement.dataset.look = localStorage.getItem('coco-bongo:look') ?? 'glass'
       } catch {
         document.documentElement.dataset.theme = 'dark'
+        document.documentElement.dataset.look = 'glass'
       }
     </script>
   </head>

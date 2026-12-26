@@ -37,7 +37,7 @@
 .time { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
 .cards { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .cards .chip { width: 112px; }
-.chip { display: grid; gap: 0.1rem; padding: 0.5rem 0.65rem; border: 1px solid var(--line); border-radius: var(--radius-inner); background: var(--card); cursor: pointer; text-align: left; font-size: 0.82rem; line-height: 1.25; }
+.chip { display: grid; gap: 0.1rem; padding: 0.5rem 0.65rem; border: 1px solid var(--line); border-radius: var(--radius-inner); background: var(--surface); cursor: pointer; text-align: left; font-size: 0.82rem; line-height: 1.25; }
 /* On a phone, each line swipes sideways. The next game peeks in to show there is more. */
 @media (max-width: 760px) {
   .slot { grid-template-columns: 3.9rem minmax(0, 1fr); padding-block: 0.2rem; }
@@ -51,7 +51,7 @@
 /* The two teams' colours fade in from each side, over a thin line of both. Only the image is set, so the chosen game keeps its own background. */
 .strip .chip[style] { position: relative; overflow: hidden; background-image: linear-gradient(90deg, color-mix(in oklab, var(--away) 30%, transparent), transparent 48% 52%, color-mix(in oklab, var(--home) 30%, transparent)); }
 .chip[style]::after { content: ''; position: absolute; inset: auto 0 0; height: 3px; background: linear-gradient(90deg, var(--away) 50%, var(--home) 50%); opacity: 0.75; }
-.chip:hover { border-color: var(--primary); }
+.chip:hover { border-color: var(--water); }
 .chip { transition: background-color 120ms, border-color 120ms, translate 160ms ease-out; }
 @media (hover: hover) { .chip:hover { translate: 0 -2px; } }
 /* The chosen game settles in rather than popping up. */

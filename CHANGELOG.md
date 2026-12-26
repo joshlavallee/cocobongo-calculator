@@ -6,6 +6,13 @@ What the group will notice, newest first. Every night at 10 PM Winnipeg time the
 - An entry is posted once. Editing it later doesn't post it again.
 - Keep an entry under 2,000 characters, Discord's limit. A test checks this.
 
+## 2026-12-26: Pick your theme
+
+- 🎨 The site has a new look called **Glass**. You can switch to **Paper** (lined, with handwritten titles) or go back to **Classic**. Each one works in dark and light
+- On a phone it's at the bottom of the menu. On a computer it's the palette button at the top
+- A few hints of blue, pink and peach around the site
+- 🍑 Tap the peach at the top to go to This Week
+
 ## 2026-12-26: A proper entrance
 
 - 💩🚽 Open the site and see for yourself. It plays when you open or refresh the site, and a tap skips it

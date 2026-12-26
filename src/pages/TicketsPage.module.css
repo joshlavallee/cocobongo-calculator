@@ -1,6 +1,6 @@
 .list { display: grid; gap: 0.5rem; }
-.week { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
-.week[data-status='missing'] { background: transparent; border: 1px dashed var(--warn); }
+.week { background: var(--sheet) var(--surface); box-shadow: var(--lift); border: 1px solid var(--line); border-radius: var(--radius); }
+.week[data-status='missing'] { background: transparent; box-shadow: none; border: 1px dashed var(--warn); }
 .week[data-status='missing'] .status { color: var(--warn); }
 .week[data-status='win'] .status { color: var(--good); }
 .head { display: grid; grid-template-columns: 190px 1fr 110px 190px 24px; gap: 0.25rem 1rem; align-items: center; width: 100%; min-height: 52px; padding: 0.6rem 1.25rem; text-align: left; background: none; border: 0; border-radius: var(--radius); }

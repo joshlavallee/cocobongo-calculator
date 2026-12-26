@@ -2,7 +2,7 @@
 .tight { display: grid; gap: 0.5rem; min-width: 0; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .between { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.6rem; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.25rem; min-width: 0; }
+.card { background: var(--sheet) var(--surface); box-shadow: var(--lift); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.25rem; min-width: 0; }
 .muted { color: var(--muted); font-size: 0.875rem; }
 .good { color: var(--good); }
 .bad { color: var(--bad); }
@@ -22,7 +22,7 @@
   text-decoration: none;
   cursor: pointer;
 }
-.button:hover { border-color: var(--primary); }
+.button:hover { border-color: var(--water); }
 .button:disabled { opacity: 0.55; cursor: not-allowed; }
 .primary { composes: button; background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .tag { padding: 0.05rem 0.5rem; border: 1px solid currentColor; border-radius: 99px; font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
