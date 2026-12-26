@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { BumBadge, VerdictTable } from '../components/Bums.tsx'
 import bumStyles from '../components/Bums.module.css'
+import { DueReason } from '../components/Due.tsx'
 import { CalibrationChart, GameBars, HeatTable, LossBars, RecordRanges, SizeTable } from '../components/charts.tsx'
 import { HeatGrid, HeatLegend } from '../components/HeatGrid.tsx'
 import { EXAMPLE_PROPS } from '../lib/exampleProps.ts'
@@ -13,6 +14,8 @@ import ui from '../ui.module.css'
 
 const LINE = 60
 const GAMES = [72, 41, 65, 88, 38, 61, 94, 55, 67, 73]
+
+const EXAMPLE_DUE = { line: 40, reached: 6, cold: [{ week: 9, opponent: 'AAA', value: 22, excuses: ['tough defence'] }, { week: 10, opponent: 'BBB', value: 31, excuses: [] }, { week: 11, opponent: 'CCC', value: 18, excuses: ['different quarterback', 'strong wind'] }] }
 
 const HEAT_COLUMNS = [20, 30, 40, 50, 60, 70, 80, 90, 100]
 
@@ -54,6 +57,9 @@ export default function PlaybookPage({ section }: { section: string | undefined 
         />
         <HeatLegend />
       </Lesson>
+      <Lesson id="due" isTarget={section === 'due'}>
+        <DueReason market="recYds" due={EXAMPLE_DUE} />
+      </Lesson>
 
       <PageHeading href="#/research">Research</PageHeading>
       <Lesson id="reliable" isTarget={section === 'reliable'}>
@@ -90,7 +96,7 @@ export default function PlaybookPage({ section }: { section: string | undefined 
         </div>
       </Lesson>
 
-      <PageHeading href="#/tickets">Past Tickets</PageHeading>
+      <PageHeading href="#/bums">Bums & Bans</PageHeading>
       <Lesson id="bums" isTarget={section === 'bums'} rules={<VerdictTable />}>
         <ul className={bumStyles.examples}>
           <li><b>Player A</b> <BumBadge status="bum" isOurs burnedUs /> our pick, and it cost us</li>

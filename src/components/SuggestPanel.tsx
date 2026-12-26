@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import type { Prop } from '../lib/model/candidates.ts'
 import { MARKET_IDS, MARKETS, type MarketId } from '../lib/model/markets.ts'
 import { bestPicks, STYLES, type Style } from '../lib/model/suggest.ts'
@@ -9,6 +9,7 @@ import { DEFAULT_ALGORITHM } from '../lib/validate.ts'
 import { saveAlgorithm, useAlgorithm } from '../state/algorithm.ts'
 import type { Algorithm } from '../types.ts'
 import { BumTag } from './Bums.tsx'
+import { DueTag } from './Due.tsx'
 import { Icon } from './icons.tsx'
 import heatStyles from './HeatGrid.module.css'
 import styles from './props.module.css'
@@ -61,7 +62,7 @@ export function SuggestPanel({ games, style, onStyle, markets, onMarkets, onOpen
             {picks.map(({ prop, line, chance: legChance }) => (
               <li key={prop.key} className={styles.row} style={{ gridTemplateColumns: 'minmax(0, 1fr) auto' }}>
                 <button type="button" className={styles.open} onClick={() => onOpen(prop, line)}>
-                  <span className={styles.name}>{prop.player.name} <BumTag playerId={prop.player.id} /> <small>{prop.game.away.abbreviation} at {prop.game.home.abbreviation}</small></span>
+                  <span className={styles.name}>{prop.player.name} <BumTag playerId={prop.player.id} /> <DueTag due={prop.due} market={prop.market} /> <small>{prop.game.away.abbreviation} at {prop.game.home.abbreviation}</small></span>
                   <span className={styles.prop}>{lineText(prop.market, line)}</span>
                 </button>
                 <span className={heatStyles.chip} data-heat={heatOf(legChance).level}>{formatPercent(legChance)}</span>
@@ -107,7 +108,7 @@ function AlgorithmPanel() {
           {PARTS.map(({ id, label, help }) => (
             <label key={id}>
               <span>{label} <output>{algorithm[id].toFixed(1)}</output></span>
-              <input type="range" min="0" max="2" step="0.1" value={algorithm[id]} onChange={(event) => save({ ...algorithm, [id]: Number(event.target.value) })} />
+              <input type="range" min="0" max="2" step="0.1" value={algorithm[id]} style={{ '--at': `${algorithm[id] * 50}%` } as CSSProperties} onChange={(event) => save({ ...algorithm, [id]: Number(event.target.value) })} />
               <small>{help}</small>
             </label>
           ))}

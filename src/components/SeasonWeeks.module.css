@@ -3,10 +3,10 @@
 .dots i[data-result='hit'] { background: var(--good-mark); }
 .dots i[data-result='miss'] { background: transparent; border: 1.5px solid var(--bad); }
 .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); column-gap: 1.5rem; }
-.picks li { padding: 0.6rem 0; border-top: 1px solid var(--line); }
+.picks > li { padding: 0.6rem 0; border-top: 1px solid var(--line); }
 /* Drawn over the row, so nothing moves when it appears. */
-.picks li { position: relative; }
-.picks li[data-highlight]::after { content: ''; position: absolute; inset: -1px -0.6rem 0; border: 2px solid var(--muted); border-radius: var(--radius-inner); pointer-events: none; }
-.picks li[data-highlight='hit']::after { border-color: var(--good); }
-.picks li[data-highlight='miss']::after { border-color: var(--bad); }
-.picks li[data-highlight='pending']::after { border-color: var(--warn); }
+.picks > li { position: relative; }
+.picks > li[data-highlight]::after { content: ''; position: absolute; inset: -1px -0.6rem 0; border: 2px solid var(--muted); border-radius: var(--radius-inner); pointer-events: none; }
+.picks > li[data-highlight='hit']::after { border-color: var(--good); }
+.picks > li[data-highlight='miss']::after { border-color: var(--bad); }
+.picks > li[data-highlight='pending']::after { border-color: var(--warn); }

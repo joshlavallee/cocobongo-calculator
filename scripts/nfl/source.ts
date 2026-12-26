@@ -54,7 +54,7 @@ export const loadSnaps = (season: number, isCurrent: boolean) => table(`snap_cou
 export const loadWeeks = (season: number, isCurrent: boolean) =>
   table(`stats_player/stats_player_week_${season}.csv.gz`, isCurrent)
 
-/** Every play of a season, with only the columns src/lib/keyPlays.ts and scripts/update-bums.ts read. */
+/** Every play of a season, with only the columns src/lib/keyPlays.ts, scripts/nfl/exits.ts and scripts/update-bums.ts read. */
 export async function loadPlays(season: number, isCurrent: boolean): Promise<Row[]> {
   const name = `play_by_play_${season}.csv.gz`
   return parseCsv(gunzipSync(await cached(name, `${NFLVERSE}/pbp/${name}`, isCurrent)).toString(), PLAY_COLUMNS)
@@ -62,13 +62,19 @@ export async function loadPlays(season: number, isCurrent: boolean): Promise<Row
 const PLAY_COLUMNS = [
   'game_id', 'play_id', 'week', 'posteam', 'defteam', 'play_type', 'yardline_100', 'yards_gained', 'air_yards', 'two_point_attempt', 'qb_kneel', 'qb_spike', 'aborted_play',
   'complete_pass', 'interception', 'interception_player_name', 'pass_defense_1_player_id', 'pass_defense_1_player_name',
-  'receiver_player_id', 'rusher_player_id', 'td_player_id', 'fumble_lost', 'fumbled_1_player_id', 'fumbled_1_team', 'fumble_recovery_1_team',
+  'receiver_player_id', 'receiver_player_name', 'rusher_player_id', 'rusher_player_name', 'passer_player_id', 'passer_player_name', 'desc', 'qtr', 'time', 'td_player_id', 'fumble_lost', 'fumbled_1_player_id', 'fumbled_1_team', 'fumble_recovery_1_team',
 ]
 
 /** FTN's hand charting of each play: drops, contested and catchable passes. It runs a few days behind the scores. */
 export async function loadCharting(season: number, isCurrent: boolean): Promise<Row[]> {
   const name = `ftn_charting_${season}.csv`
   return parseCsv((await cached(name, `${NFLVERSE}/ftn_charting/${name}`, isCurrent)).toString())
+}
+
+/** The league's weekly injury reports: what is hurt, who practised and who was ruled out. */
+export async function loadInjuryReports(season: number, isCurrent: boolean): Promise<Row[]> {
+  const name = `injuries_${season}.csv`
+  return parseCsv((await cached(name, `${NFLVERSE}/injuries/${name}`, isCurrent)).toString())
 }
 
 /** Schedule times are US Eastern. */

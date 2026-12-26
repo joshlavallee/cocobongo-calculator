@@ -1,6 +1,6 @@
-.pick { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 0.7rem; align-items: start; }
+.pick { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 0.6rem; align-items: start; }
 .body { min-width: 0; }
-.mark { width: 26px; height: 26px; fill: none; stroke: var(--card); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.mark { width: 20px; height: 20px; margin-top: 0.1rem; fill: none; stroke: var(--card); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .mark circle { fill: var(--muted); stroke: none; }
 .mark[data-result='hit'] circle { fill: var(--good); }
 .mark[data-result='miss'] circle { fill: var(--bad); }

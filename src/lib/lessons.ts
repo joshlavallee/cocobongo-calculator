@@ -115,5 +115,16 @@ export const LESSONS = {
     ],
     takeaway: "Player A dropped a touchdown we needed, so they're a bum until they score. Player B was stopped twice from inside the 5, then did it again: leave them off the ticket until they've scored in two games. Everyone starts a new season clear, and labels never change the chances.",
   },
+  due: {
+    title: 'Due',
+    question: 'Who was steady, then went quiet?',
+    points: [
+      ['⏰ DUE', 'means they reached a line in at least 5 of 6 games, then missed it three times in a row. For touchdowns, scoring in 3 of 6 is enough.'],
+      ['It only shows', 'when they still get the ball as much, their usual quarterback is playing, and this defence isn\'t a tough one.'],
+      ['The brackets', 'name what made a quiet game likelier: a tough defence, a different quarterback, snow, heavy rain or strong wind.'],
+      ['The chance', 'already counts the slump, so the label never changes it.'],
+    ],
+    takeaway: "A reason to look closer, not a reason to bet. Since 2022, players with this label scored in 25% of games, and reached their usual line in 47% for other props. Slumps don't have to end on schedule.",
+  },
 } satisfies Record<string, Lesson>
 export type LessonId = keyof typeof LESSONS

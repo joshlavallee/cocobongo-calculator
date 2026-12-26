@@ -1,5 +1,6 @@
 import type { Leg, Position, Ticket } from '../types.ts'
 import type { LegMarket } from './model/markets.ts'
+import { exitKey, unpackExits, type Exit, type PackedExit } from './exits.ts'
 import { CLOSE_CARRY, PLAY_KINDS, type KeyPlay, type PlayKind } from './keyPlays.ts'
 import { weekFromNumber, weekLabel, weekNumber } from './season.ts'
 
@@ -13,11 +14,13 @@ export interface BumFile {
   /** Drops are charted by hand, a few days behind the scores. */
   chartedThrough: number
   players: [id: string, name: string, position: Position, team: string, games: PackedGame[]][]
+  /** Missing from files saved before December 2026. */
+  exits?: PackedExit[]
 }
 
 export interface BumGame { season: number; week: number; opponent: string; touchdowns: number; catches: number; receivingYards: number; rushingYards: number; plays: KeyPlay[] }
 export interface BumPlayer { id: string; name: string; position: Position; team: string; games: BumGame[] }
-export interface BumData { updatedAt: string; season: number; chartedThrough: number; players: BumPlayer[] }
+export interface BumData { updatedAt: string; season: number; chartedThrough: number; players: BumPlayer[]; /** Who left which game hurt, by exitKey. */ exits: Map<string, Exit> }
 
 export const packGame = (game: BumGame): PackedGame => [
   game.season, game.week, game.opponent, game.touchdowns, game.catches, game.receivingYards, game.rushingYards,
@@ -27,6 +30,7 @@ export const packGame = (game: BumGame): PackedGame => [
 export function unpackBums(file: BumFile): BumData {
   return {
     ...file,
+    exits: unpackExits(file.exits),
     players: file.players.map(([id, name, position, team, games]) => ({
       id, name, position, team,
       games: games.map(([season, week, opponent, touchdowns, catches, receivingYards, rushingYards, plays]) => ({
@@ -138,6 +142,8 @@ export interface Verdicts {
   byId: Map<string, Standing>
   /** What went wrong on each of our missed picks, by pick id. */
   evidence: Map<string, Evidence>
+  /** Our missed picks whose player left the game hurt, by pick id. */
+  exits: Map<string, Exit>
 }
 
 export function judge(data: BumData, tickets: Ticket[]): Verdicts {
@@ -152,7 +158,11 @@ export function judge(data: BumData, tickets: Ticket[]): Verdicts {
     if (!game || game.plays.length === 0 || leg.result !== 'miss') return []
     return [[leg.id, { reasons: pickOffences(leg, game), plays: game.plays, isCharted: season < data.season || week <= data.chartedThrough }]]
   }))
-  return { season: data.season, chartedThrough: data.chartedThrough, byId: new Map(standings.map((standing) => [standing.player.id, standing])), evidence }
+  const exits = new Map(picks.flatMap(({ season, week, leg, playerId }): [string, Exit][] => {
+    const exit = leg.result === 'miss' ? data.exits.get(exitKey(playerId, season, week)) : undefined
+    return exit ? [[leg.id, exit]] : []
+  }))
+  return { season: data.season, chartedThrough: data.chartedThrough, exits, byId: new Map(standings.map((standing) => [standing.player.id, standing])), evidence }
 }
 
 /** Banned first, then whoever cost us picks, then the latest offence. */

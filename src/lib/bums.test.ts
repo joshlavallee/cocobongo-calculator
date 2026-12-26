@@ -100,7 +100,7 @@ describe('bums and bans', () => {
 })
 
 describe('our tickets', () => {
-  const file = (...games: BumGame[]) => ({ updatedAt: '', season: 2026, chartedThrough: 15, players: [player(...games)] })
+  const file = (...games: BumGame[]) => ({ updatedAt: '', season: 2026, chartedThrough: 15, exits: new Map(), players: [player(...games)] })
   const missed = ticket({ week: 3, legs: [leg({ result: 'miss' })] })
   it('marks who burned us, even after making up for it', () => {
     const { byId, evidence } = judge(file(bad(3), good(4)), [missed])
@@ -131,5 +131,11 @@ describe('the downloaded file', () => {
     expect([play('defended', { by: 'K.Nixon' }), carry, play('drop', { endZone: false, yards: 1 })].map(playText)).toEqual([
       'End zone pass: broken up by K.Nixon', 'Carry from the 2: stopped', 'Dropped a pass 1 yard downfield',
     ])
+  })
+  it('says when a missed pick left the game hurt, and leaves hits alone', () => {
+    const exit = { isNoted: true, quarter: 2, clock: '05:00', injury: 'Knee', snaps: 0.3 }
+    const hurt = { updatedAt: '', season: 2026, chartedThrough: 16, players: [], exits: new Map([['1|2026|3', exit]]) }
+    const pick = (result: 'hit' | 'miss') => ticket({ week: 3, legs: [leg({ id: result, result })] })
+    expect(judge(hurt, [pick('miss'), pick('hit')]).exits).toEqual(new Map([['miss', exit]]))
   })
 })

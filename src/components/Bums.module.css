@@ -8,7 +8,6 @@
 .callout small, .cards small { color: var(--muted); font-weight: 400; }
 .callout li b { font-weight: 500; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0.6rem; }
-details > .cards { margin-top: 0.7rem; }
 .rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 0.6rem 1.25rem; font-size: 0.875rem; }
 .rules dt { font-weight: 600; }
 .rules dd { color: var(--muted); }
@@ -17,3 +16,4 @@ details > .cards { margin-top: 0.7rem; }
 .verdicts th small { display: block; color: var(--muted); font-weight: 400; }
 .examples { display: grid; gap: 0.5rem; }
 .examples li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; font-size: 0.875rem; }
+.hurt { justify-self: start; margin-top: 0.25rem; padding: 0.2rem 0.55rem; border-radius: 6px; background: color-mix(in oklab, var(--cyan) 13%, transparent); color: var(--cyan); font-size: 0.8rem; font-weight: 500; }

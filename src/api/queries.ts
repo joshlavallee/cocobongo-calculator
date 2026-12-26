@@ -12,6 +12,7 @@ import {
   fetchMeetings,
   fetchWeek,
 } from './espn.ts'
+import { savedWeek, isFinished, type ScoresFile } from '../lib/scoresFile.ts'
 import { fetchJson } from './http.ts'
 import { fetchWeekWeather, needsForecast } from './weather.ts'
 
@@ -34,6 +35,22 @@ export const weekQuery = (ref: WeekRef, initial?: { games: Game[]; updatedAt: nu
     initialDataUpdatedAt: initial?.updatedAt,
     // Final scores don't change.
     staleTime: ({ state }) => (state.data?.length && state.data.every(({ completed }) => completed) ? Infinity : 5 * MINUTE),
+    refetchInterval: ({ state }) => (isLive(state.data) ? MINUTE : false),
+  })
+
+const scoresQuery = queryOptions({
+  queryKey: ['scores'],
+  queryFn: async () => (await fetchJson(`${import.meta.env.BASE_URL}data/scores.json`)) as ScoresFile,
+  staleTime: 60 * MINUTE,
+  gcTime: Infinity,
+})
+
+/** A week on Past Tickets. Finished ones come with the site, and only the rest are asked of ESPN. */
+export const pastWeekQuery = (ref: WeekRef) =>
+  queryOptions({
+    queryKey: ['past-week', ref.season, ref.seasonType, ref.week],
+    queryFn: async ({ signal, client }) => savedWeek(await client.fetchQuery(scoresQuery).catch(() => null), ref) ?? fetchWeek(ref, signal),
+    staleTime: ({ state }) => (state.data && isFinished(state.data) ? Infinity : 5 * MINUTE),
     refetchInterval: ({ state }) => (isLive(state.data) ? MINUTE : false),
   })
 

@@ -1,6 +1,7 @@
 import type { BookLines } from '../../api/espn.ts'
 import { bookLineKey } from '../../api/espn.ts'
 import type { Algorithm, Game, GameTeam, Injury, InjuryReport, KickoffWeather } from '../../types.ts'
+import { dueFor, excusesFor, type Due } from '../due.ts'
 import { hasRoof } from '../venues.ts'
 import modelFile from './fit.json' with { type: 'json' }
 import { groupTilt, type GroupRecord } from './groupRecord.ts'
@@ -35,6 +36,8 @@ export interface Prop {
   defenceRank: number | null
   injury: Injury | null
   lineup: Lineup
+  /** Steady before, quiet lately. Shown only: it doesn't change the chance. */
+  due: Due | null
   /** What the explanations draw on. */
   conditions: Conditions
   ownNews: TeamNews
@@ -113,17 +116,20 @@ export function propsForGame({ game, data, bookLines, weather, injuries, algorit
         if (!fit || !MARKETS[market].positions.includes(player.position)) continue
         const base = baseline(logs, game.season, market, fit.prior)
         const bookLine = bookLines?.[bookLineKey(player.id, market)] ?? null
-        const projection = project(fit, base, conditions, defenceRating(data, opponent.abbreviation, key, !isHome, lineup.receiverRank), algorithm, lineup)
+        const defence = defenceRating(data, opponent.abbreviation, key, !isHome, lineup.receiverRank)
+        const projection = project(fit, base, conditions, defence, algorithm, lineup)
         // A backup stepping in may have a small average and a big day ahead.
         if (Math.max(base.average, projection.mean) < MARKETS[market].minimum) continue
         const trust = Math.min(1, (LINE_TRUST[market] ?? 0) * algorithm.books)
         const { mean, edge } = bookLine === null
           ? { mean: projection.mean, edge: liftOverUsual(fit, projection.mean, base.average) }
           : blendWithLine(fit, projection.mean, bookLine, trust)
+        const slump = dueFor(logs, game.season, market, { defence: defence?.overall ?? null, backupQb: lineup.backupQb })
+        const due = slump && { ...slump, cold: slump.cold.map((quiet, index) => ({ ...quiet, excuses: excusesFor(data, player, logs.at(index - slump.cold.length)!, defenceRankOf(data, quiet.opponent, key)) })) }
         const tilt = groupTilt(record, { market, position: player.position, playerId: player.id })
         props.push({
           key: `${game.id}|${player.id}|${market}`, game, player, opponent, isHome, market, fit, own: projection.mean, mean,
-          average: base.average, bookLine, factors: projection.factors, injury, lineup, conditions, ownNews, opponentNews,
+          average: base.average, bookLine, factors: projection.factors, injury, lineup, due, conditions, ownNews, opponentNews,
           defenceRank: defenceRankOf(data, opponent.abbreviation, key), edge, tilt, score: edge + tilt * algorithm.group,
         })
       }

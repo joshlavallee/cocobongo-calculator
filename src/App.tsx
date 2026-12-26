@@ -12,6 +12,7 @@ import ui from './ui.module.css'
 const TicketsPage = lazy(() => import('./pages/TicketsPage.tsx'))
 const StatsPage = lazy(() => import('./pages/StatsPage.tsx'))
 const ResearchPage = lazy(() => import('./pages/ResearchPage.tsx'))
+const BumsPage = lazy(() => import('./pages/BumsPage.tsx'))
 const GroupPage = lazy(() => import('./pages/GroupPage.tsx'))
 const PlaybookPage = lazy(() => import('./pages/PlaybookPage.tsx'))
 
@@ -20,6 +21,7 @@ const NAVIGATION = [
   { page: 'research', label: 'Research', href: '#/research' },
   { page: 'stats', label: 'Insight', href: '#/stats' },
   { page: 'tickets', label: 'Past Tickets', href: '#/tickets' },
+  { page: 'bums', label: 'Bums & Bans', href: '#/bums' },
   { page: 'group', label: 'Group', href: '#/group' },
   { page: 'playbook', label: 'Playbook', href: '#/playbook' },
 ] as const
@@ -74,6 +76,8 @@ function Page({ route }: { route: Route }) {
       return <WeekPage />
     case 'tickets':
       return <TicketsPage />
+    case 'bums':
+      return <BumsPage />
     case 'stats':
       return <StatsPage />
     case 'research':

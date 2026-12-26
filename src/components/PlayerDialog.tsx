@@ -6,6 +6,7 @@ import { MARKET_IDS, MARKETS, type MarketId } from '../lib/model/markets.ts'
 import type { PlayerHistory, PlayerLog } from '../lib/model/nflFile.ts'
 import { formatPercent } from '../lib/odds.ts'
 import { BumReason } from './Bums.tsx'
+import { DueReason } from './Due.tsx'
 import { FactorBars, GameBars } from './charts.tsx'
 import { HeatGrid, HeatLegend } from './HeatGrid.tsx'
 import { InjuryTag } from './InjuryTag.tsx'
@@ -82,6 +83,7 @@ export function PlayerDialog({ props, initial, onClose }: { props: Prop[]; initi
           <form method="dialog"><button className={ui.button}>Close</button></form>
         </div>
         <BumReason playerId={player.id} />
+        <DueReason due={prop.due} market={prop.market} />
         <section className={ui.tight}>
           <h3>Heat map</h3>
           <p className={ui.muted}>Percent chance of reaching each line this week. Choose a square to see it below.</p>

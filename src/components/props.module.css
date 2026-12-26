@@ -41,4 +41,12 @@
 .columns { display: grid; gap: 1.25rem 2rem; }
 .columns > * { align-content: start; }
 @media (min-width: 720px) { .columns { grid-template-columns: 1fr 1fr; } }
+/* Browsers draw a chunky slider on phones, so ours is drawn by hand. The whole 32px row still takes a finger. */
+@media (max-width: 760px) {
+  .sliders input { appearance: none; min-height: 32px; margin: 0; }
+  .sliders input::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--primary) var(--at), var(--border) var(--at)); }
+  .sliders input::-moz-range-track { height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--primary) var(--at), var(--border) var(--at)); }
+  .sliders input::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -6.5px; border: 0; border-radius: 50%; background: var(--primary); }
+  .sliders input::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--primary); }
+}
 @media (max-width: 600px) { .segments button { padding: 0.2rem 0.65rem; font-size: 0.82rem; } }

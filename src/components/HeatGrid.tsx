@@ -6,6 +6,7 @@ import { chanceAt, type Prop } from '../lib/model/candidates.ts'
 import { MARKETS } from '../lib/model/markets.ts'
 import { formatPercent } from '../lib/odds.ts'
 import { BumReason, BumTag } from './Bums.tsx'
+import { DueReason, DueTag } from './Due.tsx'
 import { Icon } from './icons.tsx'
 import { InjuryTag } from './InjuryTag.tsx'
 import styles from './HeatGrid.module.css'
@@ -96,6 +97,7 @@ export function HeatGrid({ rows, columns, caption, corner, onOpen, onChoose, cho
                     {onOpen ? <button type="button" className={styles.player} onClick={() => onOpen(prop, start)}>{label}</button> : <span className={styles.player}>{label}</span>}
                     {prop.injury && <> <InjuryTag status={prop.injury.status} /></>}
                     {label === prop.player.name && <> <BumTag playerId={prop.player.id} /></>}
+                    {prop.due && <> <DueTag due={prop.due} market={prop.market} /></>}
                     {detail && <small>{detail}</small>}
                   </th>
                   {columns.map((line, columnIndex) => {
@@ -170,6 +172,7 @@ export function HeatTip({ id, focus: { prop, line, box, pinned }, beside = false
       )}
       {prop.injury && <p className={ui.warn}>{prop.player.name} is {prop.injury.status.toLowerCase()}. The chance assumes a normal game.</p>}
       <BumReason playerId={prop.player.id} />
+      <DueReason due={prop.due} market={prop.market} />
       <p className={ui.muted}>Reached it: {trackRecord(prop, line).join(' · ') || 'no history'}</p>
       {pinned && (
         <div className={ui.row}>

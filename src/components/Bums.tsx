@@ -1,15 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { bumsQuery } from '../api/queries.ts'
-import { CARRIES_NEEDED, playText, REDEMPTION, strikeWeek, VERDICTS, worstFirst, type Evidence, type Standing } from '../lib/bums.ts'
+import { CARRIES_NEEDED, playText, strikeWeek, VERDICTS, type Evidence, type Standing } from '../lib/bums.ts'
+import { exitText } from '../lib/exits.ts'
 import { CLOSE_CARRY, PLAY_KINDS } from '../lib/keyPlays.ts'
 import { weekFromNumber, weekLabel } from '../lib/season.ts'
 import { useBums } from '../state/bums.tsx'
 import type { Leg } from '../types.ts'
-import { ChartTitle } from './ChartTitle.tsx'
 import styles from './Bums.module.css'
 import ui from '../ui.module.css'
 
-const goodGames = (count: number) => `${count} good ${count === 1 ? 'game' : 'games'}`
+export const goodGames = (count: number) => `${count} good ${count === 1 ? 'game' : 'games'}`
 
 interface BumBadgeProps {
   status: 'bum' | 'banned'
@@ -77,11 +77,21 @@ export function BumsInGame({ players }: { players: { id: string; name: string; t
   )
 }
 
-/** Under a missed pick: the chances the player had, and whose fault each one was. */
+/** Under a missed pick: whether the player was hurt, the chances they had, and whose fault each one was. */
 export function MissEvidence({ leg }: { leg: Leg }) {
-  const evidence = useBums()?.evidence.get(leg.id)
-  if (!evidence) return null
-  const { reasons, plays, isCharted }: Evidence = evidence
+  const bums = useBums()
+  const exit = bums?.exits.get(leg.id)
+  const evidence = bums?.evidence.get(leg.id)
+  return (
+    <>
+      {exit && <p className={styles.hurt}><span aria-hidden="true">🤕</span> {exitText(exit)}</p>}
+      {evidence && <Plays evidence={evidence} />}
+    </>
+  )
+}
+
+function Plays({ evidence }: { evidence: Evidence }) {
+  const { reasons, plays, isCharted } = evidence
   return (
     <div className={styles.evidence}>
       {reasons.length > 0 && <p className={styles.verdict}><span aria-hidden="true">🍑💸</span> Should have hit: {reasons.join('. ')}</p>}
@@ -93,51 +103,7 @@ export function MissEvidence({ leg }: { leg: Leg }) {
   )
 }
 
-/** Top of Past Tickets: who to stay away from, ours first. */
-export function BumsSection() {
-  const { isError } = useQuery(bumsQuery)
-  const bums = useBums()
-  const all = bums ? [...bums.byId.values()].sort(worstFirst) : []
-  const current = all.filter(({ status }) => status !== 'clear')
-  const ours = current.filter(({ isOurs }) => isOurs)
-  const others = current.filter(({ isOurs }) => !isOurs)
-  const cleared = all.filter(({ status }) => status === 'clear')
-  return (
-    <section className={`${ui.card} ${ui.stack}`} aria-label="Bums">
-      <div className={ui.tight}>
-        <ChartTitle lesson="bums">🍑 BUMS</ChartTitle>
-        <p className={ui.muted}>Players who blew a chance they should have taken, in any game this season. Bad throws and good defence don't count.</p>
-        <dl className={styles.rules}>
-          <div><dt><BumBadge status="bum" isOurs burnedUs={false} /></dt><dd>Wasted one chance. It takes {goodGames(REDEMPTION.bum)} to clear, meaning one with a touchdown.</dd></div>
-          <div><dt><BumBadge status="banned" isOurs burnedUs={false} /></dt><dd>Did it again before making up for it. Don't pick them. It takes {goodGames(REDEMPTION.banned)} to lift the ban.</dd></div>
-          <div><dt>Solid or outline</dt><dd>Solid is a player we've picked this season. An outline is anyone else.</dd></div>
-          <div><dt>💸 Burned us</dt><dd>It cost us a pick.</dd></div>
-        </dl>
-      </div>
-      {isError && !bums && <p role="alert" className={ui.warn}>The plays couldn't be loaded, so nobody is labelled. Reload to try again.</p>}
-      {!bums && !isError && <p role="status" className={ui.muted}>Loading plays…</p>}
-      {bums && (
-        <>
-          <div className={ui.tight}>
-            <h4>Our picks</h4>
-            {ours.length === 0 ? <p>None of the players we've picked are bums right now.</p> : <BumCards standings={ours} season={bums.season} />}
-            {current.length > 0 && all.every(({ burns }) => burns.length === 0) && <p className={ui.muted}>Nobody has cost us a pick this way yet this season.</p>}
-            {cleared.length > 0 && <p className={ui.muted}>💸 Burned us, but cleared since: {cleared.map(({ player, burns }) => `${player.name} (${burns.map(({ week }) => weekLabel(weekFromNumber(bums.season, week))).join(', ')})`).join(', ')}.</p>}
-          </div>
-          {others.length > 0 && (
-            <details>
-              <summary><b>Around the league</b> <span className={ui.muted}>{others.filter(({ status }) => status === 'banned').length} banned, {others.filter(({ status }) => status === 'bum').length} bums</span></summary>
-              <BumCards standings={others} season={bums.season} />
-            </details>
-          )}
-          <p className={ui.muted}>Drops are charted by hand, through {weekLabel(weekFromNumber(bums.season, bums.chartedThrough))} so far. Later ones show up a few days after the game.</p>
-        </>
-      )}
-    </section>
-  )
-}
-
-function BumCards({ standings, season }: { standings: Standing[]; season: number }) {
+export function BumCards({ standings, season }: { standings: Standing[]; season: number }) {
   return (
     <ul className={styles.cards}>
       {standings.map((standing) => (

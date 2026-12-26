@@ -32,6 +32,8 @@ Once games start, **our ticket updates live**: how far each pick has got, how fa
 
 **Best pick in each game** finds the strongest prop at the risk you choose. **Tune the algorithm** sets how much each factor counts.
 
+**⏰ DUE** marks a steady player who has gone quiet for three games with the same workload. It is information, not a tip: `src/lib/due.ts` holds the rule and how often such slumps ended.
+
 <img src="docs/screenshots/algorithm.webp" alt="Nine sliders for tuning the algorithm, above the best pick in each game" width="900">
 
 ### Past Tickets
@@ -40,7 +42,11 @@ Every week's ticket, with what hit, what missed and what it would have paid. Ope
 
 <img src="docs/screenshots/past-tickets.webp" alt="A past ticket with 5 of 9 picks hit, and two picks highlighted for the Titans and Lions game" width="900">
 
-**BUMS**, at the top of the page, names players who blew a chance they should have taken: an end zone drop, two failed carries from inside the 5, a fumble at the goal line. One offence makes a 🍑 BUM, and a second before a good game gets them 🚔 BANNED. Players we've picked have a solid label, and 💸 marks the ones who cost us a pick. The labels follow them around the site, and the Playbook has the full rules.
+🤕 marks a missed pick whose player left the game hurt, with the injury and roughly when. It is pieced together from injury notes in the play-by-play, snap counts and the next injury report, so it says "probably" when no note names the player.
+
+### Bums & Bans
+
+Names players who blew a chance they should have taken: an end zone drop, two failed carries from inside the 5, a fumble at the goal line. One offence makes a 🍑 BUM, and a second before a good game gets them 🚔 BANNED. Players we've picked have a solid label, and 💸 marks the ones who cost us a pick. The labels follow them around the site, and the Playbook has the full rules.
 
 ### Insight and Research
 
@@ -70,7 +76,7 @@ npm run dev        # http://localhost:5173
 | Command | What it does |
 |---|---|
 | `npm run data` | Refreshes player history and defence ratings, then saves the bot's picks. Run it each week. |
-| `npm run stats`, `npm run bums`, `npm run bot` | The parts of `npm run data` |
+| `npm run stats`, `npm run bums`, `npm run scores`, `npm run bot` | The parts of `npm run data` |
 | `npm run discord -- picks` | Shows the Discord message without sending it. Also `results`. |
 | `npm run tickets` | Reads and grades the pictures in `tickets/` |
 | `npm run discord-tickets` | Adds the tickets posted on Discord. The publish step runs it. |

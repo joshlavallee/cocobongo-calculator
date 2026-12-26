@@ -1,11 +1,15 @@
 import { useSyncExternalStore } from 'react'
 
-/** Matches the width where the page gains its side column. */
-const wide = window.matchMedia('(min-width: 1100px)')
-
-function subscribe(listener: () => void) {
-  wide.addEventListener('change', listener)
-  return () => wide.removeEventListener('change', listener)
+function mediaHook(query: string) {
+  const media = window.matchMedia(query)
+  const subscribe = (listener: () => void) => {
+    media.addEventListener('change', listener)
+    return () => media.removeEventListener('change', listener)
+  }
+  return () => useSyncExternalStore(subscribe, () => media.matches)
 }
 
-export const useIsWide = () => useSyncExternalStore(subscribe, () => wide.matches)
+/** Matches the width where the page gains its side column. */
+export const useIsWide = mediaHook('(min-width: 1100px)')
+/** Matches the width where the games on Past Tickets become a carousel. */
+export const useIsPhone = mediaHook('(max-width: 760px)')
