@@ -41,7 +41,7 @@ export function GameBoard({ game, props, isShown, isLoading, weather, weatherLoa
   const newsOf = (team: GameTeam) => props.find((prop) => prop.player.team === team.abbreviation)?.ownNews
 
   return (
-    <article className={`${ui.card} ${ui.stack}`} aria-label={`${game.away.shortName} at ${game.home.shortName}`}>
+    <article className={`${ui.card} ${ui.stack} ${styles.board}`} aria-label={`${game.away.shortName} at ${game.home.shortName}`}>
       <Matchup game={game} />
       <GameFacts game={game} weather={weather} isLoading={weatherLoading} />
       {upcoming && props.length > 0 && (
@@ -99,7 +99,7 @@ function GoalLine({ teams }: { teams: { team: GameTeam; news: TeamNews | undefin
 /** A finished game: the score, where it was, who scored, and earlier meetings. */
 export function PastGame({ game }: { game: Game }) {
   return (
-    <article className={`${styles.pastGame} ${ui.stack}`} aria-label={`${game.away.shortName} at ${game.home.shortName}`}>
+    <article className={`${styles.pastGame} ${ui.stack} ${styles.board}`} aria-label={`${game.away.shortName} at ${game.home.shortName}`}>
       <Matchup game={game} />
       <GameFacts game={game} weather={undefined} isLoading={false} />
       <Suspense fallback={<p className={ui.muted}>Loading…</p>}><GameRecap game={game} /></Suspense>

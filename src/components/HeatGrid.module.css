@@ -16,7 +16,15 @@ button.player { cursor: pointer; }
 button.player:hover { text-decoration: underline; }
 button.player:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; border-radius: 4px; }
 .cell { display: block; width: 100%; min-width: 2.55rem; height: 2.15rem; padding: 0; border: 0; border-radius: 8px; font-size: 0.85rem; font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; }
+.cell { transition: box-shadow 140ms, scale 140ms ease-out; }
 .cell:hover { box-shadow: 0 0 0 2px var(--text); }
+/* The square under the pointer lifts a little, and its player's name lights up. */
+@media (hover: hover) {
+  .cell:hover { position: relative; z-index: 1; scale: 1.03; }
+  .grid tbody th > * { transition: color 140ms; }
+  .grid tbody tr:hover th > :first-child { color: var(--primary); }
+}
+.grid tbody tr { animation: appear 220ms ease-out; }
 .cell:focus-visible { outline: 3px solid var(--cyan); outline-offset: 1px; }
 .cell[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--primary); position: relative; z-index: 1; }
 /* One purple, stronger as the chance grows. Green and red are kept for results. */
@@ -31,6 +39,7 @@ button.player:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2p
 .legend small { color: var(--muted); }
 .swatch { width: 14px; height: 14px; border-radius: 4px; }
 .tip { position: fixed; z-index: 60; display: grid; gap: 0.45rem; padding: 0.8rem 0.9rem; background: var(--card); color: var(--text); border: 1px solid var(--primary); border-radius: 12px; box-shadow: 0 12px 32px rgb(0 0 0 / 45%); font-size: 0.88rem; line-height: 1.35; pointer-events: none; }
+.tip { animation: appear 130ms ease-out; }
 .tip[data-pinned='true'] { inset: auto 0.5rem 0.5rem; pointer-events: auto; }
 .tipHead { display: flex; align-items: center; gap: 0.5rem; }
 .chip { padding: 0.15rem 0.6rem; border-radius: 99px; font-size: 0.85rem; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -40,3 +49,4 @@ button.player:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2p
   .cell { min-width: 2.3rem; height: 2.4rem; }
 }
 .reasons li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 0.5rem; align-items: start; }
+@keyframes appear { from { opacity: 0; } }

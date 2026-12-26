@@ -38,6 +38,8 @@
 .sliders small { color: var(--muted); }
 .dialog { width: min(860px, calc(100vw - 1.5rem)); max-height: calc(100dvh - 2rem); padding: 1.25rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--text); overflow: auto; }
 .dialog::backdrop { background: rgb(0 0 0 / 60%); }
+.dialog[open] { animation: rise 200ms ease-out; }
+.dialog[open]::backdrop { animation: appear 200ms ease-out; }
 .columns { display: grid; gap: 1.25rem 2rem; }
 .columns > * { align-content: start; }
 @media (min-width: 720px) { .columns { grid-template-columns: 1fr 1fr; } }
@@ -50,3 +52,5 @@
   .sliders input::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--primary); }
 }
 @media (max-width: 600px) { .segments button { padding: 0.2rem 0.65rem; font-size: 0.82rem; } }
+@keyframes rise { from { opacity: 0; translate: 0 6px; } }
+@keyframes appear { from { opacity: 0; } }

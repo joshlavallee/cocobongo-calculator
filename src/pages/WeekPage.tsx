@@ -94,7 +94,11 @@ function WeekGames({ current, label, games, ticketWeek, board, botStarted, gameI
   const isPhone = useIsPhone()
   const bums = useBums()
   const allProps = useMemo(() => [...propsByGame.values()], [propsByGame])
-  const isShown = (prop: Prop) => !(hidden.has('banned') && bums?.byId.get(prop.player.id)?.status === 'banned') && !(hidden.has('injured') && prop.injury)
+  // Only hides them. They still take their share of the work, so everyone else's chances stay the same.
+  const isShown = (prop: Prop) => {
+    const status = bums?.byId.get(prop.player.id)?.status
+    return !(status === 'bum' && hidden.has('bum')) && !(status === 'banned' && hidden.has('banned')) && !(prop.injury && hidden.has('injured'))
+  }
   const shownProps = hidden.size === 0 ? allProps : allProps.map((props) => props.filter(isShown))
   const picker = placerFor(current.season, current.seasonType, current.week)
   // Between Sunday's kickoffs and Tuesday, this week's ticket is either in or missing.
@@ -155,8 +159,8 @@ function WeekGames({ current, label, games, ticketWeek, board, botStarted, gameI
   )
 }
 
-type Hidden = 'banned' | 'injured'
-const HIDE: Record<Hidden, string> = { banned: '🚔 Hide banned', injured: 'Hide questionable' }
+type Hidden = 'bum' | 'banned' | 'injured'
+const HIDE: Record<Hidden, string> = { bum: '🍑 Hide bums', banned: '🚔 Hide banned', injured: 'Hide questionable' }
 
 function HideFilters({ hidden, onHidden }: { hidden: ReadonlySet<Hidden>; onHidden: Dispatch<SetStateAction<ReadonlySet<Hidden>>> }) {
   const toggle = (id: Hidden) => onHidden((current) => {
@@ -167,7 +171,7 @@ function HideFilters({ hidden, onHidden }: { hidden: ReadonlySet<Hidden>; onHidd
   return (
     <div className={ui.row} role="group" aria-label="Players to hide">
       {(Object.keys(HIDE) as Hidden[]).map((id) => <button key={id} type="button" className={propStyles.chip} aria-pressed={hidden.has(id)} onClick={() => toggle(id)}>{HIDE[id]}</button>)}
-      {hidden.size > 0 && <span className={ui.muted}>From the picks and heat maps. The bot ticket and search still have everyone.</span>}
+      {hidden.size > 0 && <span className={ui.muted}>From the picks and heat maps. Nobody else's chances change, because hidden players still play. The bot ticket and search still have everyone.</span>}
     </div>
   )
 }
@@ -177,18 +181,16 @@ const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: '
 /** Every game at a glance, so the call can go through them one by one. */
 function WeekStrip({ games, chosen, onChoose, weather }: { games: Game[]; chosen: string | null; onChoose: (gameId: string | null) => void; weather: Record<string, KickoffWeather> | undefined }) {
   return (
-    <div className={ui.tight}>
-      <div><button type="button" className={propStyles.chip} aria-pressed={chosen === null} onClick={() => onChoose(null)}>All games</button></div>
-      <GameStrip
-        games={games} label="Games"
-        renderGame={(game) => (
-          <button key={game.id} type="button" className={boardStyles.chip} style={matchColours(game)} aria-pressed={chosen === game.id} onClick={() => onChoose(game.id)}>
-            <b>{game.away.abbreviation} at {game.home.abbreviation}</b>
-            <small>{game.state === 'pre' ? <ConditionIcons game={game} weather={weather?.[game.id]} /> : game.statusText}</small>
-          </button>
-        )}
-      />
-    </div>
+    <GameStrip
+      games={games} label="Games"
+      first={<button type="button" className={propStyles.chip} aria-pressed={chosen === null} onClick={() => onChoose(null)}>All games</button>}
+      renderGame={(game) => (
+        <button key={game.id} type="button" className={boardStyles.chip} style={matchColours(game)} aria-pressed={chosen === game.id} onClick={() => onChoose(game.id)}>
+          <b>{game.away.abbreviation} at {game.home.abbreviation}</b>
+          <small>{game.state === 'pre' ? <ConditionIcons game={game} weather={weather?.[game.id]} /> : game.statusText}</small>
+        </button>
+      )}
+    />
   )
 }
 

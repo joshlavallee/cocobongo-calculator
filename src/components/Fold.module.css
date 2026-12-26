@@ -1,0 +1,10 @@
+.head { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: 38px; padding: 0.2rem 0.4rem; border: 0; border-radius: 8px; background: none; text-align: left; cursor: pointer; }
+.head:hover { background: var(--raised); }
+.head b { white-space: nowrap; }
+.head small { min-width: 0; overflow: hidden; color: var(--muted); font-size: 0.8rem; text-overflow: ellipsis; white-space: nowrap; }
+.head i { flex: none; width: 7px; height: 7px; margin: -3px 4px 0 auto; border: solid var(--muted); border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate var(--slide), margin var(--slide); }
+.fold[data-open='true'] > .head i { margin-top: 3px; rotate: 225deg; }
+.body { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--slide), opacity var(--slide); }
+.fold[data-open='true'] > .body { grid-template-rows: 1fr; opacity: 1; }
+/* Only clipped top to bottom, so hover backgrounds and focus rings keep their sides. */
+.body > div { min-height: 0; overflow-x: visible; overflow-y: clip; }

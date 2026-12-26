@@ -1,3 +1,5 @@
+import type { Game } from '../types.ts'
+
 export interface KickoffGroup<Item> { kickoff: string | null; items: Item[] }
 
 /** Splits a list by kickoff time, earliest first. Anything without a time goes last. */
@@ -16,7 +18,29 @@ export function groupByKickoff<Item>(items: readonly Item[], kickoffOf: (item: I
 const format = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })
 export const kickoffLabel = (kickoff: string | null): string => (kickoff === null ? 'Time not set' : format.format(new Date(kickoff)))
 
-const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
-export const kickoffParts = (kickoff: string | null): { day: string; time: string } =>
-  (kickoff === null ? { day: 'Later', time: 'Not set' } : { day: dayFormat.format(new Date(kickoff)), time: timeFormat.format(new Date(kickoff)) })
+export const timeLabel = (kickoff: string | null): string => (kickoff === null ? 'Not set' : timeFormat.format(new Date(kickoff)))
+
+const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'long' })
+export interface GameDay { key: string; name: string; slots: KickoffGroup<Game>[] }
+
+/** Games by day, then by kickoff, in the reader's own time zone. */
+export function groupByDay(games: readonly Game[]): GameDay[] {
+  const days = new Map<string, GameDay>()
+  for (const slot of groupByKickoff(games, ({ kickoff }) => kickoff)) {
+    const date = new Date(slot.items[0]!.kickoff)
+    const key = date.toDateString()
+    const day = days.get(key)
+    if (day) day.slots.push(slot)
+    else days.set(key, { key, name: dayFormat.format(date), slots: [slot] })
+  }
+  return [...days.values()]
+}
+
+/** Which days start open: the next one up, and any other day still to finish with more than two games. In a week that is over, all of them. */
+export function startsOpen(days: GameDay[], index: number): boolean {
+  const gamesOf = (day: GameDay) => day.slots.flatMap(({ items }) => items)
+  const isOver = (day: GameDay) => gamesOf(day).every(({ state }) => state === 'post')
+  const next = days.findIndex((day) => !isOver(day))
+  return next === -1 || index === next || (!isOver(days[index]!) && gamesOf(days[index]!).length > 2)
+}

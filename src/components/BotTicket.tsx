@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BOT_STYLE_IDS, BOT_STYLES, botTicket, type BotPick, type BotStyle } from '../lib/model/bot.ts'
 import type { Prop } from '../lib/model/candidates.ts'
 import type { Game, Leg } from '../types.ts'
@@ -10,6 +10,7 @@ import { MARKETS } from '../lib/model/markets.ts'
 import { formatPercent } from '../lib/odds.ts'
 import { BumTag } from './Bums.tsx'
 import { DueTag } from './Due.tsx'
+import { Fold } from './Fold.tsx'
 import { HeatTip } from './HeatGrid.tsx'
 import { PickList } from './SeasonWeeks.tsx'
 import heatStyles from './HeatGrid.module.css'
@@ -43,6 +44,42 @@ export function BotTicket({ props, games, started, weekGames, startsOpen, onOpen
   const { playing, complete } = splitByProgress(started, weekGames)
   const expected = picks?.reduce((sum, { chance }) => sum + chance, 0) ?? 0
 
+  const ahead = picks === null ? <p role="status" className={ui.muted}>Working out the picks…</p> : picks.length === 0 ? <p>Nothing stands out in the games left this week.</p> : (
+    <>
+      {groupByKickoff(picks, ({ prop }) => prop.game.kickoff).map(({ kickoff, items }) => (
+        <div key={kickoff}>
+          <h4 className={styles.time}>{kickoffLabel(kickoff)}</h4>
+          <ul className={styles.picks}>
+            {items.map((pick) => {
+              const { prop, line, chance } = pick
+              const show = (target: HTMLElement, pinned: boolean) => setFocus({ pick, box: target.getBoundingClientRect(), pinned })
+              return (
+                <li key={prop.key}>
+                  <button
+                    type="button" className={styles.pick} aria-describedby={focus?.pick === pick ? tipId : undefined}
+                    onPointerEnter={(event) => { if (event.pointerType !== 'touch') show(event.currentTarget, false) }}
+                    onPointerLeave={hide}
+                    onPointerDown={(event) => { usedTouch.current = event.pointerType === 'touch' }}
+                    onFocus={(event) => { if (!usedTouch.current) show(event.currentTarget, false) }}
+                    onBlur={hide}
+                    onKeyDown={(event) => { if (event.key === 'Escape') setFocus(null) }}
+                    // A finger can't hover, so the first tap explains and the button inside opens the player.
+                    onClick={(event) => { if (usedTouch.current) show(event.currentTarget, true); else { setFocus(null); onOpen(prop, line) } }}
+                  >
+                    <span className={styles.name}><b>{prop.player.name}</b> <BumTag playerId={prop.player.id} tip="none" /> <DueTag due={prop.due} market={prop.market} tip="none" /> {lineText(prop.market, line)}</span>
+                    <span className={heatStyles.chip} data-heat={heatOf(chance).level}>{formatPercent(chance)}</span>
+                    <small>{prop.player.team} {prop.isHome ? 'vs' : 'at'} {prop.opponent.abbreviation} · {prop.player.position} · averages {prop.average.toFixed(1)}{prop.market === 'td' && ` ${MARKETS.td.unit}s`}</small>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ))}
+      <p className={ui.muted}>About {expected < 1 ? 'one or none' : Math.round(expected)} of {picks.length} should hit.{style !== 'multiTd' && games > picks.length && ` Nothing stands out in the other ${games - picks.length === 1 ? 'game' : `${games - picks.length} games`}.`} Click a pick for the player's full history.</p>
+    </>
+  )
+
   return (
     <section className={ui.card} aria-label="CogoBongo Bot Ticket">
       <details open={startsOpen}>
@@ -53,42 +90,7 @@ export function BotTicket({ props, games, started, weekGames, startsOpen, onOpen
           </div>
           <p className={ui.muted}>{BOT_STYLES[style].description} Hover a pick to see why, or tap it on a phone.</p>
           {isBest && <StartedPicks title="In progress" legs={playing} />}
-          {isBest && games > 0 && started.length > 0 && <h3>Yet to kick off</h3>}
-          {games === 0 ? null : picks === null ? <p role="status" className={ui.muted}>Working out the picks…</p> : picks.length === 0 ? <p>Nothing stands out in the games left this week.</p> : (
-            <>
-              {groupByKickoff(picks, ({ prop }) => prop.game.kickoff).map(({ kickoff, items }) => (
-                <div key={kickoff}>
-                  <h4 className={styles.time}>{kickoffLabel(kickoff)}</h4>
-                  <ul className={styles.picks}>
-                    {items.map((pick) => {
-                      const { prop, line, chance } = pick
-                      const show = (target: HTMLElement, pinned: boolean) => setFocus({ pick, box: target.getBoundingClientRect(), pinned })
-                      return (
-                        <li key={prop.key}>
-                          <button
-                            type="button" className={styles.pick} aria-describedby={focus?.pick === pick ? tipId : undefined}
-                            onPointerEnter={(event) => { if (event.pointerType !== 'touch') show(event.currentTarget, false) }}
-                            onPointerLeave={hide}
-                            onPointerDown={(event) => { usedTouch.current = event.pointerType === 'touch' }}
-                            onFocus={(event) => { if (!usedTouch.current) show(event.currentTarget, false) }}
-                            onBlur={hide}
-                            onKeyDown={(event) => { if (event.key === 'Escape') setFocus(null) }}
-                            // A finger can't hover, so the first tap explains and the button inside opens the player.
-                            onClick={(event) => { if (usedTouch.current) show(event.currentTarget, true); else { setFocus(null); onOpen(prop, line) } }}
-                          >
-                            <span className={styles.name}><b>{prop.player.name}</b> <BumTag playerId={prop.player.id} tip="none" /> <DueTag due={prop.due} market={prop.market} tip="none" /> {lineText(prop.market, line)}</span>
-                            <span className={heatStyles.chip} data-heat={heatOf(chance).level}>{formatPercent(chance)}</span>
-                            <small>{prop.player.team} {prop.isHome ? 'vs' : 'at'} {prop.opponent.abbreviation} · {prop.player.position} · averages {prop.average.toFixed(1)}{prop.market === 'td' && ` ${MARKETS.td.unit}s`}</small>
-                          </button>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                </div>
-              ))}
-              <p className={ui.muted}>About {expected < 1 ? 'one or none' : Math.round(expected)} of {picks.length} should hit.{style !== 'multiTd' && games > picks.length && ` Nothing stands out in the other ${games - picks.length === 1 ? 'game' : `${games - picks.length} games`}.`} Click a pick for the player's full history.</p>
-            </>
-          )}
+          {games > 0 && (isBest && started.length > 0 ? <PickFold title="Yet to kick off">{ahead}</PickFold> : ahead)}
           {isBest && <StartedPicks title="Complete" legs={complete} />}
         </div>
       </details>
@@ -105,9 +107,13 @@ export function BotTicket({ props, games, started, weekGames, startsOpen, onOpen
 function StartedPicks({ title, legs }: { title: string; legs: Leg[] }) {
   if (legs.length === 0) return null
   return (
-    <div className={ui.tight}>
-      <h3>{title}</h3>
+    <PickFold title={title}>
       {groupByKickoff(legs, ({ kickoff }) => kickoff).map(({ kickoff, items }) => <div key={kickoff}><h4 className={styles.time}>{kickoffLabel(kickoff)}</h4><PickList legs={items} /></div>)}
-    </div>
+    </PickFold>
   )
+}
+
+function PickFold({ title, children }: { title: string; children: ReactNode }) {
+  const [isOpen, setIsOpen] = useState(true)
+  return <Fold className={styles.section} title={title} isOpen={isOpen} onToggle={() => setIsOpen(!isOpen)}><div className={ui.tight}>{children}</div></Fold>
 }
