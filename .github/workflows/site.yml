@@ -5,8 +5,11 @@ on:
   schedule:
     # Every morning in season, after the overnight stats update.
     - cron: '0 13 * 9-12,1,2 *'
-    # Looks for a new ticket on Discord every 15 minutes, 7 AM to 2 PM Eastern on weekends (an hour later in summer time).
-    - cron: '7,22,37,52 12-18 * 9-12,1,2 0,6'
+    # Looks for a new ticket on Discord every 5 minutes, noon to 1:15 PM on Sundays, when the group places its bet.
+    - cron: '*/5 12 * 9-12,1,2 0'
+      timezone: America/Winnipeg
+    - cron: '0-15/5 13 * 9-12,1,2 0'
+      timezone: America/Winnipeg
   workflow_dispatch:
 
 permissions:
@@ -22,16 +25,16 @@ jobs:
     permissions:
       contents: read
     outputs:
-      publish: ${{ github.event.schedule != '7,22,37,52 12-18 * 9-12,1,2 0,6' || steps.posts.outputs.new == 'true' }}
+      publish: ${{ github.event_name != 'schedule' || github.event.schedule == '0 13 * 9-12,1,2 *' || steps.posts.outputs.new == 'true' }}
     steps:
-      - if: github.event.schedule == '7,22,37,52 12-18 * 9-12,1,2 0,6'
+      - if: github.event_name == 'schedule' && github.event.schedule != '0 13 * 9-12,1,2 *'
         uses: actions/checkout@v7
-      - if: github.event.schedule == '7,22,37,52 12-18 * 9-12,1,2 0,6'
+      - if: github.event_name == 'schedule' && github.event.schedule != '0 13 * 9-12,1,2 *'
         uses: actions/setup-node@v7
         with:
           node-version: 22
       - id: posts
-        if: github.event.schedule == '7,22,37,52 12-18 * 9-12,1,2 0,6'
+        if: github.event_name == 'schedule' && github.event.schedule != '0 13 * 9-12,1,2 *'
         run: npm run discord-tickets -- check
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
@@ -87,7 +90,7 @@ jobs:
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_TICKETS_CHANNEL: ${{ vars.DISCORD_TICKETS_CHANNEL }}
-      # Only the morning run posts, or the same message would go out every 15 minutes.
+      # Only the morning run posts, or the same message would go out every 5 minutes.
       - if: github.event.schedule == '0 13 * 9-12,1,2 *'
         run: npm run discord
         continue-on-error: true

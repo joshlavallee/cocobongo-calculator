@@ -102,7 +102,7 @@ The site updates a few minutes later. In the repository's settings, Pages must h
 
 One bot does two jobs. Neither runs until it is set up.
 
-- **Reads the group's ticket.** Post the screenshot in the tickets channel. On weekends in season, GitHub looks for new posts about every 15 minutes from 7 AM to 2 PM Eastern, and the morning run catches the rest. GitHub's schedule can run late, so post early. Once the site is updated, the bot marks the post ✅ and replies with every pick it read, or marks it ⚠️ and says why it couldn't.
+- **Reads the group's ticket.** Post the screenshot in the tickets channel. On Sundays in season, GitHub looks for new posts every 5 minutes from noon to 1:15 PM Winnipeg time, and the next morning's run catches the rest. GitHub's schedule can run late. Once the site is updated, the bot marks the post ✅ and replies with every pick it read, or marks it ⚠️ and says why it couldn't.
 - **Posts messages.** The bot ticket on Sunday mornings, and the week's results on Tuesdays.
 
 How tickets in the channel work:
