@@ -25,8 +25,8 @@ export default function BotPage() {
         </div>
         <p className={ui.muted}>Your own tickets never count in the group's record or change the site's chances.</p>
       </section>
-      <section className={`${ui.card} ${ui.tight}`}><h3>Post your own ticket</h3><BotHowTo channel="personal" /></section>
-      <section className={`${ui.card} ${ui.tight}`}><h3>Post the group's ticket</h3><BotHowTo channel="group" /></section>
+      <section className={`${ui.card} ${ui.tight}`}><h3>Share your own ticket</h3><BotHowTo channel="personal" /></section>
+      <section className={`${ui.card} ${ui.tight}`}><h3>Share the group's ticket</h3><BotHowTo channel="group" /></section>
       <section className={`${ui.card} ${ui.tight}`}>
         <h3>What its marks mean</h3>
         <ul className={ui.tight}>
