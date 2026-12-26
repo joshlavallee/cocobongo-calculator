@@ -108,7 +108,7 @@ The site updates a few minutes later. In the repository's settings, Pages must h
 
 One bot does two jobs. Neither runs until it is set up.
 
-- **Reads the group's ticket.** Post the screenshot in the tickets channel. On Sundays in season, GitHub looks for new posts every 5 minutes from noon to 1:15 PM Winnipeg time, and the next morning's run catches the rest. GitHub's schedule can run late. Once the site is updated, the bot marks the post ✅ and replies with every pick it read, or marks it ⚠️ and says why it couldn't.
+- **Reads the group's ticket.** Post the screenshot in the tickets channel. On Sundays in season, GitHub looks for new posts every 5 minutes from noon to 1:15 PM Winnipeg time, and the next morning's run catches the rest. GitHub's schedule can run late. Once the site is updated, the bot marks the post ✅ and replies with every pick it read, or marks it ⚠️ and says why it couldn't. If there is still no ticket at the 1:15 check, it asks for one in the channel.
 - **Posts messages.** The bot ticket on Sunday mornings, and the week's results on Tuesdays.
 
 How tickets in the channel work:
@@ -168,6 +168,7 @@ That is **Best Bet**, the default, and the only one saved and scored against us.
 | Who places the bet each week | `src/lib/schedule.ts` |
 | The words that explain each chart | `src/lib/lessons.ts` |
 | What makes a bum, and how a ban is lifted | `src/lib/bums.ts`, `src/lib/keyPlays.ts` |
+| What counts as hurt, robbed, close or never likely | `src/lib/misses.ts` |
 | How a slip is read | `src/lib/readSlip.ts` |
 
 ## Where the data comes from
@@ -179,7 +180,7 @@ That is **Best Bet**, the default, and the only one saved and scored against us.
 | ESPN | Schedule, live and final results, injuries, team colours, DraftKings lines | Live |
 | Open-Meteo | Forecasts and past weather | Live, and `npm run data` |
 
-`public/data/nfl.json`, `public/data/bums.json`, `public/data/bot.json` and `src/lib/model/fit.json` are generated. Downloads are kept in `.cache/`.
+Everything in `public/data/` except hand-checked tickets, and `src/lib/model/fit.json`, is generated. `lines.json` isn't committed: each publish saves the morning's DraftKings lines, and the site only asks ESPN for a game's latest when someone opens it. Downloads are kept in `.cache/`.
 
 ## Limitations
 

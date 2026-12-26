@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { currentScoreboardQuery, weekQuery } from '../api/queries.ts'
 import { BumTag } from '../components/Bums.tsx'
@@ -14,7 +14,8 @@ import type { Prop } from '../lib/model/candidates.ts'
 import { MARKET_IDS, MARKETS, type MarketId } from '../lib/model/markets.ts'
 import type { Style } from '../lib/model/suggest.ts'
 import { BotTicket } from '../components/BotTicket.tsx'
-import { useIsWide } from '../state/useIsWide.ts'
+import { useBums } from '../state/bums.tsx'
+import { useIsPhone, useIsWide } from '../state/useIsWide.ts'
 import { useWeekProps, type WeekProps } from '../state/useWeekProps.ts'
 import { isSharedWeek, placerFor } from '../lib/schedule.ts'
 import { useBotTickets, useGroupTickets } from '../state/tickets.ts'
@@ -41,9 +42,10 @@ export function WeekPage() {
   const initial = scoreboard.games.some((game) => sameWeek(game, current)) ? { games: scoreboard.games, updatedAt: dataUpdatedAt } : undefined
   const { data: games } = useSuspenseQuery(weekQuery(current, initial))
 
-  const board = useWeekProps(games)
-  const isWide = useIsWide()
+  const [gameId, setGameId] = useState<string | null>(null)
   const [open, setOpen] = useState<OpenProp | null>(null)
+  const board = useWeekProps(games, [gameId ?? undefined, open?.prop.game.id])
+  const isWide = useIsWide()
   const openProp = (prop: Prop, line: number) => setOpen({ prop, line })
   const { tickets: botTickets } = useBotTickets()
   const upcomingIds = new Set(board.upcoming.map(({ id }) => id))
@@ -59,7 +61,7 @@ export function WeekPage() {
     <div className={styles.layout} data-side={hasSide}>
       <WeekGames
         key={`${current.season}-${current.seasonType}-${current.week}`}
-        current={current} label={label} games={games} ticketWeek={ticketWeek} board={board} botStarted={botStarted} onOpen={openProp}
+        current={current} label={label} games={games} ticketWeek={ticketWeek} board={board} botStarted={botStarted} gameId={gameId} onGame={setGameId} onOpen={openProp}
       />
       {hasSide && <div className={styles.side}><BotTicket props={board.botProps} games={board.upcoming.length} started={botStarted} startsOpen onOpen={openProp} /></div>}
       {open && (
@@ -76,17 +78,23 @@ interface WeekGamesProps {
   ticketWeek: TicketWeek | undefined
   board: WeekProps
   botStarted: Leg[]
+  gameId: string | null
+  onGame: (gameId: string | null) => void
   onOpen: (prop: Prop, line: number) => void
 }
 
-function WeekGames({ current, label, games, ticketWeek, board, botStarted, onOpen }: WeekGamesProps) {
+function WeekGames({ current, label, games, ticketWeek, board, botStarted, gameId, onGame, onOpen }: WeekGamesProps) {
   const [style, setStyle] = useState<Style>('balanced')
   const [markets, setMarkets] = useState<ReadonlySet<MarketId>>(new Set(MARKET_IDS))
-  const [gameId, setGameId] = useState<string | null>(null)
+  const [hidden, setHidden] = useState<ReadonlySet<Hidden>>(new Set())
   const [market, setMarket] = useState<MarketId>('recYds')
   const { upcoming, hasUpcoming, nfl, weather, lines, injuries, propsByGame, botProps } = board
   const isWide = useIsWide()
+  const isPhone = useIsPhone()
+  const bums = useBums()
   const allProps = useMemo(() => [...propsByGame.values()], [propsByGame])
+  const isShown = (prop: Prop) => !(hidden.has('banned') && bums?.byId.get(prop.player.id)?.status === 'banned') && !(hidden.has('injured') && prop.injury)
+  const shownProps = hidden.size === 0 ? allProps : allProps.map((props) => props.filter(isShown))
   const picker = placerFor(current.season, current.seasonType, current.week)
   // Between Sunday's kickoffs and Tuesday, this week's ticket is either in or missing.
   const isPlaced = ticketWeek !== undefined && ticketWeek.tickets.length > 0
@@ -96,6 +104,7 @@ function WeekGames({ current, label, games, ticketWeek, board, botStarted, onOpe
       ? `Everyone ${isPlaced ? 'placed' : 'places'} the same $5 ticket this week.`
       : null
   const game = games.find(({ id }) => id === gameId)
+  const picks = <SuggestPanel games={shownProps} style={style} onStyle={setStyle} markets={markets} onMarkets={setMarkets} onOpen={onOpen} />
   const isStale = nfl.data && current.seasonType === 2 && nfl.data.season === current.season && nfl.data.throughWeek < current.week - 1
 
   return (
@@ -106,7 +115,7 @@ function WeekGames({ current, label, games, ticketWeek, board, botStarted, onOpe
           {placing && <p className={ui.muted}>{placing}</p>}
         </div>
         <span role="status" className={ui.muted}>
-          {lines.isLoading ? 'Loading sportsbook lines…' : ''}
+          {lines.isLoading ? 'Loading sportsbook lines…' : lines.savedAt && `Sportsbook lines from ${dayFormat.format(new Date(lines.savedAt))}. Open a game for its latest.`}
         </span>
       </div>
       {nfl.isError && <p role="alert" className={ui.bad}>Player history couldn't be loaded, so there are no picks. Reload to try again.</p>}
@@ -123,22 +132,42 @@ function WeekGames({ current, label, games, ticketWeek, board, botStarted, onOpe
         </section>
       )}
       {!isWide && (hasUpcoming || botStarted.length > 0) && <BotTicket props={botProps} games={upcoming.length} started={botStarted} startsOpen={false} onOpen={onOpen} />}
-      {games.length > 0 && <GameStrip games={games} chosen={gameId} onChoose={setGameId} weather={weather.data} />}
+      {games.length > 0 && <GameStrip games={games} chosen={gameId} onChoose={onGame} weather={weather.data} />}
+      {hasUpcoming && nfl.isSuccess && (!game || game.state === 'pre') && <HideFilters hidden={hidden} onHidden={setHidden} />}
       <div className={ui.stack}>
         {game ? (
           <GameBoard
-            key={game.id} game={game} props={propsByGame.get(game.id) ?? []} isLoading={nfl.isPending}
+            key={game.id} game={game} props={propsByGame.get(game.id) ?? []} isShown={isShown} isLoading={nfl.isPending}
             weather={weather.data?.[game.id]} weatherLoading={weather.isLoading} market={market} onMarket={setMarket} onOpen={onOpen}
           />
         ) : hasUpcoming && nfl.isSuccess && (
           <>
             <PlayerSearch props={allProps} onOpen={onOpen} />
-            <Hottest props={allProps} market={market} onMarket={setMarket} onOpen={onOpen} />
-            <SuggestPanel games={allProps} style={style} onStyle={setStyle} markets={markets} onMarkets={setMarkets} onOpen={onOpen} />
+            {/* The heat map is long on a phone, so the picks go first there. */}
+            {isPhone && picks}
+            <Hottest props={shownProps} market={market} onMarket={setMarket} onOpen={onOpen} />
+            {!isPhone && picks}
           </>
         )}
       </div>
     </section>
+  )
+}
+
+type Hidden = 'banned' | 'injured'
+const HIDE: Record<Hidden, string> = { banned: '🚔 Hide banned', injured: 'Hide questionable' }
+
+function HideFilters({ hidden, onHidden }: { hidden: ReadonlySet<Hidden>; onHidden: Dispatch<SetStateAction<ReadonlySet<Hidden>>> }) {
+  const toggle = (id: Hidden) => onHidden((current) => {
+    const next = new Set(current)
+    if (!next.delete(id)) next.add(id)
+    return next
+  })
+  return (
+    <div className={ui.row} role="group" aria-label="Players to hide">
+      {(Object.keys(HIDE) as Hidden[]).map((id) => <button key={id} type="button" className={propStyles.chip} aria-pressed={hidden.has(id)} onClick={() => toggle(id)}>{HIDE[id]}</button>)}
+      {hidden.size > 0 && <span className={ui.muted}>From the picks and heat maps. The bot ticket and search still have everyone.</span>}
+    </div>
   )
 }
 
@@ -147,7 +176,7 @@ const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: '
 /** Every game at a glance, so the call can go through them one by one. */
 function GameStrip({ games, chosen, onChoose, weather }: { games: Game[]; chosen: string | null; onChoose: (gameId: string | null) => void; weather: Record<string, KickoffWeather> | undefined }) {
   return (
-    <div className={boardStyles.strip} role="group" aria-label="Games">
+    <div className={`${boardStyles.strip} ${boardStyles.carousel}`} role="group" aria-label="Games">
       <button type="button" className={boardStyles.chip} aria-pressed={chosen === null} onClick={() => onChoose(null)}><b>All games</b><small>Hottest picks</small></button>
       {games.map((game) => (
         <button key={game.id} type="button" className={boardStyles.chip} style={matchColours(game)} aria-pressed={chosen === game.id} onClick={() => onChoose(game.id)}>
@@ -168,7 +197,7 @@ function Hottest({ props, market, onMarket, onOpen }: { props: Prop[][]; market:
       <ChartTitle lesson="heat">Hottest players this week</ChartTitle>
       <p className={ui.muted}>Percent chance of reaching each line. Hover a square for the reasons, or choose it for the player's history.</p>
       <MarketTabs market={market} onMarket={onMarket} />
-      {rows.length === 0 ? <p>Nobody projects high enough for this prop.</p> : (
+      {rows.length === 0 ? <p>Nobody to show for this prop.</p> : (
         <HeatGrid
           corner="Player" caption={`${MARKETS[market].label} across the week`} columns={MARKETS[market].columns} onOpen={onOpen}
           rows={rows.slice(0, count).map((prop) => ({ prop, label: prop.player.name, detail: `${prop.player.team} ${prop.isHome ? 'vs' : 'at'} ${prop.opponent.abbreviation} · ${roleOf(prop)}` }))}

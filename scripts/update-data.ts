@@ -5,19 +5,21 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { MARKET_IDS, MARKETS } from '../src/lib/model/markets.ts'
-import { LINE_KEYS, type NflFile } from '../src/lib/model/nflFile.ts'
+import { dueFor } from '../src/lib/due.ts'
+import { LINE_KEYS, packPlayers, type LabelTally, type NflFile } from '../src/lib/model/nflFile.ts'
+import { chanceOfReaching, project, type FitKey, type MarketFit } from '../src/lib/model/projection.ts'
 import modelFile from '../src/lib/model/fit.json' with { type: 'json' }
 import { fitKey, loadHistory, rateDefence, replay, roleKey, type Priors } from './nfl/history.ts'
 
 const KEEP_SEASONS = 3
 const { appearances, lastSeason, regulars } = await loadHistory(new Date().getFullYear() - 4)
 const priors: Priors = Object.fromEntries(Object.entries(modelFile.fit).map(([key, fit]) => [key, fit.prior]))
-const { defences } = replay(appearances, priors)
+const { samples, defences } = replay(appearances, priors)
 const throughWeek = Math.max(...appearances.filter(({ season }) => season === lastSeason).map(({ week }) => week))
 const teams = [...new Set(appearances.filter(({ season }) => season === lastSeason).map(({ team }) => team))].sort()
 const tidy = (value: number) => Number(value.toFixed(3))
 
-const players: NflFile['players'] = []
+const players: Parameters<typeof packPlayers>[0] = []
 for (const [id, played] of Map.groupBy(appearances, ({ playerId }) => playerId)) {
   const latest = played.at(-1)!
   // Keeps recent retirees too, so old tickets can still be graded.
@@ -33,8 +35,24 @@ for (const [id, played] of Map.groupBy(appearances, ({ playerId }) => playerId))
   ])
 }
 
+/** Replays this season to see what happened after every DUE label, next to what the model expected. */
+const FIT = modelFile.fit as unknown as Partial<Record<FitKey, MarketFit>>
+const due: NflFile['due'] = { touchdowns: { games: 0, reached: 0, expected: 0 }, others: { games: 0, reached: 0, expected: 0 } }
+const byPlayer = Map.groupBy(appearances, ({ playerId }) => playerId)
+for (const { appearance, market, key, base, defence, actual } of samples) {
+  const fit = FIT[key]
+  if (!fit || appearance.season !== lastSeason) continue
+  const played = byPlayer.get(appearance.playerId)!
+  const found = dueFor(played.slice(0, played.indexOf(appearance)), lastSeason, market, { defence: defence.overall, backupQb: appearance.lineup.backupQb })
+  if (!found) continue
+  const tally: LabelTally = market === 'td' ? due.touchdowns : due.others
+  tally.games += 1
+  tally.reached += Number(actual >= found.line)
+  tally.expected += chanceOfReaching(fit, project(fit, base, appearance.conditions, defence, undefined, appearance.lineup).mean, found.line)
+}
+
 const file: NflFile = {
-  updatedAt: new Date().toISOString(), season: lastSeason, throughWeek, players,
+  updatedAt: new Date().toISOString(), season: lastSeason, throughWeek, due, ...packPlayers(players),
   defences: Object.fromEntries(teams.map((team) => [team, Object.fromEntries(
     MARKET_IDS.flatMap((market) => MARKETS[market].positions.map((position) => {
       const games = defences.get(`${team}|${fitKey(market, position)}`) ?? []

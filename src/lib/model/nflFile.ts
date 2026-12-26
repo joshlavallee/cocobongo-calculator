@@ -8,17 +8,27 @@ export const LINE_KEYS = ['pa', 'pc', 'py', 'pt', 'ra', 'ry', 'rt', 'tg', 'rc', 
 /** null: under a roof. 0: outdoors, weather unknown. Otherwise temperature, wind, rain, snow. */
 type PackedWeather = null | 0 | number[]
 type PackedLog = [season: number, week: number, team: string, opponent: string, home: 0 | 1, weather: PackedWeather, ...line: number[]]
+/** Seasons, weeks and teams, then one list per LINE_KEYS. Lists of like values download far smaller than whole games. */
+type PackedLogs = [seasons: number[], weeks: number[], teams: string[], ...line: number[][]]
+type PackedPlayer<Logs> = [id: string, name: string, position: Position, team: string, logs: Logs]
 
 export interface NflFile {
   updatedAt: string
   season: number
   throughWeek: number
-  players: [id: string, name: string, position: Position, team: string, logs: PackedLog[]][]
+  players: PackedPlayer<PackedLogs>[]
+  /** What teammates share, by "season|week|team". */
+  games: Record<string, [opponent: string, home: 0 | 1, weather: PackedWeather]>
+  /** How players tagged DUE have done this season, by the rule the site uses. */
+  due: { touchdowns: LabelTally; others: LabelTally }
   /** Per team and prop: overall, then extra at home, on the road, to the top receiver, to the others. Above 1 means it allows more. */
   defences: Record<string, Record<string, number[]>>
   /** Starting defenders and blockers, with their snap shares: counting missed games as zero, and when playing. */
   regulars: [id: string, name: string, team: string, position: string, usual: number, playing: number, missedInARow: number][]
 }
+
+/** Games a label covered, how many were reached, and how many the model expected. */
+export interface LabelTally { games: number; reached: number; expected: number }
 
 export interface PlayerLog extends GameLog { roof: boolean; weather: Weather | null }
 export interface PlayerHistory { id: string; name: string; position: Position; team: string; logs: PlayerLog[] }
@@ -31,6 +41,7 @@ export interface NflData {
   byId: Map<string, PlayerHistory>
   defences: NflFile['defences']
   regulars: Regular[]
+  due: NflFile['due']
 }
 
 export interface Regular { id: string; name: string; team: string; position: string; usual: number; playing: number; missedInARow: number }
@@ -44,10 +55,35 @@ function unpackLog([season, week, team, opponent, home, weather, ...line]: Packe
   }
 }
 
+const gameKey = (season: number, week: number, team: string) => `${season}|${week}|${team}`
+
+export function packPlayers(players: PackedPlayer<PackedLog[]>[]): Pick<NflFile, 'players' | 'games'> {
+  const games: NflFile['games'] = {}
+  return {
+    players: players.map(([id, name, position, team, logs]) => {
+      for (const [season, week, own, opponent, home, weather] of logs) games[gameKey(season, week, own)] = [opponent, home, weather]
+      return [id, name, position, team, [
+        logs.map(([season]) => season), logs.map(([, week]) => week), logs.map(([, , own]) => own),
+        ...LINE_KEYS.map((_, index) => logs.map((log) => log[index + 6] as number)),
+      ]]
+    }),
+    games,
+  }
+}
+
+function unpackLogs([seasons, weeks, teams, ...line]: PackedLogs, games: NflFile['games']): PlayerLog[] {
+  return seasons.map((season, index) => {
+    const [week, team] = [weeks[index]!, teams[index]!]
+    const [opponent, home, weather] = games[gameKey(season, week, team)]!
+    return unpackLog([season, week, team, opponent, home, weather, ...line.map((values) => values[index]!)])
+  })
+}
+
 export function unpackNfl(file: NflFile): NflData {
-  const players = file.players.map(([id, name, position, team, logs]) => ({ id, name, position, team, logs: logs.map(unpackLog) }))
+  const players = file.players.map(([id, name, position, team, logs]) => ({ id, name, position, team, logs: unpackLogs(logs, file.games) }))
   const regulars = file.regulars.map(([id, name, team, position, usual, playing, missedInARow]) => ({ id, name, team, position, usual, playing, missedInARow }))
-  return { ...file, players, regulars, byId: new Map(players.map((player) => [player.id, player])) }
+  const { updatedAt, season, throughWeek, defences, due } = file
+  return { updatedAt, season, throughWeek, defences, due, players, regulars, byId: new Map(players.map((player) => [player.id, player])) }
 }
 
 export function defenceRating(data: NflData, team: string, key: FitKey, isDefenceHome: boolean | null, receiverRank: number | null = null): DefenceRating | null {

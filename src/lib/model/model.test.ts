@@ -11,17 +11,17 @@ import { groupTilt, recordFrom } from './groupRecord.ts'
 import { FULL_STRENGTH, offenceLineup, recentShare } from './lineup.ts'
 import type { MarketId } from './markets.ts'
 import { MARKET_IDS } from './markets.ts'
-import { LINE_KEYS, unpackNfl, type NflFile } from './nflFile.ts'
+import { LINE_KEYS, packPlayers, unpackNfl, type NflFile } from './nflFile.ts'
 import { chanceOfReaching, meanForLine } from './projection.ts'
 import { bestPicks } from './suggest.ts'
 
 const receiver = (yards: number, catches = 5) => LINE_KEYS.map((key) => ({ tg: 8, rc: catches, cy: yards }[key as string] ?? 0))
 const file: NflFile = {
-  updatedAt: '2026-12-24T00:00:00Z', season: 2026, throughWeek: 15,
-  players: [
+  updatedAt: '2026-12-24T00:00:00Z', season: 2026, throughWeek: 15, due: { touchdowns: { games: 0, reached: 0, expected: 0 }, others: { games: 0, reached: 0, expected: 0 } },
+  ...packPlayers([
     ['1', 'Will Test Jr.', 'WR', 'AAA', Array.from({ length: 12 }, (_, index) => [2026, index + 4, 'AAA', 'CCC', 1, null, ...receiver(60 + index)])],
     ['2', 'Sam Other', 'WR', 'BBB', Array.from({ length: 12 }, (_, index) => [2026, index + 4, 'BBB', 'CCC', 0, [40, 14, 2, 0], ...receiver(80)])],
-  ],
+  ]),
   regulars: [['90', 'Cory Corner', 'BBB', 'CB', 0.9, 0.95, 0], ['91', 'Gone Guard', 'BBB', 'G', 0.05, 0.9, 9]],
   defences: { AAA: { 'recYds:WR': [1.2, 1, 1] }, BBB: { 'recYds:WR': [1, 1, 1] } },
 }

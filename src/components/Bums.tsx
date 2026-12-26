@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { bumsQuery } from '../api/queries.ts'
-import { CARRIES_NEEDED, playText, strikeWeek, VERDICTS, type Evidence, type Standing } from '../lib/bums.ts'
+import { CARRIES_NEEDED, playText, strikeWeek, VERDICTS, worstFirst, type Evidence, type Standing } from '../lib/bums.ts'
 import { exitText } from '../lib/exits.ts'
+import { MISS_REASONS, missReason, type MissReason } from '../lib/misses.ts'
 import { CLOSE_CARRY, PLAY_KINDS } from '../lib/keyPlays.ts'
 import { weekFromNumber, weekLabel } from '../lib/season.ts'
 import { useBums } from '../state/bums.tsx'
@@ -63,16 +64,14 @@ function Strikes({ standing: { strikes, toGo, status }, season }: { standing: St
 }
 
 /** The bums and banned players in one game, whichever prop is showing. */
-export function BumsInGame({ players }: { players: { id: string; name: string; team: string }[] }) {
+export function BumsInGame({ players }: { players: { id: string }[] }) {
   const bums = useBums()
-  const found = players.filter(({ id }) => (bums?.byId.get(id)?.status ?? 'clear') !== 'clear')
-  if (found.length === 0) return null
+  const found = players.flatMap(({ id }) => { const standing = bums?.byId.get(id); return standing && standing.status !== 'clear' ? [standing] : [] }).sort(worstFirst)
+  if (!bums || found.length === 0) return null
   return (
     <div className={ui.tight}>
       <h3>Bums in this game</h3>
-      <ul className={styles.cards}>
-        {found.map(({ id, name, team }) => <li key={id} className={ui.tight}><b>{name} <small>{team}</small></b><BumReason playerId={id} /></li>)}
-      </ul>
+      <BumCards standings={found} season={bums.season} />
     </div>
   )
 }
@@ -84,10 +83,16 @@ export function MissEvidence({ leg }: { leg: Leg }) {
   const evidence = bums?.evidence.get(leg.id)
   return (
     <>
+      {bums && <MissTag reason={missReason(leg, bums)} />}
       {exit && <p className={styles.hurt}><span aria-hidden="true">🤕</span> {exitText(exit)}</p>}
       {evidence && <Plays evidence={evidence} />}
     </>
   )
+}
+
+function MissTag({ reason }: { reason: MissReason }) {
+  const { label, why, isLuck } = MISS_REASONS[reason]
+  return <span className={styles.reason} data-luck={isLuck} title={why}>{label}</span>
 }
 
 function Plays({ evidence }: { evidence: Evidence }) {

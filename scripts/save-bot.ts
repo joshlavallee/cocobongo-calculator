@@ -1,5 +1,6 @@
 /**
  * Saves the bot's picks for games that haven't kicked off to public/data/bot.json, and settles the finished ones.
+ * The lines those picks used go to public/data/lines.json, so the site doesn't have to ask for every game's.
  *   npm run bot      (part of npm run data, and of every publish)
  * The published site is the record between commits, so picks saved by the daily publish are read back from there.
  */
@@ -7,6 +8,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { fetchBookLines, fetchCurrentScoreboard, fetchInjuries, fetchWeek } from '../src/api/espn.ts'
 import { fetchWeekWeather, needsForecast } from '../src/api/weather.ts'
 import { legFromPick, mergeBotPicks, pickText } from '../src/lib/botHistory.ts'
+import type { LinesFile } from '../src/lib/linesFile.ts'
 import { botTicket } from '../src/lib/model/bot.ts'
 import { propsForGame } from '../src/lib/model/candidates.ts'
 import { unpackNfl, type NflFile } from '../src/lib/model/nflFile.ts'
@@ -39,6 +41,8 @@ async function freshPicks(): Promise<Leg[] | null> {
     const [injuries, weather, ...lines] = await Promise.all([
       fetchInjuries(), fetchWeekWeather(games.filter((game) => needsForecast(game, Date.now()))), ...games.map(({ id }) => fetchBookLines(id).catch(() => undefined)),
     ])
+    const saved: LinesFile = { updatedAt: new Date().toISOString(), games: Object.fromEntries(games.flatMap(({ id }, index) => (Object.keys(lines[index] ?? {}).length > 0 ? [[id, lines[index]!]] : []))) }
+    await writeFile(new URL('../public/data/lines.json', import.meta.url), JSON.stringify(saved))
     return botTicket(games.map((game, index) => propsForGame({
       game, data, injuries, bookLines: lines[index], weather: weather[game.id] ?? null, algorithm: DEFAULT_ALGORITHM, record: new Map(),
     }))).map(legFromPick)

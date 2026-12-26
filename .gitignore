@@ -6,3 +6,5 @@ dist
 # Ticket pictures stay on this computer. Only their results are published.
 /tickets/*
 !/tickets/README.md
+# Sportsbook lines go stale within a day, so every publish saves its own.
+/public/data/lines.json

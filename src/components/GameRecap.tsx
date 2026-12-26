@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { gameResultQuery, headToHeadQuery } from '../api/queries.ts'
+import { headToHeadQuery, scoringQuery } from '../api/queries.ts'
 import { describePlay, kindOf, scoringByPeriod } from '../lib/scoring.ts'
 import type { Game, ScoringPlay } from '../types.ts'
 import { smallLogo } from './logo.ts'
@@ -15,7 +15,7 @@ export default function GameRecap({ game }: { game: Game }) {
 
 /** Every score by quarter, with the ones that had none. */
 function Scoring({ game }: { game: Game }) {
-  const { data, isPending, isError } = useQuery(gameResultQuery(game.id, game.completed))
+  const { data, isPending, isError } = useQuery(scoringQuery(game))
   return (
     <section className={ui.tight}>
       <h4>Scoring</h4>

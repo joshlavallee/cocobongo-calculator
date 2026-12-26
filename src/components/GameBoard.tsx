@@ -20,6 +20,8 @@ const GameRecap = lazy(() => import('./GameRecap.tsx'))
 interface GameBoardProps {
   game: Game
   props: Prop[]
+  /** False for players the filters hide from the heat maps. */
+  isShown: (prop: Prop) => boolean
   isLoading: boolean
   weather: KickoffWeather | undefined
   weatherLoading: boolean
@@ -28,10 +30,10 @@ interface GameBoardProps {
   onOpen: (prop: Prop, line: number) => void
 }
 
-export function GameBoard({ game, props, isLoading, weather, weatherLoading, market, onMarket, onOpen }: GameBoardProps) {
+export function GameBoard({ game, props, isShown, isLoading, weather, weatherLoading, market, onMarket, onOpen }: GameBoardProps) {
   const [showRecap, setShowRecap] = useState(false)
   const upcoming = game.state === 'pre'
-  const rows = props.filter((prop) => prop.market === market).sort((first, second) => second.mean - first.mean)
+  const rows = props.filter((prop) => prop.market === market && isShown(prop)).sort((first, second) => second.mean - first.mean)
   const players = [...new Map(props.map(({ player }) => [player.id, player])).values()]
   const newsOf = (team: GameTeam) => props.find((prop) => prop.player.team === team.abbreviation)?.ownNews
 
@@ -54,7 +56,7 @@ export function GameBoard({ game, props, isLoading, weather, weatherLoading, mar
           <ChartTitle lesson="heat">Chance of reaching each line</ChartTitle>
           <MarketTabs market={market} onMarket={onMarket} />
           {isLoading && <p className={ui.muted}>Loading players…</p>}
-          {!isLoading && rows.length === 0 && <p className={ui.muted}>Nobody projects high enough for this prop.</p>}
+          {!isLoading && rows.length === 0 && <p className={ui.muted}>Nobody to show for this prop.</p>}
           {[game.away, game.home].map((team) => {
             const own = rows.filter((prop) => prop.player.team === team.abbreviation)
             return own.length > 0 && (

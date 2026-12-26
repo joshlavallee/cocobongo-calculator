@@ -2,7 +2,7 @@ import type { Leg, Ticket } from '../types.ts'
 import { expectedChance } from './model/groupRecord.ts'
 import { LEG_MARKETS, MARKET_IDS, MARKETS, type MarketId } from './model/markets.ts'
 import { typicalChance } from './model/candidates.ts'
-import type { NflData, PlayerHistory, PlayerLog } from './model/nflFile.ts'
+import type { LabelTally, NflData, PlayerHistory, PlayerLog } from './model/nflFile.ts'
 import { weekNumber } from './season.ts'
 import { ticketResult } from './tickets.ts'
 
@@ -228,4 +228,11 @@ export function botScoreboard(group: Ticket[], bot: Ticket[]) {
     ours: tally(weeks.flatMap(({ ours }) => ours)), bots: tally(weeks.flatMap(({ bots }) => bots)),
     weeks: weeks.map(({ ticket, ours, bots }) => ({ ticket, ours: tally(ours), bots: tally(bots) })),
   }
+}
+
+/** Whether a label's players did better or worse than expected by more than luck usually explains. */
+export function labelVerdict({ games, reached, expected }: LabelTally): string {
+  if (games < MINIMUM_PICKS) return 'Too few games'
+  const { low, high } = likelyRange(reached, games)
+  return high < expected / games ? 'Worse' : low > expected / games ? 'Better' : 'Could be luck'
 }

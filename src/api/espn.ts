@@ -273,7 +273,7 @@ export async function fetchGameResult(eventId: string, signal?: AbortSignal): Pr
   return parseGameResult((await fetchJson(`${SITE}/summary?event=${eventId}`, signal)) as RawSummary)
 }
 
-interface RawSchedule {
+export interface RawSchedule {
   events: {
     id: string
     date: string
@@ -286,28 +286,17 @@ export interface Meeting {
   date: string
 }
 
+export const fetchSchedule = async (teamId: string, year: number, signal?: AbortSignal) =>
+  (await fetchJson(`${SITE}/teams/${teamId}/schedule?season=${year}&seasontype=2`, signal)) as RawSchedule
+
 /** The last few regular-season meetings before a kickoff, newest first, going back at most four seasons. */
-export async function fetchMeetings(
-  teamId: string,
-  opponentId: string,
-  season: number,
-  kickoff: string,
-  signal?: AbortSignal,
-): Promise<Meeting[]> {
-  const schedules = await Promise.all(
-    [season, season - 1, season - 2, season - 3].map(
-      (year) =>
-        fetchJson(
-          `${SITE}/teams/${teamId}/schedule?season=${year}&seasontype=2`,
-          signal,
-        ) as Promise<RawSchedule>,
-    ),
-  )
+export async function fetchMeetings({ home, away, season, kickoff }: Game, load: (teamId: string, year: number) => Promise<RawSchedule>): Promise<Meeting[]> {
+  const schedules = await Promise.all([season, season - 1, season - 2, season - 3].map((year) => load(home.id, year)))
   return schedules
     .flatMap((schedule) => schedule.events)
     .filter(({ date, competitions: [competition] }) => {
       const teamIds = competition?.competitors.map((competitor) => competitor.team.id)
-      return Date.parse(date) < Date.parse(kickoff) && competition?.status.type.completed && teamIds?.includes(opponentId)
+      return Date.parse(date) < Date.parse(kickoff) && competition?.status.type.completed && teamIds?.includes(away.id)
     })
     .map((event) => ({ eventId: event.id, date: event.date }))
     .sort((first, second) => second.date.localeCompare(first.date))

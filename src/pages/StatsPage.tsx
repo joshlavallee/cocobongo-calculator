@@ -1,23 +1,25 @@
-import { useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { nflQuery } from '../api/queries.ts'
-import { BumTag } from '../components/Bums.tsx'
+import { bumsQuery, nflQuery } from '../api/queries.ts'
+import { BumBadge, BumTag } from '../components/Bums.tsx'
 import { ChartTitle } from '../components/ChartTitle.tsx'
 import { LossBars, RecordRanges, SizeTable } from '../components/charts.tsx'
 import propStyles from '../components/props.module.css'
 import { expectedChance } from '../lib/model/groupRecord.ts'
 import { ticketResult } from '../lib/tickets.ts'
-import { botScoreboard, breakdown, DIMENSIONS, missesPerTicket, nearMisses, repeatOffenders, SAFE_CHANCE, saferProps, settledLegs, standouts, ticketSizes, type Tally, type DimensionId, type SettledLeg } from '../lib/insights.ts'
+import { botScoreboard, breakdown, DIMENSIONS, missesPerTicket, labelVerdict, nearMisses, repeatOffenders, SAFE_CHANCE, saferProps, settledLegs, standouts, ticketSizes, type Tally, type DimensionId, type SettledLeg } from '../lib/insights.ts'
 import { MARKETS } from '../lib/model/markets.ts'
 import { formatPercent } from '../lib/odds.ts'
+import { CLOSE, MISS_REASON_IDS, MISS_REASONS, missReason } from '../lib/misses.ts'
+import { bumScorecard } from '../lib/scorecard.ts'
 import { weekLabel } from '../lib/season.ts'
+import { useBums } from '../state/bums.tsx'
 import { useBotTickets, useGroupTickets } from '../state/tickets.ts'
-import type { NflData } from '../lib/model/nflFile.ts'
+import type { LabelTally, NflData } from '../lib/model/nflFile.ts'
 import type { Ticket } from '../types.ts'
 import ui from '../ui.module.css'
 
 const DIMENSION_IDS = Object.keys(DIMENSIONS) as DimensionId[]
-const CLOSE = 0.8
 const TYPICAL_PICKS = 7
 const average = (values: number[]) => (values.length === 0 ? null : values.reduce((sum, value) => sum + value, 0) / values.length)
 
@@ -49,6 +51,7 @@ export default function StatsPage() {
             </label>
           </div>
           <Tiles tickets={inSeason} legs={legs} />
+          <Misses legs={legs} />
           <BotScore tickets={inSeason} />
           {nfl && <Safer legs={legs} data={nfl} />}
           <Standouts legs={legs} />
@@ -56,6 +59,7 @@ export default function StatsPage() {
           <Breakdown legs={legs} />
           <Sizes tickets={inSeason} legs={legs} />
           <SunkTickets tickets={inSeason} />
+          {nfl && <LabelScore data={nfl} />}
         </>
       )}
     </div>
@@ -74,6 +78,69 @@ function Tiles({ tickets, legs }: { tickets: Ticket[]; legs: SettledLeg[] }) {
       <div className={ui.tile}><dt>Picks that hit</dt><dd>{formatPercent(hits / legs.length)}</dd><dd>{hits} of {legs.length}, expected {formatPercent(expected)}</dd></div>
       <div className={ui.tile}><dt>Near misses</dt><dd>{close}</dd><dd>reached {CLOSE * 100}% of the line or more</dd></div>
     </dl>
+  )
+}
+
+/** Every miss under the best excuse it has. */
+function Misses({ legs }: { legs: SettledLeg[] }) {
+  const bums = useBums()
+  const missed = legs.filter(({ hit }) => !hit)
+  if (!bums || missed.length === 0) return null
+  const byReason = Map.groupBy(missed, ({ leg }) => missReason(leg, bums))
+  const unlucky = missed.filter(({ leg }) => MISS_REASONS[missReason(leg, bums)].isLuck).length
+  return (
+    <section className={`${ui.card} ${ui.tight}`}>
+      <h3>Bad luck or bad pick?</h3>
+      <p>{unlucky} of our {missed.length} misses had bad luck behind them. The other {missed.length - unlucky} never really got a chance.</p>
+      <ul>
+        {MISS_REASON_IDS.map((id) => {
+          const own = byReason.get(id) ?? []
+          return (
+            <li key={id} className={propStyles.row}>
+              <div>
+                <b>{MISS_REASONS[id].label}</b> <span className={ui.muted}>{MISS_REASONS[id].why}</span>
+                {own.length > 0 && <p style={{ fontSize: '0.875rem' }}>{own.map(({ leg, ticket }) => `${leg.playerName} (${weekLabel(ticket)})`).join(', ')}</p>}
+              </div>
+              <b>{own.length}</b>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
+/** Whether players with a label really do worse than their form says. */
+function LabelScore({ data }: { data: NflData }) {
+  const { tickets } = useGroupTickets()
+  const { data: bums } = useQuery(bumsQuery)
+  const scores = useMemo(() => bums && bumScorecard(bums, data, tickets), [bums, data, tickets])
+  if (!scores) return null
+  const badge = (status: 'bum' | 'banned') => <BumBadge status={status} isOurs={false} burnedUs={false} />
+  const rows: { key: string; label: ReactNode; tally: LabelTally }[] = [
+    { key: 'banned', label: <>{badge('banned')} scored</>, tally: scores.banned },
+    { key: 'bum', label: <>{badge('bum')} scored</>, tally: scores.bum },
+    { key: 'clear', label: 'No label, scored', tally: scores.clear },
+    { key: 'due-td', label: '⏰ DUE for a touchdown, scored', tally: data.due.touchdowns },
+    { key: 'due-other', label: '⏰ DUE on other props, reached their usual line', tally: data.due.others },
+  ]
+  return (
+    <section className={`${ui.card} ${ui.tight}`}>
+      <h3>Do the labels mean anything?</h3>
+      <p className={ui.muted}>Every game this season that a player went into with the label, against what we'd have expected of them without it.</p>
+      <ul>
+        {rows.map(({ key, label, tally }) => (
+          <li key={key} className={propStyles.row} style={{ gridTemplateColumns: 'minmax(0, 1fr) auto' }}>
+            <div>
+              <b>{label}</b>
+              <p className={ui.muted}>{tally.games === 0 ? 'No games yet' : `${formatPercent(tally.reached / tally.games)} of ${tally.games.toLocaleString('en-US')} games, expected ${formatPercent(tally.expected / tally.games)}`}</p>
+            </div>
+            <span>{labelVerdict(tally)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className={ui.muted}>"Could be luck" means the gap is small for that many games.</p>
+    </section>
   )
 }
 

@@ -2,7 +2,8 @@ import type { Ticket } from '../types.ts'
 import { pickText } from './botHistory.ts'
 import { formatPercent } from './odds.ts'
 import { recapOf } from './recap.ts'
-import { weekLabel, weekNumber } from './season.ts'
+import { placerFor } from './schedule.ts'
+import { ticketDeadline, weekFromNumber, weekLabel, weekNumber, weekNumberOf } from './season.ts'
 
 const SITE = 'https://joshlavallee.github.io/cocobongo-calculator/'
 const DAY = 86_400_000
@@ -41,4 +42,23 @@ export function resultsMessage(group: Ticket[], bot: Ticket[], now: number): str
 export function messageFor(group: Ticket[], bot: Ticket[], now: number): string | null {
   const day = easternDay.format(now)
   return day === 'Sun' ? picksMessage(bot, now) : day === 'Tue' ? resultsMessage(group, bot, now) : null
+}
+
+const winnipegClock = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Winnipeg', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+/** 1:15 PM, when the last Sunday check for a ticket is due. */
+const LAST_CHECK = 13 * 60 + 15
+
+/** Once Sunday's checks are over, a nudge when that week's ticket isn't on the site. Null when there is nothing to say. */
+export function missingTicketMessage(published: Ticket[], now: number): string | null {
+  const parts = Object.fromEntries(winnipegClock.formatToParts(now).map(({ type, value }) => [type, value]))
+  if (parts.weekday !== 'Sun' || Number(parts.hour) * 60 + Number(parts.minute) < LAST_CHECK) return null
+  const date = new Date(now)
+  const season = date.getUTCMonth() < 7 ? date.getUTCFullYear() - 1 : date.getUTCFullYear()
+  const number = weekNumberOf(now, season)
+  // The Sunday off before the Super Bowl counts as its week, but nothing is due yet.
+  if (number === null || Math.abs(now - ticketDeadline(season, number)) > DAY) return null
+  if (published.some((ticket) => ticket.season === season && weekNumber(ticket) === number)) return null
+  const week = weekFromNumber(season, number)
+  const placer = placerFor(season, week.seasonType, week.week)
+  return `**⏰ The ${weekLabel(week)} ticket isn't on the site yet.** ${placer ? `It was ${placer}'s turn to place it. ` : ''}Post the screenshot here and it gets added tomorrow morning.`
 }

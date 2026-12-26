@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
-import type { Game, WeekRef } from '../types.ts'
+import type { Game, GameResult, WeekRef } from '../types.ts'
 import { unpackBums, type BumFile } from '../lib/bums.ts'
 import { unpackNfl, type NflFile } from '../lib/model/nflFile.ts'
 import { eventsToGrade, gradeTicket } from '../lib/tickets.ts'
@@ -10,9 +10,11 @@ import {
   fetchGameResult,
   fetchInjuries,
   fetchMeetings,
+  fetchSchedule,
   fetchWeek,
 } from './espn.ts'
-import { savedWeek, isFinished, type ScoresFile } from '../lib/scoresFile.ts'
+import { headToHead, savedWeek, isFinished, scoringFileName, type ScoresFile, type ScoringFile } from '../lib/scoresFile.ts'
+import { LINES_LAST, type LinesFile } from '../lib/linesFile.ts'
 import { fetchJson } from './http.ts'
 import { fetchWeekWeather, needsForecast } from './weather.ts'
 
@@ -75,6 +77,16 @@ export const injuriesQuery = queryOptions({
   staleTime: 30 * MINUTE,
 })
 
+/** Every game's lines from the morning's publish, in one small file. Null when it is missing or old. */
+export const savedLinesQuery = queryOptions({
+  queryKey: ['saved-lines'],
+  queryFn: async () => {
+    const file = (await fetchJson(`${import.meta.env.BASE_URL}data/lines.json`).catch(() => null)) as LinesFile | null
+    return file && Date.now() - Date.parse(file.updatedAt) < LINES_LAST ? file : null
+  },
+  staleTime: 15 * MINUTE,
+})
+
 export const bookLinesQuery = (game: Game) =>
   queryOptions({
     queryKey: ['book-lines', game.id],
@@ -94,33 +106,40 @@ export const weatherQuery = (games: Game[]) => {
   })
 }
 
-export const gameResultQuery = (eventId: string, completed: boolean) =>
+const gameResultQuery = (eventId: string, completed: boolean) =>
   queryOptions({
     queryKey: ['result', eventId],
     queryFn: ({ signal }) => fetchGameResult(eventId, signal),
     staleTime: completed ? Infinity : MINUTE,
   })
 
-export const headToHeadQuery = ({ home, away, season, kickoff }: Game) =>
+/** Null for a week that isn't saved yet, which is then asked of ESPN. */
+const savedScoringQuery = (ref: WeekRef) =>
   queryOptions({
-    queryKey: ['head-to-head', home.id, away.id, kickoff],
+    queryKey: ['scoring', ref.season, ref.seasonType, ref.week],
+    queryFn: async () => (await fetchJson(`${import.meta.env.BASE_URL}data/scoring/${scoringFileName(ref)}`).catch(() => null)) as ScoringFile | null,
+    staleTime: 60 * MINUTE,
+  })
+
+/** Every score in a game that has started. */
+export const scoringQuery = (game: Game) =>
+  queryOptions({
+    queryKey: ['scoring-of', game.id, game.completed],
+    queryFn: async ({ client }): Promise<Pick<GameResult, 'completed' | 'statusText' | 'scoring'>> => {
+      const saved = game.completed ? (await client.fetchQuery(savedScoringQuery(game)))?.[game.id] : undefined
+      return saved ? { completed: true, statusText: game.statusText, scoring: saved.scoring } : client.fetchQuery(gameResultQuery(game.id, game.completed))
+    },
+    staleTime: game.completed ? Infinity : MINUTE,
+  })
+
+export const headToHeadQuery = (game: Game) =>
+  queryOptions({
+    queryKey: ['head-to-head', game.home.id, game.away.id, game.kickoff],
     queryFn: async ({ signal, client }) => {
-      const meetings = await fetchMeetings(home.id, away.id, season, kickoff, signal)
-      const results = await Promise.all(
-        meetings.map((meeting) => client.fetchQuery(gameResultQuery(meeting.eventId, true))),
-      )
-      const totals = new Map<string, { id: string; name: string; touchdowns: number }>()
-      for (const result of results) {
-        for (const [playerId, touchdowns] of Object.entries(result.touchdownsByPlayerId)) {
-          const name = result.playerNames[playerId] ?? 'Unknown player'
-          const previous = totals.get(playerId)?.touchdowns ?? 0
-          totals.set(playerId, { id: playerId, name, touchdowns: previous + touchdowns })
-        }
-      }
-      return {
-        dates: meetings.map((meeting) => meeting.date),
-        scorers: [...totals.values()].sort((first, second) => second.touchdowns - first.touchdowns),
-      }
+      const saved = game.completed ? (await client.fetchQuery(savedScoringQuery(game)))?.[game.id] : undefined
+      if (saved) return saved.meetings
+      const meetings = await fetchMeetings(game, (teamId, year) => fetchSchedule(teamId, year, signal))
+      return headToHead(meetings.map(({ date }) => date), await Promise.all(meetings.map(({ eventId }) => client.fetchQuery(gameResultQuery(eventId, true)))))
     },
     staleTime: Infinity,
   })
