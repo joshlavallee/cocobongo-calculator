@@ -27,27 +27,23 @@ export function parsePersonal(value: unknown): PersonalFile & { isDamaged: boole
   return { members: people, tickets: own, isDamaged: !Array.isArray(members) || !Array.isArray(tickets) || people.length < members.length || own.length < tickets.length }
 }
 
-/* Who can see the channel. */
+/* Who is in the channel. */
 
-interface Overwrite { id: string; allow: string; deny: string }
-export interface GuildAccess { id: string; ownerId: string; roles: { id: string; permissions: string }[]; overwrites: Overwrite[] }
-const ADMINISTRATOR = 1n << 3n
+/** A channel's own rule for one role or one member. The server's id stands for everyone. */
+export interface ChannelRule { id: string; allow: string; deny: string }
 const VIEW_CHANNEL = 1n << 10n
+const has = (permissions: string) => (BigInt(permissions) & VIEW_CHANNEL) !== 0n
 
-/** Discord's own order: roles, then the channel's rules for everyone, for the member's roles, and for the member. */
-export function canView({ id, ownerId, roles, overwrites }: GuildAccess, member: { userId: string; roles: string[] }): boolean {
-  if (member.userId === ownerId) return true
-  const own = new Set([id, ...member.roles])
-  let allowed = roles.filter((role) => own.has(role.id)).reduce((sum, { permissions }) => sum | BigInt(permissions), 0n)
-  if (allowed & ADMINISTRATOR) return true
-  const apply = (rules: Overwrite[]) => {
-    allowed &= ~rules.reduce((sum, { deny }) => sum | BigInt(deny), 0n)
-    allowed |= rules.reduce((sum, { allow }) => sum | BigInt(allow), 0n)
-  }
-  apply(overwrites.filter((rule) => rule.id === id))
-  apply(overwrites.filter((rule) => member.roles.includes(rule.id)))
-  apply(overwrites.filter((rule) => rule.id === member.userId))
-  return (allowed & VIEW_CHANNEL) !== 0n
+/**
+ * Whether a private channel was shared with this member, by name or through a role.
+ * The server's owner and administrators can open every channel, which doesn't make them part of this one.
+ */
+export function isInChannel(guildId: string, rules: ChannelRule[], member: { userId: string; roles: string[] }): boolean {
+  const own = rules.find(({ id }) => id === member.userId)
+  if (own && has(own.allow)) return true
+  if (own && has(own.deny)) return false
+  const isPrivate = rules.some(({ id, deny }) => id === guildId && has(deny))
+  return !isPrivate || rules.some(({ id, allow }) => id !== guildId && member.roles.includes(id) && has(allow))
 }
 
 const sortTickets = (tickets: PersonalTicket[]) => tickets.toSorted((first, second) => first.season - second.season || weekNumber(first) - weekNumber(second) || newestFirst(second.id.slice(PREFIX.length), first.id.slice(PREFIX.length)))

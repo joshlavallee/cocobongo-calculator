@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { leg, ticket } from '../test/fixtures.ts'
 import { DONE, PROBLEM, ticketId, type DiscordMessage } from './discordTickets.ts'
-import { canView, habitsOf, mergePersonal, parsePersonal, readBackTo, type GuildAccess, type PersonalTicket } from './personalTickets.ts'
+import { habitsOf, isInChannel, mergePersonal, parsePersonal, readBackTo, type ChannelRule, type PersonalTicket } from './personalTickets.ts'
 
 const idAt = (time: string) => String(BigInt(Date.parse(time) - 1_420_070_400_000) << 22n)
 const picture = { url: 'https://cdn.discordapp.com/attachments/1/2/slip.png', filename: 'slip.png', size: 1000 }
@@ -53,17 +53,18 @@ describe("people's own tickets", () => {
   })
 })
 
-describe('who can see the channel', () => {
+describe('who is in the channel', () => {
   const VIEW = String(1 << 10)
-  const access = (changes: Partial<GuildAccess> = {}): GuildAccess => ({ id: '9', ownerId: '100', roles: [{ id: '9', permissions: VIEW }, { id: '5', permissions: '0' }, { id: '6', permissions: '8' }], overwrites: [], ...changes })
-  const hidden = { id: '9', allow: '0', deny: VIEW }
-  const sees = (guild: GuildAccess, userId: string, ...roles: string[]) => canView(guild, { userId, roles })
-  it('follows the server when the channel is open', () => {
-    expect(sees(access(), '1')).toBe(true)
+  const isIn = (rules: ChannelRule[], userId: string, ...roles: string[]) => isInChannel('9', rules, { userId, roles })
+  const shared = [{ id: '9', allow: '0', deny: VIEW }, { id: '5', allow: VIEW, deny: '0' }, { id: '2', allow: VIEW, deny: '0' }, { id: '3', allow: '0', deny: VIEW }]
+  it('lists people a private channel was shared with, by name or role, and nobody else', () => {
+    expect([isIn(shared, '2'), isIn(shared, '1', '5'), isIn(shared, '3', '5'), isIn(shared, '1')]).toEqual([true, true, false, false])
   })
-  it('needs a role or an invitation when it is private, except for the owner and administrators', () => {
-    const guild = access({ overwrites: [hidden, { id: '5', allow: VIEW, deny: '0' }, { id: '2', allow: VIEW, deny: '0' }, { id: '3', allow: '0', deny: VIEW }] })
-    expect([sees(guild, '1'), sees(guild, '1', '5'), sees(guild, '2'), sees(guild, '3', '5'), sees(guild, '1', '6'), sees(guild, '100')]).toEqual([false, true, true, false, true, true])
+  it('leaves out an administrator who was never added', () => {
+    expect(isIn(shared, '100', 'admin-role')).toBe(false)
+  })
+  it('lists everyone when the channel is open to all', () => {
+    expect(isIn([], '1')).toBe(true)
   })
 })
 

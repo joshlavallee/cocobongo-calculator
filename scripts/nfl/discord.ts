@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto'
 import type { DiscordMessage } from '../../src/lib/discordTickets.ts'
 import { openStake, sealStake } from './seal.ts'
-import { canView, type GuildAccess } from '../../src/lib/personalTickets.ts'
+import { isInChannel, type ChannelRule } from '../../src/lib/personalTickets.ts'
 
 const API = 'https://discord.com/api/v10'
 const PAGE = 100
@@ -64,10 +64,10 @@ export interface ChannelPeople {
   isComplete: boolean
 }
 
-/** Everyone who can see a channel. Discord only lists members to bots with "Server Members Intent" turned on. */
+/** Everyone a channel was shared with. Discord only lists members to bots with "Server Members Intent" turned on. */
 export async function peopleIn(channel: string, posters: string[]): Promise<ChannelPeople> {
   const get = async <Shape>(path: string) => await (await call(path)).json() as Shape
-  const { guild_id: guildId, permission_overwrites: overwrites } = await get<{ guild_id: string; permission_overwrites: GuildAccess['overwrites'] }>(`/channels/${channel}`)
+  const { guild_id: guildId, permission_overwrites: rules } = await get<{ guild_id: string; permission_overwrites: ChannelRule[] }>(`/channels/${channel}`)
   try {
     const members: GuildMember[] = []
     for (let page = 0; page < 5; page++) {
@@ -75,9 +75,7 @@ export async function peopleIn(channel: string, posters: string[]): Promise<Chan
       members.push(...batch)
       if (batch.length < 1000) break
     }
-    const { owner_id: ownerId, roles } = await get<{ owner_id: string; roles: GuildAccess['roles'] }>(`/guilds/${guildId}`)
-    const access: GuildAccess = { id: guildId, ownerId, roles, overwrites }
-    const people = members.filter(({ user, roles: own }) => !user.bot && canView(access, { userId: user.id, roles: own }))
+    const people = members.filter(({ user, roles: own }) => !user.bot && isInChannel(guildId, rules, { userId: user.id, roles: own }))
     return { names: new Map(people.map((member) => [member.user.id, nameOf(member)])), isComplete: true }
   } catch {
     const found = await Promise.all([...new Set(posters)].map((userId) => get<GuildMember>(`/guilds/${guildId}/members/${userId}`).then((member) => [[userId, nameOf(member)] as const], () => [])))

@@ -127,7 +127,7 @@ How tickets in the channel work:
 - Every post is a ticket of its own, at any stake. To fix one, delete the post and post a clearer picture.
 - Tickets belong to the Discord account that posted them, so they survive a change of name. The site shows the server's display name.
 - `public/data/personal.json` is made at each publish and never committed, because it holds people's names. It has a scrambled key for each account, made with the bot's token, instead of the Discord ID. Resetting the token changes the keys: tickets from the last 200 days move to the new ones by themselves, and older ones don't.
-- Everyone who can see the channel is listed, even without a ticket. Discord only allows that when **Server Members Intent** is on. Without it, people appear once they have written something there.
+- Everyone the private channel was shared with is listed, by name or through a role, even without a ticket. The server's owner and administrators can open every channel, so they are only listed if they were added too, or once they have a ticket. Discord only allows that when **Server Members Intent** is on. Without it, people appear once they have written something there.
 - They never count in the group's record or the model.
 - What someone bet is saved encrypted with the bot's token, because the file is public, and nothing on the site shows it. It is kept for a future where people can sign in and see their own. After a token reset, posts from the last 200 days are read again; older wagers are lost.
 
