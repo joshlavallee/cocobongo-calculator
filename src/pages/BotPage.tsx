@@ -26,13 +26,13 @@ export default function BotPage() {
         <p className={ui.muted}>Your own tickets never count in the group's record or change the site's chances.</p>
       </section>
       <section className={`${ui.card} ${ui.tight}`}><h3>Share your own ticket</h3><BotHowTo channel="personal" /></section>
-      <section className={`${ui.card} ${ui.tight}`}><h3>Share the group's ticket</h3><BotHowTo channel="group" /></section>
+      <section className={`${ui.card} ${ui.tight}`}><h3>Share the group's ticket</h3><p>On Sundays at 10 AM Winnipeg time, the bot tags whoever's turn it is to place the ticket. If it's already in, nobody gets tagged.</p><BotHowTo channel="group" /></section>
       <section className={`${ui.card} ${ui.tight}`}>
         <h3>What its marks mean</h3>
         <ul className={ui.tight}>
           <li><b>✅ It's on the site.</b> The reply lists every pick. Reload the page if you don't see it within 10 minutes.</li>
           <li><b>⚠️ It couldn't use the ticket.</b> The reply says why. Post it again once that's fixed, because it won't look at the same post twice.</li>
-          <li><b>No mark.</b> It hasn't looked yet. It checks every 5 minutes on Sundays from noon to 1:15 PM Winnipeg time, and every morning around 8. Either can run late.</li>
+          <li><b>No mark.</b> It hasn't looked yet. On any game day, it checks every 10 minutes from an hour before kickoff until the games end. It also checks once a day, usually in the morning. Now and then it runs late.</li>
         </ul>
       </section>
       <section className={`${ui.card} ${ui.tight}`}>

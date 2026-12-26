@@ -27,15 +27,22 @@
 .scorers { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.3rem 2rem; }
 .scorers li { display: flex; justify-content: space-between; gap: 0.75rem; }
 .bare { display: inline-flex; }
-.strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 0.4rem; }
+/* One line per kickoff time, with a stronger line where the day changes. */
+.strip { display: grid; }
+.slot { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: center; gap: 0.75rem; padding: 0.5rem 0; }
+.slot + .slot { border-top: 1px solid var(--line); }
+.slot[data-new-day='true'] { border-top: 2px solid var(--border); }
+.time { display: grid; color: var(--muted); font-size: 0.8rem; line-height: 1.35; white-space: nowrap; }
+.time b { color: var(--text); font-size: 0.9rem; }
+.cards { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.cards .chip { width: 112px; }
 .chip { display: grid; gap: 0.1rem; padding: 0.5rem 0.65rem; border: 1px solid var(--line); border-radius: var(--radius-inner); background: var(--card); cursor: pointer; text-align: left; font-size: 0.82rem; line-height: 1.25; }
-.strip:has(.opened) { grid-auto-flow: row dense; }
-.opened { grid-column: 1 / -1; }
-/* On a phone, one row to swipe through. The next game peeks in to show there is more. */
+/* On a phone, each line swipes sideways. The next game peeks in to show there is more. */
 @media (max-width: 760px) {
-  .strip.carousel { display: flex; margin: 0 -0.25rem; padding: 0.25rem; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0.25rem; overscroll-behavior-x: contain; scrollbar-width: none; }
-  .carousel::-webkit-scrollbar { display: none; }
-  .carousel .chip { flex: 0 0 29%; min-width: 104px; scroll-snap-align: start; }
+  .slot { grid-template-columns: 3.9rem minmax(0, 1fr); gap: 0.5rem; padding: 0.3rem 0; }
+  .cards { flex-wrap: nowrap; padding: 0.25rem; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0.25rem; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .cards::-webkit-scrollbar { display: none; }
+  .cards .chip { flex: none; width: 106px; scroll-snap-align: start; }
 }
 /* On a phone the ticket has scrolled away by the time a game is tapped, so its picks show here too. */
 .ourPicks { display: none; }

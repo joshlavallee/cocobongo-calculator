@@ -1,22 +1,25 @@
 /**
  * Adds the tickets posted on Discord: the group's to public/data/tickets.json, and everyone's own to public/data/personal.json.
  *   npm run discord-tickets             reads new posts. Nothing is posted back yet.
- *   npm run discord-tickets -- check    only says whether there is anything new. GitHub's last one on a Sunday also asks for a missing ticket
+ *   npm run discord-tickets -- watch    around games, looks every 10 minutes and publishes the site when there is a new post. GitHub runs it
  *   npm run discord-tickets -- reply    answers those posts, once the site is published
  * Pictures are never written to disk, and logs never quote a post or name anyone, because the repository's logs are public.
  */
-import { appendFile, readFile, rm, writeFile } from 'node:fs/promises'
+import { readFile, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
+import { fetchCurrentScoreboard } from '../src/api/espn.ts'
 import { isFromDiscord, keepPublished, mergePosts, newPosts, picturesOf, sourceFrom, ticketId, type DiscordMessage, type ReadPost, type Reply } from '../src/lib/discordTickets.ts'
 import { mergePersonal, parsePersonal, type Member, type PersonalFile, type PersonalTicket } from '../src/lib/personalTickets.ts'
-import { missingTicketMessage } from '../src/lib/discord.ts'
+import { isTurnCallTime, missingTicketMessage, nextTurnCall, turnCall } from '../src/lib/discord.ts'
 import { unpackNfl, type NflFile } from '../src/lib/model/nflFile.ts'
 import { PAGE_BREAK } from '../src/lib/readSlip.ts'
+import { DISCORD_ACCOUNTS } from '../src/lib/schedule.ts'
 import { buildTicket, planTicket } from '../src/lib/slipTicket.ts'
 import { parseTicket } from '../src/lib/validate.ts'
+import { watchOpensAt } from '../src/lib/watchTimes.ts'
 import type { Ticket } from '../src/types.ts'
-import { addReaction, canOpenWager, listMessages, memberKey, peopleIn, personalChannel, postMessage, sealWager, SEASON_MS, ticketsChannel } from './nfl/discord.ts'
+import { addReaction, canOpenWager, findAccount, listMessages, memberKey, peopleIn, personalChannel, postMessage, sealWager, SEASON_MS, ticketsChannel } from './nfl/discord.ts'
 
 const PUBLISHED = 'https://joshlavallee.github.io/cocobongo-calculator/data'
 const personalTarget = new URL('../public/data/personal.json', import.meta.url)
@@ -42,30 +45,88 @@ const publishedPersonal = async (): Promise<PersonalFile> => {
   return parsePersonal(await response.json())
 }
 
-/** Once a week at most: a late run finds the message the earlier one left. */
+/** Tags whoever's turn it is on Sunday at 10 AM, and asks once more if the early games start without a ticket. Each goes out once a week. */
 async function askForTicket(channel: string, messages: DiscordMessage[]) {
-  const content = missingTicketMessage(await publishedTickets(), Date.now())
-  if (!content || messages.some((message) => message.author.bot && message.content === content)) return
-  await postMessage(channel, content)
-  console.log('Asked for the missing ticket.')
+  const now = Date.now()
+  const published = await publishedTickets()
+  const isSent = (opening: string) => messages.some(({ author, content }) => author.bot && content.startsWith(opening))
+  const call = turnCall(published, now)
+  if (call && !isSent(call.opening)) {
+    const account = DISCORD_ACCOUNTS[call.placer]
+    // The message still goes out, with a plain name, when the account can't be found.
+    const id = account ? await findAccount(channel, account).catch(() => null) : null
+    await postMessage(channel, call.write(id ? `<@${id}>` : call.placer), id ? { ping: id } : {})
+    console.log(id ? 'Tagged whoever places the ticket.' : 'Called for the ticket, but found nobody to tag.')
+  }
+  const nudge = missingTicketMessage(published, now)
+  if (nudge && !isSent(nudge)) {
+    await postMessage(channel, nudge)
+    console.log('Asked for the missing ticket.')
+  }
 }
 
-async function check() {
+const MINUTE = 60_000
+const PAUSE = 10 * MINUTE
+/** GitHub's timers can be hours late, so a run that starts early waits for the games instead of trusting the next one. */
+const WAIT_AHEAD = 180 * MINUTE
+/** GitHub ends a job at 6 hours. The next run is already queued by then. */
+const SHIFT = 330 * MINUTE
+const sleep = (time: number) => new Promise((resolve) => setTimeout(resolve, time))
+
+/** New posts in both channels. Trouble in one never hides a post in the other. */
+async function countNew(): Promise<number> {
+  const recent = Date.now() - 7 * 86_400_000
   let count = 0
-  let messages: DiscordMessage[] = []
-  // One page is plenty: this runs every few minutes.
   try {
-    if (ticketsChannel) messages = await listMessages(ticketsChannel, Date.now() - 7 * 86_400_000)
-    count = newPosts(messages).length
-    // Never from someone's own computer, and never while a post is still waiting to be read.
-    if (ticketsChannel && count === 0 && process.env.GITHUB_EVENT_NAME === 'schedule') await askForTicket(ticketsChannel, messages)
+    if (ticketsChannel) {
+      const messages = await listMessages(ticketsChannel, recent)
+      count = newPosts(messages).length
+      // Never from someone's own computer, and never while a post is still waiting to be read.
+      if (count === 0 && process.env.GITHUB_ACTIONS) await askForTicket(ticketsChannel, messages)
+    }
   } catch (error) { console.warn(reasonOf(error)) }
-  // On its own, so trouble in one channel never hides a post in the other.
   try {
-    if (personalChannel) count += newPosts(await listMessages(personalChannel, Date.now() - 7 * 86_400_000)).length
+    if (personalChannel) count += newPosts(await listMessages(personalChannel, recent)).length
   } catch (error) { console.warn(reasonOf(error)) }
-  console.log(ticketsChannel || personalChannel ? `${counted(count, 'new post')}.` : 'Discord tickets are not set up.')
-  if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `new=${count > 0}\n`)
+  return count
+}
+
+/** Starts the publish, which reads the posts and answers them. */
+async function publish() {
+  const { GITHUB_TOKEN: key, GITHUB_REPOSITORY: repository } = process.env
+  if (!key || !repository) return console.log('Not on GitHub, so nothing was published.')
+  const response = await fetch(`https://api.github.com/repos/${repository}/actions/workflows/site.yml/dispatches`, {
+    method: 'POST', signal: AbortSignal.timeout(20_000), body: JSON.stringify({ ref: 'main' }),
+    headers: { Authorization: `Bearer ${key}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+  })
+  console.log(response.ok ? 'Started a publish.' : `The publish couldn't be started (${response.status}).`)
+}
+
+/** From an hour before a game until it ends, looks for tickets every 10 minutes. Also looks on Sunday at 10 AM, to tag whoever's turn it is. */
+async function watch() {
+  if (!ticketsChannel && !personalChannel) return console.log('Discord tickets are not set up.')
+  const end = Date.now() + SHIFT
+  let wasOpen = false
+  while (Date.now() < end) {
+    const now = Date.now()
+    // Without a schedule, looking is safer than missing a ticket.
+    const opensAt = await fetchCurrentScoreboard().then(({ games }) => watchOpensAt(games, now), () => now)
+    const isOpen = opensAt !== null && opensAt <= now
+    // One last look after the final whistle.
+    if (isOpen || wasOpen || isTurnCallTime(now)) {
+      const count = await countNew()
+      console.log(`${new Date(now).toISOString().slice(11, 16)} UTC: ${counted(count, 'new post')}.`)
+      if (count > 0) await publish().catch((error: unknown) => console.warn(reasonOf(error)))
+    }
+    wasOpen = isOpen
+    const next = Math.min(opensAt ?? Infinity, nextTurnCall(now))
+    if (isOpen) await sleep(PAUSE)
+    else if (next - now <= WAIT_AHEAD) {
+      console.log(`Waiting for ${new Date(next).toISOString().slice(11, 16)} UTC.`)
+      await sleep(Math.min(next, end) - now)
+    } else return console.log(`Nothing until ${new Date(next).toISOString().slice(0, 16).replace('T', ' ')} UTC.`)
+  }
+  console.log('Handing over to the next run.')
 }
 
 async function reply() {
@@ -75,7 +136,7 @@ async function reply() {
     if (!channel) continue
     // The mark comes first: without it, the same post would be answered on every run.
     await addReaction(channel, messageId, emoji)
-    if (content) await postMessage(channel, content, messageId)
+    if (content) await postMessage(channel, content, { replyTo: messageId })
   }
   await rm(waiting, { force: true })
   console.log(`Answered ${counted(replies.length, 'post')}.`)
@@ -164,4 +225,4 @@ async function readPersonal(
   return { members: [...known].map(([id, name]) => ({ id, name: name.slice(0, 40) })).sort((first, second) => first.name.localeCompare(second.name)), tickets: merged.tickets }
 }
 
-await ({ check, reply }[process.argv[2] ?? ''] ?? read)()
+await ({ watch, reply }[process.argv[2] ?? ''] ?? read)()

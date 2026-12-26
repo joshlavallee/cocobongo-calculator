@@ -5,10 +5,7 @@ on:
   schedule:
     # Every morning in season, after the overnight stats update.
     - cron: '0 13 * 9-12,1,2 *'
-    # Looks for a new ticket on Discord every 5 minutes, noon to 1:15 PM on Sundays, when the group places its bet.
-    # In UTC on purpose: Winnipeg has been 5 hours behind all year since 2026, and older time zone data has it 6 behind in winter.
-    - cron: '*/5 17 * 9-12,1,2 0'
-    - cron: '0-15/5 18 * 9-12,1,2 0'
+  # Also how watch.yml publishes a new ticket.
   workflow_dispatch:
 
 permissions:
@@ -17,32 +14,7 @@ permissions:
   id-token: write
 
 jobs:
-  # The frequent runs stop here unless someone has posted a ticket.
-  check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    outputs:
-      publish: ${{ github.event_name != 'schedule' || github.event.schedule == '0 13 * 9-12,1,2 *' || steps.posts.outputs.new == 'true' }}
-    steps:
-      - if: github.event_name == 'schedule' && github.event.schedule != '0 13 * 9-12,1,2 *'
-        uses: actions/checkout@v7
-      - if: github.event_name == 'schedule' && github.event.schedule != '0 13 * 9-12,1,2 *'
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - id: posts
-        if: github.event_name == 'schedule' && github.event.schedule != '0 13 * 9-12,1,2 *'
-        run: npm run discord-tickets -- check
-        env:
-          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
-          DISCORD_TICKETS_CHANNEL: ${{ vars.DISCORD_TICKETS_CHANNEL }}
-          DISCORD_PERSONAL_CHANNEL: ${{ vars.DISCORD_PERSONAL_CHANNEL }}
-
   publish:
-    needs: check
-    if: needs.check.outputs.publish == 'true'
     # A run that is answering posts must be able to finish.
     concurrency:
       group: pages
@@ -94,8 +66,8 @@ jobs:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_TICKETS_CHANNEL: ${{ vars.DISCORD_TICKETS_CHANNEL }}
           DISCORD_PERSONAL_CHANNEL: ${{ vars.DISCORD_PERSONAL_CHANNEL }}
-      # Only the morning run posts, or the same message would go out every 5 minutes.
-      - if: github.event.schedule == '0 13 * 9-12,1,2 *'
+      # Only the morning run posts, or the same message would go out with every ticket.
+      - if: github.event_name == 'schedule'
         run: npm run discord
         continue-on-error: true
         env:

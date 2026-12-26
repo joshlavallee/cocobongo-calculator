@@ -6,6 +6,7 @@ import { ChartTitle } from '../components/ChartTitle.tsx'
 import { ConditionIcons } from '../components/Conditions.tsx'
 import { GameBoard, MarketTabs, roleOf } from '../components/GameBoard.tsx'
 import boardStyles from '../components/GameBoard.module.css'
+import { GameStrip } from '../components/GameStrip.tsx'
 import { HeatGrid, HeatLegend } from '../components/HeatGrid.tsx'
 import { PlayerDialog } from '../components/PlayerDialog.tsx'
 import propStyles from '../components/props.module.css'
@@ -87,7 +88,7 @@ function WeekGames({ current, label, games, ticketWeek, board, botStarted, gameI
   const [style, setStyle] = useState<Style>('balanced')
   const [markets, setMarkets] = useState<ReadonlySet<MarketId>>(new Set(MARKET_IDS))
   const [hidden, setHidden] = useState<ReadonlySet<Hidden>>(new Set())
-  const [market, setMarket] = useState<MarketId>('recYds')
+  const [market, setMarket] = useState<MarketId>('td')
   const { upcoming, hasUpcoming, nfl, weather, lines, injuries, propsByGame, botProps } = board
   const isWide = useIsWide()
   const isPhone = useIsPhone()
@@ -132,7 +133,7 @@ function WeekGames({ current, label, games, ticketWeek, board, botStarted, gameI
         </section>
       )}
       {!isWide && (hasUpcoming || botStarted.length > 0) && <BotTicket props={botProps} games={upcoming.length} started={botStarted} startsOpen={false} onOpen={onOpen} />}
-      {games.length > 0 && <GameStrip games={games} chosen={gameId} onChoose={onGame} weather={weather.data} />}
+      {games.length > 0 && <WeekStrip games={games} chosen={gameId} onChoose={onGame} weather={weather.data} />}
       {hasUpcoming && nfl.isSuccess && (!game || game.state === 'pre') && <HideFilters hidden={hidden} onHidden={setHidden} />}
       <div className={ui.stack}>
         {game ? (
@@ -174,17 +175,19 @@ function HideFilters({ hidden, onHidden }: { hidden: ReadonlySet<Hidden>; onHidd
 const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })
 
 /** Every game at a glance, so the call can go through them one by one. */
-function GameStrip({ games, chosen, onChoose, weather }: { games: Game[]; chosen: string | null; onChoose: (gameId: string | null) => void; weather: Record<string, KickoffWeather> | undefined }) {
+function WeekStrip({ games, chosen, onChoose, weather }: { games: Game[]; chosen: string | null; onChoose: (gameId: string | null) => void; weather: Record<string, KickoffWeather> | undefined }) {
   return (
-    <div className={`${boardStyles.strip} ${boardStyles.carousel}`} role="group" aria-label="Games">
-      <button type="button" className={boardStyles.chip} aria-pressed={chosen === null} onClick={() => onChoose(null)}><b>All games</b><small>Hottest picks</small></button>
-      {games.map((game) => (
-        <button key={game.id} type="button" className={boardStyles.chip} style={matchColours(game)} aria-pressed={chosen === game.id} onClick={() => onChoose(game.id)}>
-          <b>{game.away.abbreviation} at {game.home.abbreviation}</b>
-          <small>{game.state === 'pre' ? dayFormat.format(new Date(game.kickoff)) : game.statusText}</small>
-          {game.state === 'pre' && <small><ConditionIcons game={game} weather={weather?.[game.id]} /></small>}
-        </button>
-      ))}
+    <div className={ui.tight}>
+      <div><button type="button" className={propStyles.chip} aria-pressed={chosen === null} onClick={() => onChoose(null)}>All games</button></div>
+      <GameStrip
+        games={games} label="Games"
+        renderGame={(game) => (
+          <button key={game.id} type="button" className={boardStyles.chip} style={matchColours(game)} aria-pressed={chosen === game.id} onClick={() => onChoose(game.id)}>
+            <b>{game.away.abbreviation} at {game.home.abbreviation}</b>
+            <small>{game.state === 'pre' ? <ConditionIcons game={game} weather={weather?.[game.id]} /> : game.statusText}</small>
+          </button>
+        )}
+      />
     </div>
   )
 }

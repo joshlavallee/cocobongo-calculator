@@ -1,0 +1,33 @@
+name: Watch Discord for tickets
+on:
+  schedule:
+    # In season. Each run asks for the NFL schedule first and stops straight away when no game is near.
+    # GitHub starts these late or skips some, so one that lands near a game stays on and does the checking itself.
+    - cron: '7,37 0-6,10-23 * 9-12,1,2 *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # To start the publish when there is a new ticket.
+  actions: write
+
+# One at a time. The next one waits, and takes over when a long day outlasts the first.
+concurrency:
+  group: watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm run discord-tickets -- watch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_TICKETS_CHANNEL: ${{ vars.DISCORD_TICKETS_CHANNEL }}
+          DISCORD_PERSONAL_CHANNEL: ${{ vars.DISCORD_PERSONAL_CHANNEL }}

@@ -2,6 +2,7 @@ import { createHmac } from 'node:crypto'
 import type { DiscordMessage } from '../../src/lib/discordTickets.ts'
 import { openStake, sealStake } from './seal.ts'
 import { isInChannel, type ChannelRule } from '../../src/lib/personalTickets.ts'
+import type { DiscordAccount } from '../../src/lib/schedule.ts'
 
 const API = 'https://discord.com/api/v10'
 const PAGE = 100
@@ -42,9 +43,9 @@ export async function listMessages(channel: string, since: number, pages = 20): 
 export const addReaction = (channel: string, messageId: string, emoji: string) =>
   call(`/channels/${channel}/messages/${messageId}/reactions/${encodeURIComponent(emoji)}/@me`, 'PUT')
 
-/** Names must never ping anyone. */
-export const postMessage = (channel: string, content: string, replyTo?: string) => call(`/channels/${channel}/messages`, 'POST', {
-  content: content.slice(0, 2000), allowed_mentions: { parse: [] },
+/** Nobody is ever pinged by accident: only the one account passed as `ping`. */
+export const postMessage = (channel: string, content: string, { replyTo, ping }: { replyTo?: string; ping?: string } = {}) => call(`/channels/${channel}/messages`, 'POST', {
+  content: content.slice(0, 2000), allowed_mentions: { parse: [], ...(ping && { users: [ping] }) },
   ...(replyTo && { message_reference: { message_id: replyTo, fail_if_not_exists: false } }),
 })
 
@@ -57,6 +58,28 @@ export const canOpenWager = (sealed: string, ticketId: string) => openStake(seal
 interface GuildMember { user: { id: string; username: string; global_name?: string | null; bot?: boolean }; nick?: string | null; roles: string[] }
 const nameOf = ({ nick, user }: GuildMember) => nick || user.global_name || user.username
 
+const get = async <Shape>(path: string) => await (await call(path)).json() as Shape
+
+async function listMembers(guildId: string): Promise<GuildMember[]> {
+  const members: GuildMember[] = []
+  for (let page = 0; page < 5; page++) {
+    const batch = await get<GuildMember[]>(`/guilds/${guildId}/members?limit=1000&after=${members.at(-1)?.user.id ?? 0}`)
+    members.push(...batch)
+    if (batch.length < 1000) break
+  }
+  return members
+}
+
+/** The Discord id to tag. Null when nobody matches, or when a name fits more than one person. */
+export async function findAccount(channel: string, { key, name }: DiscordAccount): Promise<string | null> {
+  const { guild_id: guildId } = await get<{ guild_id: string }>(`/channels/${channel}`)
+  const members = (await listMembers(guildId)).filter(({ user }) => !user.bot)
+  const byKey = members.find(({ user }) => memberKey(user.id) === key)
+  if (byKey) return byKey.user.id
+  const byName = members.filter((member) => nameOf(member).toLowerCase() === name.toLowerCase())
+  return byName.length === 1 ? byName[0]!.user.id : null
+}
+
 export interface ChannelPeople {
   /** Display names in this server, by account id. */
   names: Map<string, string>
@@ -66,15 +89,9 @@ export interface ChannelPeople {
 
 /** Everyone a channel was shared with. Discord only lists members to bots with "Server Members Intent" turned on. */
 export async function peopleIn(channel: string, posters: string[]): Promise<ChannelPeople> {
-  const get = async <Shape>(path: string) => await (await call(path)).json() as Shape
   const { guild_id: guildId, permission_overwrites: rules } = await get<{ guild_id: string; permission_overwrites: ChannelRule[] }>(`/channels/${channel}`)
   try {
-    const members: GuildMember[] = []
-    for (let page = 0; page < 5; page++) {
-      const batch = await get<GuildMember[]>(`/guilds/${guildId}/members?limit=1000&after=${members.at(-1)?.user.id ?? 0}`)
-      members.push(...batch)
-      if (batch.length < 1000) break
-    }
+    const members = await listMembers(guildId)
     const people = members.filter(({ user, roles: own }) => !user.bot && isInChannel(guildId, rules, { userId: user.id, roles: own }))
     return { names: new Map(people.map((member) => [member.user.id, nameOf(member)])), isComplete: true }
   } catch {
