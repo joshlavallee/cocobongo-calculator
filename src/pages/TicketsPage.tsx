@@ -5,7 +5,7 @@ import { BoostTag } from '../components/BoostTag.tsx'
 import { WeekRecap } from '../components/WeekRecap.tsx'
 import { PickDots, sundayOf, weekStatus } from '../components/SeasonWeeks.tsx'
 import { formatMoney } from '../lib/odds.ts'
-import { ticketWeeks, type TicketWeek } from '../lib/season.ts'
+import { isSameWeek, ticketWeeks, type TicketWeek } from '../lib/season.ts'
 import { ticketPayout } from '../lib/tickets.ts'
 import { useGroupTickets } from '../state/tickets.ts'
 import { useAutoGrade } from '../state/useAutoGrade.ts'
@@ -28,10 +28,9 @@ export default function TicketsPage() {
     weeks: ticketWeeks(tickets, current?.season === season ? current : { season, seasonType: 3, week: 4 }, dataUpdatedAt)
       .filter((entry) => current || entry.tickets.length > 0).reverse(),
   })).filter(({ weeks }) => weeks.length > 0)
-  const withTickets = seasons.flatMap(({ weeks }) => weeks.filter((entry) => entry.tickets.length > 0).map(keyOf))
-  // The latest ticket starts open, until someone opens or closes one.
+  // Only this week's ticket starts open, until someone opens or closes one.
   const [chosen, setChosen] = useState<ReadonlySet<string> | null>(null)
-  const open = chosen ?? new Set(withTickets.slice(0, 1))
+  const open = chosen ?? new Set(seasons.flatMap(({ weeks }) => weeks.filter((entry) => entry.tickets.length > 0 && isSameWeek(entry, current)).map(keyOf)))
   const openable = seasons.flatMap(({ weeks }) => weeks.filter(canOpen).map(keyOf))
   const allOpen = openable.length > 0 && openable.every((key) => open.has(key))
   const toggle = (key: string) => {

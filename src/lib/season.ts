@@ -19,6 +19,7 @@ export const LAST_WEEK = REGULAR_SEASON_WEEKS + PLAYOFF_ROUNDS.length
 export const weekNumber = ({ seasonType, week }: Pick<WeekRef, 'seasonType' | 'week'>) => (seasonType === 3 ? REGULAR_SEASON_WEEKS + week : week)
 export const weekFromNumber = (season: number, number: number): WeekRef =>
   number > REGULAR_SEASON_WEEKS ? { season, seasonType: 3, week: number - REGULAR_SEASON_WEEKS } : { season, seasonType: 2, week: number }
+export const isSameWeek = (first: WeekRef, second: WeekRef | undefined) => first.season === second?.season && weekNumber(first) === weekNumber(second)
 export const weekLabel = ({ seasonType, week }: Pick<WeekRef, 'seasonType' | 'week'>) => (seasonType === 3 ? PLAYOFF_ROUNDS[week - 1] : undefined) ?? `Week ${week}`
 
 /** The week number a date falls in. The Super Bowl comes after a week off, which counts as part of its week. */

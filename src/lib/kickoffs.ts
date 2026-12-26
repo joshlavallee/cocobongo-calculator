@@ -37,10 +37,6 @@ export function groupByDay(games: readonly Game[]): GameDay[] {
   return [...days.values()]
 }
 
-/** Which days start open: the next one up, and any other day still to finish with more than two games. In a week that is over, all of them. */
-export function startsOpen(days: GameDay[], index: number): boolean {
-  const gamesOf = (day: GameDay) => day.slots.flatMap(({ items }) => items)
-  const isOver = (day: GameDay) => gamesOf(day).every(({ state }) => state === 'post')
-  const next = days.findIndex((day) => !isOver(day))
-  return next === -1 || index === next || (!isOver(days[index]!) && gamesOf(days[index]!).length > 2)
-}
+/** Only today starts open, along with a late game still being played after midnight. */
+export const startsOpen = ({ key, slots }: GameDay, now: number): boolean =>
+  key === new Date(now).toDateString() || slots.some(({ items }) => items.some(({ state }) => state === 'in'))

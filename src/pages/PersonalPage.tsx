@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { nflQuery } from '../api/queries.ts'
+import { currentScoreboardQuery, nflQuery } from '../api/queries.ts'
 import { BoostTag } from '../components/BoostTag.tsx'
 import { BotHowTo } from '../components/BotHowTo.tsx'
 import { Confetti } from '../components/Confetti.tsx'
@@ -10,7 +10,7 @@ import { PickDots, PickList } from '../components/SeasonWeeks.tsx'
 import { settledLegs, tally } from '../lib/insights.ts'
 import { formatMoney, formatPercent } from '../lib/odds.ts'
 import { habitsOf, type Habits, type Member, type PersonalTicket } from '../lib/personalTickets.ts'
-import { weekLabel } from '../lib/season.ts'
+import { isSameWeek, weekLabel } from '../lib/season.ts'
 import { personalPayout, ticketResult } from '../lib/tickets.ts'
 import { useGroupTickets, usePersonalTickets } from '../state/tickets.ts'
 import type { Ticket } from '../types.ts'
@@ -142,14 +142,16 @@ function HabitTable({ name, own, group }: { name: string; own: Habits | null; gr
   )
 }
 
-/** Newest first, with the latest one open. */
+/** Newest first. This week's start open, until someone opens or closes one. */
 function Tickets({ name, tickets }: { name: string; tickets: PersonalTicket[] }) {
   const newest = tickets.toReversed()
-  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(newest.slice(0, 1).map(({ id }) => id)))
+  const { data: scoreboard } = useQuery(currentScoreboardQuery)
+  const [chosen, setChosen] = useState<ReadonlySet<string> | null>(null)
+  const open = chosen ?? new Set(newest.filter((ticket) => isSameWeek(ticket, scoreboard?.current)).map(({ id }) => id))
   const toggle = (id: string) => {
     const next = new Set(open)
     if (!next.delete(id)) next.add(id)
-    setOpen(next)
+    setChosen(next)
   }
   return (
     <section className={ui.tight} aria-label={`${name}'s tickets`}>

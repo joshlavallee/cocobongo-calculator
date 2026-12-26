@@ -10,13 +10,14 @@ describe('grouping by kickoff', () => {
 })
 
 describe('which days start open', () => {
-  const day = (date: string, count: number, state: Game['state']) => Array.from({ length: count }, (_, index) => ({ id: `${date}-${index}`, kickoff: `2026-12-${date}T18:00Z`, state }) as Game)
-  const open = (...games: Game[][]) => { const days = groupByDay(games.flat()); return days.map((_, index) => startsOpen(days, index)) }
-  it('opens the next day up and any big day ahead', () => {
-    expect(open(day('24', 1, 'post'), day('26', 2, 'pre'), day('27', 9, 'pre'), day('28', 1, 'pre'))).toEqual([false, true, true, false])
-    expect(open(day('27', 9, 'post'), day('28', 1, 'pre'))).toEqual([false, true])
+  const game = (date: string, state: Game['state']) => ({ id: date, kickoff: `2026-12-${date}T18:00Z`, state }) as Game
+  const open = (now: string, ...games: Game[]) => groupByDay(games).map((day) => startsOpen(day, Date.parse(now)))
+  it('opens only today, before and after its games', () => {
+    expect(open('2026-12-26T16:00Z', game('24', 'post'), game('26', 'pre'), game('27', 'pre'))).toEqual([false, true, false])
+    expect(open('2026-12-26T23:00Z', game('24', 'post'), game('26', 'post'), game('27', 'pre'))).toEqual([false, true, false])
   })
-  it('opens every day of a week that is over', () => {
-    expect(open(day('24', 1, 'post'), day('27', 9, 'post'))).toEqual([true, true])
+  it('opens nothing on a day without games, unless one is still being played', () => {
+    expect(open('2026-12-29T18:00Z', game('27', 'post'), game('28', 'post'))).toEqual([false, false])
+    expect(open('2026-12-28T18:00Z', game('27', 'in'))).toEqual([true])
   })
 })

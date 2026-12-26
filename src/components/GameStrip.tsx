@@ -10,7 +10,7 @@ import ui from '../ui.module.css'
 export function GameStrip({ games, label, first, renderGame }: { games: Game[]; label: string; first?: ReactNode; renderGame: (game: Game) => ReactNode }) {
   const days = groupByDay(games)
   // Decided once, so a day never folds away while someone is looking at it.
-  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(days.filter((_, index) => startsOpen(days, index)).map(({ key }) => key)))
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(days.filter((day) => startsOpen(day, Date.now())).map(({ key }) => key)))
   const toggle = (key: string) => setOpen((current) => {
     const next = new Set(current)
     if (!next.delete(key)) next.add(key)
