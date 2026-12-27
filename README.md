@@ -120,6 +120,7 @@ How tickets in the channel work:
 - The newest post for a week replaces an older one. Deleting a post removes its ticket at the next publish.
 - No clear picture? Type it: a first line that says `Ticket week 17`, then one pick per line.
 - A `void: Player Name` line beside the picture refunds that pick.
+- One snap of any kind keeps a pick alive, from ESPN's game rosters. A player who never got on the field is a refund, and so is one noted as hurt in the first half who played no more than half the snaps.
 - A ticket in the `tickets/` folder wins over Discord's for the same week.
 - $5 slips are skipped until week 17, as in the folder. From then on any $5 slip counts as the group's, so keep side parlays out of this channel.
 - Pictures aren't saved, and the site never shows who posted the group's ticket.
@@ -154,8 +155,9 @@ chance     = how often players with that projection reached the line
 
 - `scripts/fit-model.ts` measures every strength on 2022 to 2025 and tests on 2026, which the fit never sees. The slider value 1.0 means "as measured".
 - On 2026, the chances were close to what happened. The **Our Model** page has the full comparison, and every idea that was tested.
-- The single best-looking pick per game: said 77%, hit 72%; said 62%, hit 61%; said 49%, hit 46%.
+- The single best-looking pick per game: said 77%, hit 73%; said 62%, hit 62%; said 49%, hit 43%.
 - Time on the field (snap share lately against usual) and how many plays each team runs were added in December 2026, after refitting with each season from 2023 to 2026 held out in turn.
+- A game played without a target or carry counts as zero, from snap counts, once that game's stats are in. nflverse leaves those games out, which made part-time receivers and tight ends look better than they are. Checked with each season from 2023 to 2026 held out in turn. Quarterbacks are left out because it made passing worse, and a separate factor for the level of the snap share added nothing.
 - When a game has at least 11 players listed and someone is not among them, the projection is cut. The cut is measured on weeks 1 to 9 and checked on the weeks after.
 - Raise `NFL_FORMAT` when `nfl.json` changes shape, and run `npm run fit` after changing any input.
 - Workload counts targets, how far downfield they were thrown, and carries. It made every catch and yardage estimate better on both 2025 and 2026. Carries and targets near the goal line were tested for touchdowns too, and made those estimates worse, so they were left out.
@@ -210,6 +212,6 @@ Everything in `public/data/` except hand-checked tickets, and `src/lib/model/fit
 - **Overs only.** Unders, kickers, defences and first-scorer props aren't supported.
 - **Drops are charted by hand** and arrive a few days after the games, so a bum label can be late. Nobody records whether a failed carry was the runner's fault or the blocking.
 - **Absences are inferred** from injury reports and who played last week, so late news can be missed.
-- **A player with no recorded stats** waits until `npm run tickets` can tell from snap counts whether they played.
+- **A player with no recorded stats** is checked against ESPN's game rosters, then snap counts, to see whether they played.
 - **Only the group ticket is tracked.** $5 slips are skipped as personal parlays, except in the weeks after the turns run out, when everyone places the same $5 ticket. Those payouts are shown at eight times the slip, as one $40 ticket.
 - **Slider settings stay in one browser.** There is no sign-in.

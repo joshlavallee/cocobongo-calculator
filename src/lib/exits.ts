@@ -67,6 +67,9 @@ export function reportAfter(rows: Row[], week: number): ExitClues['report'] {
   return { injury, isOut: /out|doubtful/i.test(next.report_status ?? ''), isLimited: /limited|did not/i.test(next.practice_status ?? '') || /questionable/i.test(next.report_status ?? '') }
 }
 
+/** Only when a note says they were hurt in the first half and they played no more than half the snaps. Piecing it together isn't sure enough to change a result. */
+export const leftBeforeHalf = ({ isNoted, quarter, snaps }: Exit): boolean => isNoted && quarter !== null && quarter <= 2 && snaps !== null && snaps <= 0.5
+
 const QUARTERS = ['1st', '2nd', '3rd', '4th']
 const quarterName = (quarter: number) => QUARTERS[quarter - 1] ?? 'overtime'
 const tidyClock = (clock: string) => clock.replace(/^0(?=\d:)/, '')

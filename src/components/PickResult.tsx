@@ -3,7 +3,7 @@ import { LEG_MARKETS } from '../lib/model/markets.ts'
 import { formatAmerican } from '../lib/odds.ts'
 import type { LivePick } from '../lib/tickets.ts'
 import type { Leg, LegResult } from '../types.ts'
-import { BumTag, MissEvidence } from './Bums.tsx'
+import { BumTag, MissEvidence, RefundReason } from './Bums.tsx'
 import styles from './PickResult.module.css'
 import ui from '../ui.module.css'
 
@@ -81,8 +81,9 @@ export function PickResult({ leg, live = null }: { leg: Leg; live?: LivePick | n
         </div>
         {showsActual && !isYesOrNo(leg) && <Scale leg={leg} actual={actual} isLive={live !== null} />}
         {leg.result === 'miss' && <MissEvidence leg={leg} />}
+        {leg.result === 'void' && leg.resultSource === 'auto' && <RefundReason leg={leg} />}
         {live && <div className={styles.live}>{live.reached ? 'There now' : 'Live'} · {live.statusText}</div>}
-        {leg.needsReview && <div className={ui.warn}>No stats recorded. If they didn't play, it is probably void.</div>}
+        {leg.needsReview && <div className={ui.warn}>No stats, and we can't tell yet if they played. One snap makes it a miss, and none makes it a refund.</div>}
       </div>
     </div>
   )

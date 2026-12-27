@@ -1,8 +1,8 @@
 import { queryOptions } from '@tanstack/react-query'
-import type { Game, GameResult, WeekRef } from '../types.ts'
+import type { Game, GameResult, Ticket, WeekRef } from '../types.ts'
 import { unpackBums, type BumFile } from '../lib/bums.ts'
 import { NFL_FORMAT, unpackNfl, type NflFile } from '../lib/model/nflFile.ts'
-import { eventsToGrade, gradeTicket } from '../lib/tickets.ts'
+import { eventsToGrade, eventsToReview, gradeTicket, settleByRoster } from '../lib/tickets.ts'
 import { botStyleTickets, botTickets, groupTickets, personalTickets } from '../state/groupTickets.ts'
 import {
   fetchBookLines,
@@ -12,6 +12,7 @@ import {
   fetchMeetings,
   fetchSchedule,
   fetchWeek,
+  fetchWhoPlayed,
 } from './espn.ts'
 import { headToHead, savedWeek, isFinished, scoringFileName, type ScoresFile, type ScoringFile } from '../lib/scoresFile.ts'
 import { LINES_LAST, type LinesFile } from '../lib/linesFile.ts'
@@ -155,7 +156,13 @@ export const gradingQuery = (eventIds: string[]) =>
       )
       const games = checks.flatMap((check) => (check.status === 'fulfilled' ? check.value : []))
       if (games.some((game) => game.completed)) {
-        for (const store of [groupTickets, botTickets, botStyleTickets, personalTickets]) store.update((ticket) => gradeTicket(ticket, games))
+        const stores = [groupTickets, botTickets, botStyleTickets, personalTickets]
+        const graded = stores.flatMap((store) => (store.getSnapshot().tickets as Ticket[]).map((ticket) => gradeTicket(ticket, games)))
+        const unsure = eventsToReview(graded).filter((eventId) => eventIds.includes(eventId))
+        const rosters = await Promise.allSettled(unsure.map(async (eventId) => [eventId, await fetchWhoPlayed(eventId, signal)] as const))
+        const playedIn = new Map(rosters.flatMap((roster) => (roster.status === 'fulfilled' ? [roster.value] : [])))
+        // All in one go: saving results changes which games are left, which stops this check.
+        for (const store of stores) store.update((ticket) => settleByRoster(gradeTicket(ticket, games), playedIn))
       }
       const failed = checks.length - games.length
       if (failed === checks.length) throw new Error("Couldn't check any scores.")

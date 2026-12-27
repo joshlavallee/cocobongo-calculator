@@ -6,7 +6,7 @@ import type {
   InjuryReport,
   WeekRef,
 } from '../types.ts'
-import type { MarketId, StatLine } from '../lib/model/markets.ts'
+import { emptyLine, type MarketId, type StatLine } from '../lib/model/markets.ts'
 import { fetchJson } from './http.ts'
 
 /*
@@ -220,7 +220,6 @@ const STAT_COLUMNS: Record<string, Partial<Record<keyof StatLine, string>>> = {
   rushing: { ra: 'rushingAttempts', ry: 'rushingYards', rt: 'rushingTouchdowns' },
   receiving: { rc: 'receptions', cy: 'receivingYards', ct: 'receivingTouchdowns', tg: 'receivingTargets' },
 }
-const emptyLine = (): StatLine => ({ pa: 0, pc: 0, py: 0, pt: 0, ra: 0, ry: 0, rt: 0, tg: 0, rc: 0, cy: 0, ct: 0, ay: 0 })
 
 export function parseGameResult(raw: RawSummary): GameResult {
   const touchdownsByPlayerId: Record<string, number> = {}
@@ -271,6 +270,22 @@ export function parseGameResult(raw: RawSummary): GameResult {
 
 export async function fetchGameResult(eventId: string, signal?: AbortSignal): Promise<GameResult> {
   return parseGameResult((await fetchJson(`${SITE}/summary?event=${eventId}`, signal)) as RawSummary)
+}
+
+export interface RawRoster { entries?: { playerId: number | string; valid?: boolean; didNotPlay?: boolean }[] }
+
+/** Who got on the field, special teams included, by player id. Empty until ESPN has filled the rosters in. */
+export function parseWhoPlayed(rosters: RawRoster[]): Map<string, boolean> {
+  const entries = rosters.flatMap((roster) => roster.entries ?? [])
+  const played = entries.map(({ playerId, valid, didNotPlay }) => [String(playerId), valid === true && didNotPlay !== true] as const)
+  return new Map(played.some(([, isIn]) => isIn) ? played : [])
+}
+
+/** The box score leaves out anyone without a stat. The game's rosters don't, and they are ready as soon as it ends. */
+export async function fetchWhoPlayed(eventId: string, signal?: AbortSignal): Promise<Map<string, boolean>> {
+  const base = `${CORE}/events/${eventId}/competitions/${eventId}/competitors`
+  const { items } = (await fetchJson(base, signal)) as { items: { id: string }[] }
+  return parseWhoPlayed(await Promise.all(items.map(({ id }) => fetchJson(`${base}/${id}/roster?limit=100`, signal) as Promise<RawRoster>)))
 }
 
 export interface RawSchedule {

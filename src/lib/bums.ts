@@ -145,7 +145,7 @@ export interface Verdicts {
   byId: Map<string, Standing>
   /** What went wrong on each missed pick, whoever made it, by pick id. */
   evidence: Map<string, Evidence>
-  /** Missed picks whose player left the game hurt, by pick id. */
+  /** Missed or refunded picks whose player left the game hurt, by pick id. */
   exits: Map<string, Exit>
   /** Missed picks from games whose plays haven't been published yet, by pick id. */
   waiting: Set<string>
@@ -169,7 +169,7 @@ export function judge(data: BumData, tickets: Ticket[], otherTickets: Ticket[] =
     return [[leg.id, { reasons: pickOffences(leg, game), plays: game.plays, isCharted: season < data.season || week <= data.chartedThrough }]]
   }))
   const exits = new Map(picks.flatMap(({ season, week, leg, playerId }): [string, Exit][] => {
-    const exit = leg.result === 'miss' ? data.exits.get(exitKey(playerId, season, week)) : undefined
+    const exit = leg.result === 'miss' || leg.result === 'void' ? data.exits.get(exitKey(playerId, season, week)) : undefined
     return exit ? [[leg.id, exit]] : []
   }))
   // Every team is somebody's opponent, so that says whose games are in.

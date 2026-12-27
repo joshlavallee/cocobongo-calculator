@@ -30,10 +30,11 @@ describe('why a pick missed', () => {
     expect(missReason(missed({ market: 'recYds', line: 50, actual: 39 }), none)).toBe('quiet')
     expect(missReason(missed({ modelProbability: 0.2 }), none)).toBe('unlikely')
   })
-  it('waits for the plays before calling a game quiet, but not before calling it close', () => {
+  it('waits for the plays only on touchdowns, where a chance could still turn up', () => {
     const waiting = new Set(['leg-1'])
     expect(missReason(missed(), { ...none, waiting })).toBe('waiting')
     expect(missReason(missed({ market: 'recYds', line: 50, actual: 45 }), { ...none, waiting })).toBe('close')
+    expect(missReason(missed({ market: 'rec', line: 8, actual: 6 }), { ...none, waiting })).toBe('quiet')
   })
   it("explains itself with the pick's own numbers", () => {
     expect(missExplanation(missed({ market: 'rushRecYds', line: 80, actual: 36, modelProbability: 0.49 }), 'quiet')).toEqual([

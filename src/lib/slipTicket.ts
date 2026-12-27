@@ -105,7 +105,7 @@ export function buildTicket(plan: PlannedTicket, data: NflData, games: Game[] | 
   }
 }
 
-/** Players without stats either sat out, which refunds the bet, or played and did nothing. */
+/** Players without stats either sat out, which refunds the bet, or played and did nothing. Any snap counts, special teams too. */
 export function settleBySnaps<Kind extends Ticket>(ticket: Kind, snapsFor: (leg: Leg) => number | null): { ticket: Kind; warnings: string[] } {
   const warnings: string[] = []
   const legs = ticket.legs.map((leg): Leg => {

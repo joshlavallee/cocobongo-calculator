@@ -18,7 +18,7 @@ export const MISS_REASONS: Record<MissReason, { label: string; why: string; isLu
   close: { label: 'Close', why: `Got at least ${CLOSE * 100}% of the way.`, isLuck: true },
   quiet: { label: 'Quiet game', why: 'A fair pick, but the player never got near it.', isLuck: false },
   unlikely: { label: 'Never likely', why: `Under a ${LONG_SHOT * 100}% chance before the game, and the player never got near it.`, isLuck: false },
-  waiting: { label: 'Too early to say', why: "The plays from this game aren't in yet.", isLuck: false },
+  waiting: { label: 'Waiting for the plays', why: "The plays from this game aren't in yet, so we can't tell if they had a chance to score.", isLuck: false },
 }
 export const MISS_REASON_IDS = Object.keys(MISS_REASONS) as MissReason[]
 
@@ -30,7 +30,8 @@ export function missReason(leg: Leg, { exits, evidence, waiting }: Pick<Verdicts
   if (found && (leg.market === 'td' ? found.plays.some(({ kind, endZone }) => kind !== 'drop' || endZone) : found.reasons.length > 0)) return 'robbed'
   const isYesOrNo = leg.market === 'td' || leg.market === 'sacks'
   if (!isYesOrNo && leg.actual !== null && leg.actual >= leg.line * CLOSE) return 'close'
-  if (waiting.has(leg.id)) return 'waiting'
+  // Yards and catches speak for themselves. A touchdown pick may still turn out to be robbed.
+  if (leg.market === 'td' && waiting.has(leg.id)) return 'waiting'
   return (expectedChance(leg) ?? 1) < LONG_SHOT ? 'unlikely' : 'quiet'
 }
 

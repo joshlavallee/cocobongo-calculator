@@ -14,6 +14,9 @@ export interface StatLine {
   sn?: number
 }
 
+/** A game with nothing in it. */
+export const emptyLine = (): StatLine => ({ pa: 0, pc: 0, py: 0, pt: 0, ra: 0, ry: 0, rt: 0, tg: 0, rc: 0, cy: 0, ct: 0, ay: 0 })
+
 export type MarketId = 'td' | 'recYds' | 'rec' | 'rushYds' | 'rushRecYds' | 'passYds' | 'passTds' | 'cmp'
 
 export interface Market {

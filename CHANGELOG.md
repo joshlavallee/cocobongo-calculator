@@ -10,6 +10,8 @@ What the group will notice, newest first. Every night at 10 PM Winnipeg time the
 
 - 💰 Entering the shared $5 pool? Post your ticket in #personal-plops and react with 💰, or write "donation" in the message and the bot adds it. It shows as **Shared donation** on Personal Plops
 - 🤖 The bot now keeps its picks for every kind of ticket, not only Best Bet. See how Safest, TD Only, Multi TD and Mongo did once games start, or later under Past Tickets
+- 🏈 A player who gets even one snap counts, stats or not. It's only a refund if they never play, or get hurt and leave before halftime
+- 📉 The model now counts games where a player was on the field but never got the ball. Part-time receivers and tight ends drop the most, and the numbers were more accurate in all four seasons we checked
 
 ## 2026-12-26: Profit boosts
 

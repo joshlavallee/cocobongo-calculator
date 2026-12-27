@@ -1,4 +1,5 @@
 import type { GameResult, Leg, LegResult, Ticket, TicketResult } from '../types.ts'
+import { leftBeforeHalf, type Exit } from './exits.ts'
 import { isModelled, MARKETS } from './model/markets.ts'
 import { boostedReturn, combineOdds } from './odds.ts'
 
@@ -85,6 +86,33 @@ export function gradeTicket<Kind extends Ticket>(ticket: Kind, games: GameResult
     legs: ticket.legs.map((leg) => {
       const game = games.find((candidate) => candidate.eventId === leg.eventId)
       return game ? gradeLeg(leg, game) : leg
+    }),
+  }
+}
+
+/** Finished games with a pick on someone the box score doesn't mention. */
+export const eventsToReview = (tickets: Ticket[]): string[] =>
+  [...new Set(tickets.flatMap(({ legs }) => legs.flatMap(({ needsReview, eventId, playerId }) => (needsReview && playerId !== null && eventId !== null ? [eventId] : []))))].sort()
+
+/** One snap of any kind keeps a bet alive, so playing without a stat is a miss. Never getting on the field is a refund. */
+export function settleByRoster<Kind extends Ticket>(ticket: Kind, playedIn: Map<string, Map<string, boolean>>): Kind {
+  return {
+    ...ticket,
+    legs: ticket.legs.map((leg): Leg => {
+      const played = leg.needsReview && leg.eventId !== null && leg.playerId !== null ? playedIn.get(leg.eventId)?.get(leg.playerId) : undefined
+      if (played === undefined) return leg
+      return played ? { ...leg, result: 'miss', actual: 0, resultSource: 'auto', needsReview: false } : { ...leg, result: 'void', resultSource: 'auto', needsReview: false }
+    }),
+  }
+}
+
+/** The one exception: someone hurt and gone before halftime is a refund, even though they played. A pick that had already hit stays a hit. */
+export function refundEarlyExits<Kind extends Ticket>(ticket: Kind, exitOf: (playerId: string) => Exit | undefined): Kind {
+  return {
+    ...ticket,
+    legs: ticket.legs.map((leg): Leg => {
+      const exit = leg.result === 'miss' && leg.resultSource === 'auto' && leg.playerId !== null ? exitOf(leg.playerId) : undefined
+      return exit && leftBeforeHalf(exit) ? { ...leg, result: 'void' } : leg
     }),
   }
 }

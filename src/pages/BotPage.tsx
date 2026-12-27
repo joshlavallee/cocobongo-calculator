@@ -65,6 +65,11 @@ export default function BotPage() {
         </ul>
       </section>
       <section className={`${ui.card} ${ui.tight}`}>
+        <h3>When a pick is refunded</h3>
+        <p>If a player gets on the field for even one snap, the pick counts, stats or not. It's a refund if they never play, or if they're hurt and gone before halftime.</p>
+        <p className={ui.muted}>Early injuries show up with the next morning's update, and only when the play-by-play says so. If Bet365 settles it differently, "void:" above refunds a pick.</p>
+      </section>
+      <section className={`${ui.card} ${ui.tight}`}>
         <h3>What it can read</h3>
         <p>{LEG_MARKET_IDS.map((market) => LEG_MARKETS[market].label).join(', ')}. For player props other than sacks, it knows quarterbacks, running backs, receivers and tight ends.</p>
         <p className={ui.muted}>It can't read unders, spreads or moneylines yet, so check the reply if your ticket has one. Other messages in the channel are ignored.</p>

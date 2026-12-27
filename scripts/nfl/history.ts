@@ -1,4 +1,4 @@
-import { MARKET_IDS, MARKETS, type MarketId } from '../../src/lib/model/markets.ts'
+import { emptyLine, MARKET_IDS, MARKETS, type MarketId, type StatLine } from '../../src/lib/model/markets.ts'
 import type { Regular } from '../../src/lib/model/nflFile.ts'
 import { baseline, paceOf, type Baseline, type Conditions, type DefenceRating, type FitKey, type GameLog } from '../../src/lib/model/projection.ts'
 import { FULL_STRENGTH, offenceLineup, recentShare, STARTER_SHARE, UNITS, type Lineup, type OffencePlayer, type Unit } from '../../src/lib/model/lineup.ts'
@@ -42,18 +42,17 @@ export async function loadHistory(firstSeason: number) {
 
   const snapShares = new Map(snaps.flatMap((row) => { const id = espnIdsByPfr.get(row.pfr_player_id!); return id ? [[`${id}|${row.season}|${Number(row.week)}`, Math.round(toNumber(row.offense_pct) * 100)] as const] : [] }))
 
-  const appearances = weeks.flat().flatMap((row): Appearance[] => {
+  const appearanceOf = (row: Row, playerId: string | undefined, name: string, opponent: string, line: StatLine): Appearance[] => {
     const position = POSITIONS[row.position!]
     const game = games.get(row.game_id!)
-    const playerId = espnIds.get(row.player_id!)
     if (!position || !game || !playerId) return []
     const home = row.team === game.home_team
     const favouredBy = toNumber(game.spread_line) * (home ? 1 : -1)
     return [{
       playerId, position, game, home,
-      name: row.player_display_name!,
+      name,
       season: Number(row.season), week: Number(row.week),
-      team: espnTeam(row.team), opponent: espnTeam(row.opponent_team),
+      team: espnTeam(row.team), opponent: espnTeam(opponent),
       lineup: FULL_STRENGTH,
       conditions: {
         home: game.location === 'Home' ? home : null,
@@ -61,14 +60,29 @@ export async function loadHistory(firstSeason: number) {
         favouredBy: game.spread_line ? favouredBy : null,
         roof: isRoofed(game), weather: weather.get(game.game_id!) ?? null,
       },
-      line: {
-        pa: toNumber(row.attempts), pc: toNumber(row.completions), py: toNumber(row.passing_yards), pt: toNumber(row.passing_tds),
-        ra: toNumber(row.carries), ry: toNumber(row.rushing_yards), rt: toNumber(row.rushing_tds),
-        tg: toNumber(row.targets), rc: toNumber(row.receptions), cy: toNumber(row.receiving_yards), ct: toNumber(row.receiving_tds),
-        ay: toNumber(row.receiving_air_yards), sn: snapShares.get(`${playerId}|${row.season}|${Number(row.week)}`) ?? 0,
-      },
+      line,
     }]
-  }).sort((first, second) => first.season - second.season || first.week - second.week)
+  }
+  const recorded = weeks.flat().flatMap((row) => {
+    const playerId = espnIds.get(row.player_id!)
+    return appearanceOf(row, playerId, row.player_display_name!, row.opponent_team!, {
+      pa: toNumber(row.attempts), pc: toNumber(row.completions), py: toNumber(row.passing_yards), pt: toNumber(row.passing_tds),
+      ra: toNumber(row.carries), ry: toNumber(row.rushing_yards), rt: toNumber(row.rushing_tds),
+      tg: toNumber(row.targets), rc: toNumber(row.receptions), cy: toNumber(row.receiving_yards), ct: toNumber(row.receiving_tds),
+      ay: toNumber(row.receiving_air_yards), sn: snapShares.get(`${playerId}|${row.season}|${Number(row.week)}`) ?? 0,
+    })
+  })
+  // The weekly stats leave out anyone who played without a target or carry, which flattered part-time players.
+  // Snaps come out before stats, so a game only counts once its stats are in. Quarterbacks were tested and got worse.
+  const names = new Map(players.map((player) => [player.pfr_id!, player.display_name!]))
+  const reported = new Set(weeks.flat().map((row) => `${row.game_id}|${row.team}`))
+  const hasStats = new Set(recorded.map(({ playerId, season, week }) => `${playerId}|${season}|${week}`))
+  const quiet = snaps.flatMap((row) => {
+    const playerId = espnIdsByPfr.get(row.pfr_player_id!)
+    if (row.position === 'QB' || !(toNumber(row.offense_snaps) > 0) || !reported.has(`${row.game_id}|${row.team}`) || hasStats.has(`${playerId}|${row.season}|${Number(row.week)}`)) return []
+    return appearanceOf(row, playerId, names.get(row.pfr_player_id!) ?? row.player!, row.opponent!, { ...emptyLine(), sn: Math.round(toNumber(row.offense_pct) * 100) })
+  })
+  const appearances = [...recorded, ...quiet].sort((first, second) => first.season - second.season || first.week - second.week)
   addLineups(appearances, missing)
   const plays = countPlays(appearances)
   for (const appearance of appearances) {

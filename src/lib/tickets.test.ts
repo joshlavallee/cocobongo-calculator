@@ -1,9 +1,10 @@
+import { parseWhoPlayed } from '../api/espn.ts'
 import { describe, expect, it } from 'vitest'
 import { leg, ticket } from '../test/fixtures.ts'
 import type { GameResult } from '../types.ts'
 import { breakdown, settledLegs } from './insights.ts'
 import { combineOdds, decimalToAmerican, parseAmericanOdds } from './odds.ts'
-import { eventsToGrade, gradeLeg, personalPayout, ticketPayout, ticketResult } from './tickets.ts'
+import { eventsToGrade, eventsToReview, gradeLeg, personalPayout, refundEarlyExits, settleByRoster, ticketPayout, ticketResult } from './tickets.ts'
 
 const game = (changes: Partial<GameResult> = {}): GameResult => ({
   eventId: '100',
@@ -105,5 +106,27 @@ describe("the payout on someone's own ticket", () => {
     expect(personalPayout({ legs: legs('hit'), payout: 60 })).toBe(60)
     expect(personalPayout({ legs: legs('void'), payout: 60 })).toBeCloseTo(30)
     expect(personalPayout({ legs: [leg({ result: 'hit' }), leg({ odds: null, result: 'void' })], payout: 60 })).toBeNull()
+  })
+})
+
+describe('players without a stat', () => {
+  const unsure = leg({ eventId: '100', playerId: '1', needsReview: true })
+  const played = (valid: boolean, didNotPlay: boolean) => new Map([['100', parseWhoPlayed([{ entries: [{ playerId: 1, valid, didNotPlay }, { playerId: 2, valid: true, didNotPlay: false }] }])]])
+  const settled = (...from: Parameters<typeof played>) => settleByRoster(ticket({ legs: [unsure] }), played(...from)).legs[0]
+  it('counts anyone who got on the field, and refunds anyone who did not', () => {
+    expect(eventsToReview([ticket({ legs: [unsure, leg()] })])).toEqual(['100'])
+    expect(settled(true, false)).toMatchObject({ result: 'miss', actual: 0, needsReview: false })
+    expect(settled(false, true)).toMatchObject({ result: 'void', needsReview: false })
+    expect(settled(false, false)).toMatchObject({ result: 'void', needsReview: false })
+  })
+  it('stays unsure while the rosters are empty', () => {
+    expect(parseWhoPlayed([{ entries: [{ playerId: 1, valid: false }] }]).size).toBe(0)
+    expect(settleByRoster(ticket({ legs: [unsure] }), new Map()).legs[0]).toEqual(unsure)
+  })
+  it('refunds a miss by someone hurt and gone before halftime, and nothing else', () => {
+    const exit = { isNoted: true, quarter: 2, clock: '4:00', injury: 'Knee', snaps: 0.3 }
+    const after = (changes: Partial<typeof exit>, result: 'miss' | 'hit' = 'miss') =>
+      refundEarlyExits(ticket({ legs: [leg({ playerId: '1', result, resultSource: 'auto', actual: 0 })] }), () => ({ ...exit, ...changes })).legs[0]!.result
+    expect([after({}), after({ quarter: 3 }), after({ isNoted: false }), after({ snaps: 0.9 }), after({}, 'hit')]).toEqual(['void', 'miss', 'miss', 'miss', 'hit'])
   })
 })

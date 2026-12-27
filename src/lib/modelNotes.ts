@@ -10,7 +10,7 @@ export const STEPS: { title: string; text: string }[] = [
 ]
 
 export const FACTORS: Record<FactorId, { label: string; uses: string }> = {
-  form: { label: 'Form and role', uses: 'Recent games, targets, carries, and whether they are on the field more or less than usual' },
+  form: { label: 'Form and role', uses: 'Recent games, targets, carries, games they played without a touch, and whether they are on the field more or less than usual' },
   matchup: { label: 'Defence', uses: 'What this defence allows to the position, at home and away' },
   teammates: { label: 'Teammates out', uses: 'Targets and carries left behind, a backup quarterback, missing blockers' },
   defenders: { label: 'Defenders out', uses: 'Missing corners, safeties and front' },
@@ -25,10 +25,12 @@ export const VERDICT_LABELS: Record<Verdict, string> = { in: '✅ In the model',
 export interface Idea { idea: string; verdict: Verdict; found: string; isNew?: boolean }
 export const IDEAS: Idea[] = [
   { idea: 'Time on the field, rising or falling', verdict: 'in', isNew: true, found: 'The best addition. It made nearly every kind of prop more accurate, most of them in all four seasons we checked.' },
+  { idea: 'Games on the field without a target or carry', verdict: 'in', isNew: true, found: 'We used to skip these, which flattered part-time players. Counting them as zeros made receivers and tight ends more accurate in all four seasons. It made passing estimates worse, so quarterbacks are left out.' },
   { idea: 'The sportsbook leaves a player out', verdict: 'in', isNew: true, found: 'When the rest of the game is listed and a player is not, they finish well below our number.' },
   { idea: "The sportsbook's yards for a back, used for touchdowns", verdict: 'in', isNew: true, found: 'We cannot see touchdown prices, but a yardage line says a lot about a role. It helped for running backs only.' },
   { idea: 'How many plays each team runs', verdict: 'in', isNew: true, found: 'A small gain for most props.' },
   { idea: 'Star running backs score more than we said', verdict: 'in', isNew: true, found: 'Backs we gave 45% scored about half the time. Corrected.' },
+  { idea: 'Share of snaps itself, high or low', verdict: 'out', isNew: true, found: 'Added nothing once the change in time on the field and the empty games were counted.' },
   { idea: 'Someone else taking over at the goal line', verdict: 'warning', isNew: true, found: 'Goal-line plays are too rare. Seven ways of using them did not improve the touchdown chances.' },
   { idea: 'Players who are due', verdict: 'warning', found: 'Slumps do not end on schedule, so the label never raises a chance.' },
   { idea: 'Bums and bans', verdict: 'warning', found: 'Insight keeps score of whether they really do worse.' },

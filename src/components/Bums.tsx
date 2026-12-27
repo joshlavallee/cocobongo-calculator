@@ -85,6 +85,12 @@ export function BumsInGame({ players }: { players: { id: string }[] }) {
   )
 }
 
+/** Under a refund: the injury that caused it. Nothing when the player never got on the field. */
+export function RefundReason({ leg }: { leg: Leg }) {
+  const exit = useBums()?.exits.get(leg.id)
+  return <p className={ui.muted}>{exit ? `Refunded: out before halftime. ${exitText(exit)}` : "Refunded: didn't play."}</p>
+}
+
 /** Under a missed pick: whether the player was hurt, the chances they had, and whose fault each one was. */
 export function MissEvidence({ leg }: { leg: Leg }) {
   const bums = useBums()
@@ -101,6 +107,8 @@ export function MissEvidence({ leg }: { leg: Leg }) {
 
 function MissTag({ leg, verdicts }: { leg: Leg; verdicts: Verdicts }) {
   const reason = missReason(leg, verdicts)
+  // Nothing to say about the pick yet, and the result is already beside it.
+  if (reason === 'waiting') return null
   const { label, isLuck } = MISS_REASONS[reason]
   return <Tip className={styles.reason} data-luck={isLuck} text={<><b>{label}</b>{missExplanation(leg, reason).map((line) => <span key={line}>{line}</span>)}</>}>{label}</Tip>
 }
