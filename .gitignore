@@ -10,3 +10,5 @@ dist
 /public/data/lines.json
 # Holds people's names, so only the published site has it.
 public/data/personal.json
+# When the bot last read Discord. Every publish makes its own.
+public/data/check.json

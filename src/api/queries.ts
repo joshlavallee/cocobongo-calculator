@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import type { Game, GameResult, Ticket, WeekRef } from '../types.ts'
+import { latestCheck, parseCheck } from '../lib/checks.ts'
 import { unpackBums, type BumFile } from '../lib/bums.ts'
 import { NFL_FORMAT, unpackNfl, type NflFile } from '../lib/model/nflFile.ts'
 import { eventsToGrade, eventsToReview, gradeTicket, settleByRoster } from '../lib/tickets.ts'
@@ -20,6 +21,18 @@ import { fetchJson } from './http.ts'
 import { fetchWeekWeather, needsForecast } from './weather.ts'
 
 const MINUTE = 60_000
+
+/** Checks that found nothing don't publish the site, so the bot notes those on a branch of their own. */
+const CHECK_NOTES = 'https://raw.githubusercontent.com/joshlavallee/cocobongo-calculator/bot-status/check.json'
+
+export const checkQuery = queryOptions({
+  queryKey: ['check'],
+  queryFn: async ({ signal }) => latestCheck(await Promise.all(
+    [`${import.meta.env.BASE_URL}data/check.json`, CHECK_NOTES].map((url) => fetchJson(`${url}?at=${Math.floor(Date.now() / MINUTE)}`, signal).then(parseCheck, () => null)),
+  )),
+  refetchInterval: MINUTE,
+  staleTime: MINUTE / 2,
+})
 
 export const currentScoreboardQuery = queryOptions({
   queryKey: ['scoreboard'],

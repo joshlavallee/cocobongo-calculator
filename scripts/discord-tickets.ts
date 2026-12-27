@@ -9,8 +9,9 @@ import { readFile, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { fetchCurrentScoreboard } from '../src/api/espn.ts'
+import { CHECK_EVERY, type Check } from '../src/lib/checks.ts'
 import { isFromDiscord, keepPublished, mergePosts, newPosts, picturesOf, sourceFrom, ticketId, type DiscordMessage, type ReadPost, type Reply } from '../src/lib/discordTickets.ts'
-import { canDonate, hasMoneyBag, isOutOfDate, mergePersonal, MONEY_BAG, parsePersonal, saysDonation, type Member, type PersonalFile, type PersonalTicket } from '../src/lib/personalTickets.ts'
+import { canDonate, hasMoneyBag, isOutOfDate, mergePersonal, parsePersonal, saysDonation, type Member, type PersonalFile, type PersonalTicket } from '../src/lib/personalTickets.ts'
 import { isTurnCallTime, missingTicketMessage, nextTurnCall, turnCall } from '../src/lib/discord.ts'
 import { unpackNfl, type NflFile } from '../src/lib/model/nflFile.ts'
 import { PAGE_BREAK } from '../src/lib/readSlip.ts'
@@ -19,9 +20,12 @@ import { buildTicket, planTicket } from '../src/lib/slipTicket.ts'
 import { parseTicket } from '../src/lib/validate.ts'
 import { watchOpensAt } from '../src/lib/watchTimes.ts'
 import type { Ticket } from '../src/types.ts'
-import { addReaction, findAccount, listMessages, memberKey, openWager, peopleIn, personalChannel, postMessage, removeReaction, sealWager, SEASON_MS, ticketsChannel, whoReacted } from './nfl/discord.ts'
+import { shareCheck, startedBy } from './nfl/checks.ts'
+import { addReaction, findAccount, listMessages, memberKey, openWager, peopleIn, personalChannel, postMessage, removeReaction, sealWager, SEASON_MS, ticketsChannel } from './nfl/discord.ts'
 
 const PUBLISHED = 'https://joshlavallee.github.io/cocobongo-calculator/data'
+/** When the channels were last read, for the site to show. */
+const checkTarget = new URL('../public/data/check.json', import.meta.url)
 const personalTarget = new URL('../public/data/personal.json', import.meta.url)
 /** Answers wait here until the site is published. */
 type WaitingReply = Reply & { isPersonal: boolean }
@@ -45,14 +49,8 @@ const publishedPersonal = async (): Promise<PersonalFile> => {
   return parsePersonal(await response.json())
 }
 
-/** Posts meant for the shared $5 pool: they say so, or whoever posted them added a money bag. */
-async function donationsIn(channel: string, messages: DiscordMessage[]): Promise<Set<string>> {
-  const found = new Set<string>()
-  for (const message of messages) {
-    if (saysDonation(message) || (hasMoneyBag(message) && (await whoReacted(channel, message.id, MONEY_BAG)).includes(message.author.id ?? ''))) found.add(message.id)
-  }
-  return found
-}
+/** Posts meant for the shared $5 pool: they say so, or anyone in the channel added a money bag. */
+const donationsIn = (messages: DiscordMessage[]) => new Set(messages.filter((message) => saysDonation(message) || hasMoneyBag(message)).map(({ id }) => id))
 const isPoolTicket = ({ id, sealedStake }: PersonalTicket, message: DiscordMessage, donations: Set<string>) =>
   donations.has(message.id) && canDonate(sealedStake === null ? null : openWager(sealedStake, id))
 
@@ -77,7 +75,6 @@ async function askForTicket(channel: string, messages: DiscordMessage[]) {
 }
 
 const MINUTE = 60_000
-const PAUSE = 10 * MINUTE
 /** GitHub's timers can be hours late or skipped, so a run that starts early waits for the games instead of trusting the next one. */
 const WAIT_AHEAD = 720 * MINUTE
 /** GitHub ends a job at 6 hours, so each run starts the next one before that. */
@@ -85,9 +82,11 @@ const SHIFT = 330 * MINUTE
 const sleep = (time: number) => new Promise((resolve) => setTimeout(resolve, time))
 
 /** New posts in both channels, and saved ones that changed since. Trouble in one never hides a post in the other. */
-async function countNew(): Promise<number> {
+async function countNew(): Promise<{ count: number; isComplete: boolean }> {
   const recent = Date.now() - 7 * 86_400_000
   let count = 0
+  let isComplete = true
+  const failed = (error: unknown) => { isComplete = false; console.warn(reasonOf(error)) }
   try {
     if (ticketsChannel) {
       const messages = await listMessages(ticketsChannel, recent)
@@ -95,17 +94,17 @@ async function countNew(): Promise<number> {
       // Never from someone's own computer, and never while a post is still waiting to be read.
       if (count === 0 && process.env.GITHUB_ACTIONS) await askForTicket(ticketsChannel, messages)
     }
-  } catch (error) { console.warn(reasonOf(error)) }
+  } catch (error) { failed(error) }
   try {
     if (personalChannel) {
       const messages = await listMessages(personalChannel, recent)
       const { tickets } = await publishedPersonal()
       const saved = messages.flatMap((message) => tickets.filter(({ id }) => id === ticketId(message.id)).map((ticket) => ({ ticket, message })))
-      const donations = await donationsIn(personalChannel, saved.map(({ message }) => message))
+      const donations = donationsIn(messages)
       count += newPosts(messages).length + saved.filter(({ ticket, message }) => isOutOfDate(ticket, message, isPoolTicket(ticket, message, donations))).length
     }
-  } catch (error) { console.warn(reasonOf(error)) }
-  return count
+  } catch (error) { failed(error) }
+  return { count, isComplete }
 }
 
 /** Starts another workflow: the publish, which reads the posts and answers them, or the next watch. */
@@ -124,6 +123,7 @@ async function watch() {
   if (!ticketsChannel && !personalChannel) return console.log('Discord tickets are not set up.')
   const end = Date.now() + SHIFT
   let wasOpen = false
+  let isFirst = true
   while (Date.now() < end) {
     const now = Date.now()
     // Without a schedule, looking is safer than missing a ticket.
@@ -131,13 +131,16 @@ async function watch() {
     const isOpen = opensAt !== null && opensAt <= now
     // One last look after the final whistle.
     if (isOpen || wasOpen || isTurnCallTime(now)) {
-      const count = await countNew()
+      const { count, isComplete } = await countNew()
+      // Only the first look belongs to whoever started this. The rest follow the schedule.
+      if (isComplete) await shareCheck(isFirst ? startedBy : 'auto', now).catch((error: unknown) => console.warn(reasonOf(error)))
       console.log(`${new Date(now).toISOString().slice(11, 16)} UTC: ${counted(count, 'new or changed post')}.`)
       if (count > 0) await start('site').catch((error: unknown) => console.warn(reasonOf(error)))
     }
     wasOpen = isOpen
+    isFirst = false
     const next = Math.min(opensAt ?? Infinity, nextTurnCall(now))
-    if (isOpen) await sleep(PAUSE)
+    if (isOpen) await sleep(CHECK_EVERY)
     else if (next - now <= WAIT_AHEAD) {
       console.log(`Waiting for ${new Date(next).toISOString().slice(11, 16)} UTC.`)
       await sleep(Math.max(0, Math.min(next, end) - now))
@@ -162,7 +165,9 @@ async function reply() {
 }
 
 async function read() {
-  await rm(waiting, { force: true })
+  const check: Check = { at: new Date().toISOString(), trigger: startedBy }
+  let isComplete = true
+  await Promise.all([waiting, checkTarget].map((file) => rm(file, { force: true })))
   // Fails loudly: publishing without the tickets that are already live would remove them.
   const [published, personal] = await Promise.all([publishedTickets(), publishedPersonal()])
   const folder = parseTickets(JSON.parse(await readFile(target, 'utf8'))).filter((ticket) => !isFromDiscord(ticket))
@@ -209,6 +214,7 @@ async function read() {
       replies.push(...merged.replies.map((answer) => ({ ...answer, isPersonal: false })))
     } catch (error) {
       console.warn(`Discord tickets couldn't be read, so the published ones stay. ${reasonOf(error)}`)
+      isComplete = false
     }
   } else console.log('Discord tickets are not set up.')
 
@@ -218,9 +224,11 @@ async function read() {
       own = await readPersonal(personalChannel, personal, (message) => readBet(message, true), (saved, messages) => checkBoosts(saved, messages, true), replies)
     } catch (error) {
       console.warn(`Personal tickets couldn't be read, so the published ones stay. ${reasonOf(error)}`)
+      isComplete = false
     }
   } else console.log('Personal tickets are not set up.')
   await writeFile(waiting, JSON.stringify(replies))
+  if (isComplete && (ticketsChannel || personalChannel)) await writeFile(checkTarget, `${JSON.stringify(check)}\n`)
   console.log(`${counted(replies.length, 'new post')} to answer.`)
   await closeReader()
   const settled = (await Promise.all(tickets.map((ticket) => (isFromDiscord(ticket) ? settleTicket(ticket, data.season) : { ticket })))).map(({ ticket }) => ticket)
@@ -245,7 +253,7 @@ async function readPersonal(
   const ownerOf = ({ author }: DiscordMessage): Member => ({ id: memberKey(author.id!), name: names.get(author.id!) ?? author.global_name ?? author.username ?? 'Someone' })
   // After the token changes, old wagers can't be opened, so posts that are still listed are read again.
   const usable = published.tickets.filter(({ id, sealedStake }) => sealedStake === null || openWager(sealedStake, id) !== null || !messages.some((message) => ticketId(message.id) === id))
-  const donations = await donationsIn(channel, messages)
+  const donations = donationsIn(messages)
   const messageOf = new Map(messages.map((message) => [ticketId(message.id), message]))
   const saved = (await checkBoosts(usable, messages)).map((ticket) => {
     const message = messageOf.get(ticket.id)
@@ -260,6 +268,8 @@ async function readPersonal(
     return { warnings, ticket: { ...bet.ticket, isDonation, sealedStake: bet.stake === null ? null : sealWager(bet.stake, bet.ticket.id), owner: memberKey(message.author.id!) } satisfies PersonalTicket }
   }, ownerOf)
   replies.push(...merged.replies.map((answer) => ({ ...answer, isPersonal: true })))
+  const left = merged.tickets.filter(({ id, isDonation }) => !isDonation && donations.has(messageOf.get(id)?.id ?? '')).length
+  if (left > 0) console.log(`${counted(left, 'ticket')} marked for the shared pool but not read as $5.`)
   const known = new Map<string, string>()
   const owners = new Set(merged.tickets.map(({ owner }) => owner))
   // Someone who left keeps their tickets, so they keep their name too.

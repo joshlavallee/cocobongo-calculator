@@ -35,7 +35,7 @@ export const MONEY_BAG = '💰'
 const POOL_STAKE = 5
 /** "donation" or a money bag beside the picture, but not "not a donation". */
 export const saysDonation = ({ content }: DiscordMessage) => content.includes(MONEY_BAG) || /(?<!\b(?:no|not|not an?|isn'?t an?)\s+(?:shared\s+)?)\bdonations?\b/i.test(content)
-/** Someone other than the bot put a money bag on it, though maybe not whoever posted it. */
+/** Anyone but the bot put a money bag on it. Friends can enter a ticket for whoever posted it. */
 export const hasMoneyBag = ({ reactions = [] }: DiscordMessage) => reactions.some(({ me, count = 0, emoji }) => emoji.name === MONEY_BAG && count > (me ? 1 : 0))
 /** Only a ticket known to be $5 can enter. At any other wager, a money bag or the word means nothing. */
 export const canDonate = (stake: number | null) => stake === POOL_STAKE

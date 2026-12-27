@@ -8,8 +8,9 @@ What the group will notice, newest first. Every night at 10 PM Winnipeg time the
 
 ## 2026-12-27: Shared donations and every bot ticket
 
-- 💰 Entering the shared $5 pool? Post your ticket in #personal-plops and react with 💰, or write "donation" in the message and the bot adds it. It shows as **Shared donation** on Personal Plops
+- 💰 Entering the shared $5 pool? Post your ticket in #personal-plops and react with 💰, or write "donation" in the message and the bot adds it. It shows as **Shared donation** on Personal Plops, and Past Tickets now lists everyone's $5 donations with each week
 - 🤖 The bot now keeps its picks for every kind of ticket, not only Best Bet. See how Safest, TD Only, Multi TD and Mongo did once games start, or later under Past Tickets
+- 🕐 Past Tickets, Personal Plops and Our Bot now show when the bot last checked Discord, whether it was scheduled or manual, and when it checks next
 - 🏈 A player who gets even one snap counts, stats or not. It's only a refund if they never play, or get hurt and leave before halftime
 - 📉 The model now counts games where a player was on the field but never got the ball. Part-time receivers and tight ends drop the most, and the numbers were more accurate in all four seasons we checked
 

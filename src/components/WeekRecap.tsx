@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { pastWeekQuery } from '../api/queries.ts'
+import type { PersonalTicket } from '../lib/personalTickets.ts'
 import type { TicketWeek } from '../lib/season.ts'
 import type { Game } from '../types.ts'
 import { BotReview } from './BotReview.tsx'
+import { Donations } from './Donations.tsx'
 import { PastGame } from './GameBoard.tsx'
 import { GameStrip } from './GameStrip.tsx'
 import { PickDots, PickList, WeekTicket } from './SeasonWeeks.tsx'
@@ -12,8 +14,13 @@ import { matchColours } from './teamColours.ts'
 import styles from './GameBoard.module.css'
 import ui from '../ui.module.css'
 
+/** A week with nothing to look back on yet still shows its shared $5 tickets. */
+export function WeekRecap({ entry, donations }: { entry: TicketWeek; donations: PersonalTicket[] }) {
+  return entry.status === 'due' ? <><WeekTicket entry={entry} /><Donations tickets={donations} /></> : <PlayedWeek entry={entry} donations={donations} />
+}
+
 /** A past week: our picks, then every score. Pointing at a game highlights our picks in it, and choosing it shows who scored. */
-export function WeekRecap({ entry }: { entry: TicketWeek }) {
+function PlayedWeek({ entry, donations }: { entry: TicketWeek; donations: PersonalTicket[] }) {
   const { season, seasonType, week, label, tickets } = entry
   const { data: games, isError, isFetching, refetch } = useQuery(pastWeekQuery({ season, seasonType, week }))
   const [chosenId, setChosenId] = useState<string | null>(null)
@@ -28,6 +35,7 @@ export function WeekRecap({ entry }: { entry: TicketWeek }) {
     <>
       <WeekTicket entry={entry} showsPayout={false} highlighted={pointedAt && picksIn(pointedAt)} />
       {tickets.map((ticket) => <Replay key={ticket.id} ticket={ticket} />)}
+      <Donations tickets={donations} />
       <BotReview week={entry} />
       <section className={`${styles.section} ${ui.tight}`}>
         <div>

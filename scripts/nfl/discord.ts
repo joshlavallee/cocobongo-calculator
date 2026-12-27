@@ -47,10 +47,6 @@ export const addReaction = (channel: string, messageId: string, emoji: string) =
 export const removeReaction = (channel: string, messageId: string, emoji: string) =>
   call(`/channels/${channel}/messages/${messageId}/reactions/${encodeURIComponent(emoji)}/@me`, 'DELETE')
 
-/** The accounts that put this emoji on a message. */
-export const whoReacted = async (channel: string, messageId: string, emoji: string): Promise<string[]> =>
-  (await get<{ id: string }[]>(`/channels/${channel}/messages/${messageId}/reactions/${encodeURIComponent(emoji)}?limit=100`)).map(({ id }) => id)
-
 /** Nobody is ever pinged by accident: only the one account passed as `ping`. */
 export const postMessage = (channel: string, content: string, { replyTo, ping }: { replyTo?: string; ping?: string } = {}) => call(`/channels/${channel}/messages`, 'POST', {
   content: content.slice(0, 2000), allowed_mentions: { parse: [], ...(ping && { users: [ping] }) },

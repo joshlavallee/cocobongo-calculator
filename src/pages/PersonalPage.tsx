@@ -3,18 +3,17 @@ import { useQuery } from '@tanstack/react-query'
 import { currentScoreboardQuery, nflQuery } from '../api/queries.ts'
 import { BoostTag, DonationTag } from '../components/BoostTag.tsx'
 import { BotHowTo } from '../components/BotHowTo.tsx'
-import { Confetti } from '../components/Confetti.tsx'
 import { Breakdown, Misses, Repeats, Safer, Sizes, Standouts, SunkTickets, Tiles } from '../components/InsightSections.tsx'
 import propStyles from '../components/props.module.css'
-import { PickDots, PickList } from '../components/SeasonWeeks.tsx'
+import { PersonalTicketRow } from '../components/PersonalTicketRow.tsx'
 import { settledLegs, tally } from '../lib/insights.ts'
-import { formatMoney, formatPercent } from '../lib/odds.ts'
+import { formatPercent } from '../lib/odds.ts'
 import { habitsOf, type Habits, type Member, type PersonalTicket } from '../lib/personalTickets.ts'
 import { isSameWeek, weekLabel } from '../lib/season.ts'
-import { personalPayout, ticketResult } from '../lib/tickets.ts'
+import { ticketResult } from '../lib/tickets.ts'
 import { useGroupTickets, usePersonalTickets } from '../state/tickets.ts'
-import type { Ticket } from '../types.ts'
 import styles from './TicketsPage.module.css'
+import { LastCheck } from '../components/LastCheck.tsx'
 import ui from '../ui.module.css'
 
 /** Everyone's own tickets, one person at a time. */
@@ -29,6 +28,7 @@ export default function PersonalPage({ memberId }: { memberId: string | undefine
       <div>
         <h2>Personal Plops</h2>
         <p className={ui.muted}>Everyone's own tickets from Discord, with their stats and habits. None of it counts in the group's record.</p>
+        <LastCheck />
       </div>
       {failed && <p role="alert" className={ui.warn}>Some personal tickets couldn't be loaded. Reload to try again.</p>}
       {people.length > 0 && (
@@ -156,32 +156,15 @@ function Tickets({ name, tickets }: { name: string; tickets: PersonalTicket[] })
   return (
     <section className={ui.tight} aria-label={`${name}'s tickets`}>
       <h3>{name}'s tickets</h3>
-      <ul className={styles.list}>{newest.map((ticket) => <TicketRow key={ticket.id} ticket={ticket} isOpen={open.has(ticket.id)} onToggle={() => toggle(ticket.id)} />)}</ul>
+      <ul className={styles.list}>
+        {newest.map((ticket) => (
+          <PersonalTicketRow
+            key={ticket.id} ticket={ticket}
+            title={<><b>{weekLabel(ticket)}</b> <small>{ticket.season}</small> <BoostTag boost={ticket.boost} /> <DonationTag isDonation={ticket.isDonation} /></>}
+            isOpen={open.has(ticket.id)} onToggle={() => toggle(ticket.id)}
+          />
+        ))}
+      </ul>
     </section>
-  )
-}
-
-function statusOf({ legs }: Ticket): string {
-  const result = ticketResult(legs)
-  const { hits, picks } = tally(legs)
-  return result === 'win' ? 'Won' : result === 'push' ? 'Refunded' : picks === 0 ? 'Placed' : `${hits}/${picks} hit`
-}
-
-function TicketRow({ ticket, isOpen, onToggle }: { ticket: PersonalTicket; isOpen: boolean; onToggle: () => void }) {
-  const { id, legs, season } = ticket
-  const result = ticketResult(legs)
-  const payout = personalPayout(ticket)
-  const panelId = `personal-${id}`
-  return (
-    <li className={styles.week} data-status={result}>
-      <button type="button" className={styles.head} aria-expanded={isOpen} aria-controls={panelId} onClick={onToggle}>
-        <span className={styles.title}><b>{weekLabel(ticket)}</b> <small>{season}</small> <BoostTag boost={ticket.boost} /> <DonationTag isDonation={ticket.isDonation} /></span>
-        <PickDots legs={legs} />
-        <span className={styles.status}>{statusOf(ticket)}</span>
-        {payout !== null && <span className={styles.payout}>{result === 'win' ? 'Paid' : 'To win'} {formatMoney(payout)}</span>}
-        <svg className={styles.arrow} viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
-      </button>
-      <div id={panelId} hidden={!isOpen} className={styles.panel}>{isOpen && <>{result === 'win' && <Confetti ticketId={id} />}<PickList legs={legs} /></>}</div>
-    </li>
   )
 }

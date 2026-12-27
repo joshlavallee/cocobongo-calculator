@@ -1,4 +1,5 @@
 import { BotHowTo, CHANNELS } from '../components/BotHowTo.tsx'
+import { LastCheck } from '../components/LastCheck.tsx'
 import { IDEA_MARKS } from '../lib/ideas.ts'
 import { LEG_MARKET_IDS, LEG_MARKETS } from '../lib/model/markets.ts'
 import styles from './ModelPage.module.css'
@@ -11,6 +12,7 @@ export default function BotPage() {
       <div>
         <h2>Our Bot</h2>
         <p className={ui.muted}>CocoBongo Bot reads bet slips posted on Discord and adds them to this site.</p>
+        <LastCheck />
       </div>
       <section className={`${ui.card} ${ui.tight}`}>
         <h3>Which channel to use</h3>
@@ -29,8 +31,8 @@ export default function BotPage() {
       <section className={`${ui.card} ${ui.tight}`}><h3>Share your own ticket</h3><BotHowTo channel="personal" /></section>
       <section className={`${ui.card} ${ui.tight}`}>
         <h3>💰 Enter the shared $5 pool</h3>
-        <p>Post your $5 ticket in <b>{CHANNELS.personal}</b> and react to it with 💰. Or write "donation" or 💰 in the message with the picture, and the bot adds the 💰 for you. If one of the entries wins, everyone who entered splits it.</p>
-        <p className={ui.muted}>It then shows as a <b>Shared donation</b> under your name. Only $5 tickets count, so on any other ticket the 💰 or the word does nothing. It has to be your own 💰, not someone else's. To take it back, remove your 💰 and any mention from the message. Around games, the bot notices within about 10 minutes.</p>
+        <p>Post your $5 ticket in <b>{CHANNELS.personal}</b> and react to it with 💰. Anyone in the channel can add the 💰. Or write "donation" or 💰 in the message with the picture, and the bot adds the 💰 for you. If one of the entries wins, everyone who entered splits it.</p>
+        <p className={ui.muted}>It then shows as a <b>Shared donation</b> under your name, and with that week in <a href="#/tickets">Past Tickets</a>. Only $5 tickets count, so on any other ticket the 💰 or the word does nothing. To take it back, remove every 💰 and any mention from the message. Around games, the bot notices within about 10 minutes.</p>
       </section>
       <section className={`${ui.card} ${ui.tight}`}><h3>Share the group's ticket</h3><p>On Sundays at 10 AM Winnipeg time, the bot tags whoever's turn it is to place the ticket. If it's already in, nobody gets tagged.</p><BotHowTo channel="group" /></section>
       <section className={`${ui.card} ${ui.tight}`}>
