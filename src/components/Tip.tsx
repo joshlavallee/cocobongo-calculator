@@ -60,7 +60,7 @@ export function Tip({ text, className = '', mode = 'own', children, ...data }: T
   )
 }
 
-function Panel({ id, box, children }: { id: string; box: DOMRect; children: ReactNode }) {
+export function Panel({ id, box, children }: { id: string; box: DOMRect; children: ReactNode }) {
   const width = Math.min(WIDTH, window.innerWidth - 16)
   const left = Math.max(8, Math.min(box.left, window.innerWidth - width - 8))
   const isLow = box.top > window.innerHeight - box.bottom

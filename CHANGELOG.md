@@ -13,6 +13,7 @@ What the group will notice, newest first. Every night at 10 PM Winnipeg time the
 - 🕐 Past Tickets, Personal Plops and Our Bot now show when the bot last checked Discord, whether it was scheduled or manual, and when it checks next
 - 🏈 A player who gets even one snap counts, stats or not. It's only a refund if they never play, or get hurt and leave before halftime
 - 📉 The model now counts games where a player was on the field but never got the ball. Part-time receivers and tight ends drop the most, and the numbers were more accurate in all four seasons we checked
+- 🍑 Press the peach at the top to turn the opening animation off, or back on. It no longer goes to This Week
 
 ## 2026-12-26: Profit boosts
 

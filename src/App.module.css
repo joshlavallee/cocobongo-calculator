@@ -9,8 +9,9 @@
 /* A hint of the plop's colours along the bottom edge. */
 .header::after { content: ''; position: absolute; inset: auto 0 -1px; height: 1px; background: var(--plop); opacity: 0.55; }
 .bar { max-width: 1400px; margin: 0 auto; padding: 0.6rem 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.25rem; }
-.logo { display: flex; line-height: 1; }
-.logo a { display: block; padding: 0.1rem; border-radius: 12px; font-size: 2.1rem; line-height: 1; text-decoration: none; transform-origin: 50% 80%; -webkit-tap-highlight-color: transparent; }
+.name { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.peach { padding: 0.1rem; border: 0; border-radius: 12px; background: none; font-size: 2.1rem; line-height: 1; cursor: pointer; transform-origin: 50% 80%; transition: filter 200ms, opacity 200ms; -webkit-tap-highlight-color: transparent; }
+.peach[aria-pressed='false'] { filter: grayscale(0.85); opacity: 0.6; }
 .nav { display: flex; gap: 0.25rem; }
 .nav a { padding: 0.4rem 0.9rem; border-radius: 99px; color: var(--muted); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
 .nav a { white-space: nowrap; }

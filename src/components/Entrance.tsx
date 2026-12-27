@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react'
+import { isEntranceOn } from '../state/entrance.ts'
 import styles from './Entrance.module.css'
 
 /** As long as the last animation in the stylesheet takes to finish. */
@@ -13,11 +14,11 @@ const SPLATS = [
 ]
 
 /** A tab opened in the background would play to nobody. */
-const canPlay = () => document.visibilityState === 'visible' && !matchMedia('(prefers-reduced-motion: reduce)').matches
+const canPlay = () => isEntranceOn() && document.visibilityState === 'visible' && !matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
  * A plop, then the scene splits in two and opens onto the page. Plays when the site is opened or refreshed.
- * Changing pages doesn't reload the site, so it never plays then. A tap or a key skips it.
+ * Changing pages doesn't reload the site, so it never plays then. A tap or a key skips it, and the peach in the header turns it off.
  */
 export function Entrance() {
   const [isPlaying, setIsPlaying] = useState(canPlay)
