@@ -49,7 +49,7 @@ export function Misses({ legs, name }: { legs: SettledLeg[]; name?: string | und
       <h3>Bad luck or bad pick?</h3>
       <p>{unlucky} of {name ? `${name}'s` : 'our'} {missed.length} misses had bad luck behind them. {missed.length - unlucky - waiting} never really got a chance.{waiting > 0 && ` We're still waiting for the plays on ${waiting}.`}</p>
       <ul>
-        {MISS_REASON_IDS.filter((id) => id !== 'waiting' || waiting > 0).map((id) => {
+        {MISS_REASON_IDS.filter((id) => !['waiting', 'passed'].includes(id) || byReason.has(id)).map((id) => {
           const own = byReason.get(id) ?? []
           return (
             <li key={id} className={propStyles.row}>

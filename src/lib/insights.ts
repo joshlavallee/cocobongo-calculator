@@ -52,8 +52,11 @@ const ODDS_RANGES = [
 ]
 const oddsRangeLabel = (odds: number) => ODDS_RANGES.find(({ upTo }) => odds <= upTo)?.label ?? '+600 and longer'
 
+/** Overs and unders on the same prop are opposite bets. */
+export const propLabel = ({ market, isUnder }: Leg) => `${LEG_MARKETS[market].label}${isUnder ? ' (under)' : ''}`
+
 export const DIMENSIONS = {
-  market: { label: 'Prop', of: ({ leg }: SettledLeg) => LEG_MARKETS[leg.market].label },
+  market: { label: 'Prop', of: ({ leg }: SettledLeg) => propLabel(leg) },
   position: { label: 'Position', of: ({ leg }: SettledLeg) => leg.position ?? 'Unknown' },
   player: { label: 'Player', of: ({ leg }: SettledLeg) => (leg.market === 'total' ? 'Not a player' : leg.playerName) },
   team: { label: 'Team', of: ({ leg }: SettledLeg) => leg.teamAbbreviation ?? 'Unknown' },
@@ -110,10 +113,13 @@ export function standouts(legs: SettledLeg[]) {
     .slice(0, 6)
 }
 
+/** How near a missed pick came, up to 1: the share of the line reached, or for an under, how little it was passed by. */
+export const closeness = ({ line, isUnder }: Leg, actual: number) => (isUnder ? (line - 0.5) / Math.max(actual, 0.5) : Math.max(0, actual) / line)
+
 /** How close each miss came, as a share of the line. Touchdowns and sacks are left out: they are all or nothing. */
 export function nearMisses(legs: SettledLeg[]) {
   return legs
-    .flatMap(({ leg, ticket, hit }) => (hit || leg.actual === null || leg.market === 'td' || leg.market === 'sacks' ? [] : [{ leg, ticket, share: Math.max(0, leg.actual) / leg.line }]))
+    .flatMap(({ leg, ticket, hit }) => (hit || leg.actual === null || leg.market === 'td' || leg.market === 'sacks' ? [] : [{ leg, ticket, share: closeness(leg, leg.actual) }]))
     .sort((first, second) => second.share - first.share)
 }
 
@@ -146,7 +152,7 @@ function safeLine(player: PlayerHistory, id: MarketId, ticket: Ticket): { line: 
  */
 export function saferProps(legs: SettledLeg[], data: NflData): RecordRow[] {
   const picks = legs.flatMap(({ leg, log, ticket }) => {
-    const player = leg.market === 'td' && leg.playerId ? data.byId.get(leg.playerId) : undefined
+    const player = leg.market === 'td' && !leg.isUnder && leg.playerId ? data.byId.get(leg.playerId) : undefined
     // Settled without stats means they played and did nothing.
     return player ? [{ player, log, ticket }] : []
   })
@@ -174,7 +180,7 @@ export function replayTicket(ticket: Ticket, data: NflData, swap: Swap): { legs:
   let swapped = 0
   const legs = ticket.legs.map((leg): Leg => {
     const player = leg.playerId ? data.byId.get(leg.playerId) : undefined
-    if (leg.market !== 'td' || !player || (leg.result !== 'hit' && leg.result !== 'miss')) return leg
+    if (leg.market !== 'td' || leg.isUnder || !player || (leg.result !== 'hit' && leg.result !== 'miss')) return leg
     const options = (swap === 'best' ? SWAPS : [swap]).flatMap((market) => {
       const safe = safeLine(player, market, ticket)
       return safe ? [{ market, ...safe }] : []

@@ -3,7 +3,7 @@ import type { StatLine } from './markets.ts'
 import type { DefenceRating, FitKey, GameLog, Weather } from './projection.ts'
 
 /** The compact file written by scripts/update-data.ts, and how the app unpacks it. */
-export const LINE_KEYS = ['pa', 'pc', 'py', 'pt', 'ra', 'ry', 'rt', 'tg', 'rc', 'cy', 'ct', 'ay', 'sn'] as const satisfies readonly (keyof StatLine)[]
+export const LINE_KEYS = ['pa', 'pc', 'py', 'pt', 'ra', 'ry', 'rt', 'tg', 'rc', 'cy', 'ct', 'ay', 'sn', 'lc', 'lr'] as const satisfies readonly (keyof StatLine)[]
 
 /** null: under a roof. 0: outdoors, weather unknown. Otherwise temperature, wind, rain, snow. */
 type PackedWeather = null | 0 | number[]
@@ -13,7 +13,7 @@ type PackedLogs = [seasons: number[], weeks: number[], teams: string[], ...line:
 type PackedPlayer<Logs> = [id: string, name: string, position: Position, team: string, logs: Logs]
 
 /** Raise this whenever the shape below changes. It is part of the file's address, so a new page never reads a copy the browser saved for the old one. */
-export const NFL_FORMAT = 3
+export const NFL_FORMAT = 4
 
 export interface NflFile {
   updatedAt: string

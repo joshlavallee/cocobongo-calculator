@@ -126,7 +126,7 @@ for (const sample of test) {
 }
 
 /** Opening lines, because ESPN overwrites "current" ones while the game is being played. */
-const LINE_TYPES: Record<string, MarketId> = { 8: 'passYds', 9: 'cmp', 10: 'passTds', 12: 'rushYds', 13: 'recYds', 14: 'rec', 20: 'rushRecYds' }
+const LINE_TYPES: Record<string, MarketId> = { 8: 'passYds', 9: 'cmp', 10: 'passTds', 12: 'rushYds', 13: 'recYds', 14: 'rec', 19: 'longRec', 20: 'rushRecYds', 21: 'longRush' }
 interface RawProp { athlete?: { $ref: string }; type: { id: string }; open?: { target?: { value?: number } } }
 const openingLines = new Map<string, number>()
 const eventIds = [...new Set(test.map(({ appearance }) => appearance.game.espn!))]

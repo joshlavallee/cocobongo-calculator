@@ -30,6 +30,12 @@ describe('why a pick missed', () => {
     expect(missReason(missed({ market: 'recYds', line: 50, actual: 39 }), none)).toBe('quiet')
     expect(missReason(missed({ modelProbability: 0.2 }), none)).toBe('unlikely')
   })
+  it('never blames an injury or drops for a missed under', () => {
+    const under = (actual: number) => missed({ market: 'recYds', line: 60, isUnder: true, actual })
+    const exits = new Map<string, Exit>([['leg-1', { isNoted: true, quarter: 3, clock: '9:00', injury: 'Knee', snaps: 0.6 }]])
+    expect([under(63), under(120)].map((pick) => missReason(pick, { ...none, exits }))).toEqual(['close', 'passed'])
+    expect(missExplanation(under(63), 'close')).toContain('Finished with 63, and it had to stay under 59.5.')
+  })
   it('waits for the plays only on touchdowns, where a chance could still turn up', () => {
     const waiting = new Set(['leg-1'])
     expect(missReason(missed(), { ...none, waiting })).toBe('waiting')

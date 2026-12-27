@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { currentScoreboardQuery, nflQuery } from '../api/queries.ts'
-import { BoostTag, DonationTag } from '../components/BoostTag.tsx'
+import { nflQuery } from '../api/queries.ts'
+import { BoostTag, DonationCount, DonationTag } from '../components/BoostTag.tsx'
 import { BotHowTo } from '../components/BotHowTo.tsx'
 import { Breakdown, Misses, Repeats, Safer, Sizes, Standouts, SunkTickets, Tiles } from '../components/InsightSections.tsx'
 import propStyles from '../components/props.module.css'
 import { PersonalTicketRow } from '../components/PersonalTicketRow.tsx'
+import { PickDots, sundayOf } from '../components/SeasonWeeks.tsx'
 import { settledLegs, tally } from '../lib/insights.ts'
 import { formatPercent } from '../lib/odds.ts'
 import { habitsOf, type Habits, type Member, type PersonalTicket } from '../lib/personalTickets.ts'
-import { isSameWeek, weekLabel } from '../lib/season.ts'
+import { ticketDeadline, weekLabel, weekNumber } from '../lib/season.ts'
 import { ticketResult } from '../lib/tickets.ts'
 import { useGroupTickets, usePersonalTickets } from '../state/tickets.ts'
 import styles from './TicketsPage.module.css'
@@ -142,34 +143,64 @@ function HabitTable({ name, own, group }: { name: string; own: Habits | null; gr
   )
 }
 
-/** By week, newest first. This week's start open, until someone opens or closes one. */
+/** By week, newest first, in the same cards as Our Tickets. Everything starts folded: the weeks, and the tickets inside. */
 function Tickets({ name, tickets }: { name: string; tickets: PersonalTicket[] }) {
-  const newest = tickets.toReversed()
-  const { data: scoreboard } = useQuery(currentScoreboardQuery)
-  const [chosen, setChosen] = useState<ReadonlySet<string> | null>(null)
-  const open = chosen ?? new Set(newest.filter((ticket) => isSameWeek(ticket, scoreboard?.current)).map(({ id }) => id))
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
   const toggle = (id: string) => {
     const next = new Set(open)
     if (!next.delete(id)) next.add(id)
-    setChosen(next)
+    setOpen(next)
   }
+  const weeks = [...Map.groupBy(tickets.toReversed(), ({ season, seasonType, week }) => `${season}-${seasonType}-${week}`)]
   return (
     <section className={ui.tight} aria-label={`${name}'s tickets`}>
       <h3>{name}'s tickets</h3>
-      {[...Map.groupBy(newest, ({ season, seasonType, week }) => `${season}-${seasonType}-${week}`)].map(([week, placed]) => (
-        <section key={week} className={ui.tight} aria-labelledby={`week-${week}`}>
-          <h4 id={`week-${week}`}>{weekLabel(placed[0]!)} <small className={ui.muted}>{placed[0]!.season} · {placed.length} {placed.length === 1 ? 'ticket' : 'tickets'}</small></h4>
-          <ul className={styles.list}>
-            {placed.map((ticket) => (
-              <PersonalTicketRow
-                key={ticket.id} ticket={ticket}
-                title={<><b>{ticket.legs.length} {ticket.legs.length === 1 ? 'pick' : 'picks'}</b> <BoostTag boost={ticket.boost} /> <DonationTag isDonation={ticket.isDonation} /></>}
-                isOpen={open.has(ticket.id)} onToggle={() => toggle(ticket.id)}
-              />
-            ))}
-          </ul>
-        </section>
-      ))}
+      <ul className={styles.list}>
+        {weeks.map(([key, placed]) => <Week key={key} id={key} tickets={placed} open={open} onToggle={toggle} />)}
+      </ul>
     </section>
+  )
+}
+
+function Week({ id, tickets, open, onToggle }: { id: string; tickets: PersonalTicket[]; open: ReadonlySet<string>; onToggle: (id: string) => void }) {
+  const [first] = tickets
+  const legs = tickets.flatMap((ticket) => ticket.legs)
+  const { hits, picks } = tally(legs)
+  const won = tickets.filter((ticket) => ticketResult(ticket.legs) === 'win').length
+  const shared = tickets.filter(({ isDonation }) => isDonation)
+  const others = tickets.filter(({ isDonation }) => !isDonation)
+  const panelId = `personal-week-${id}`
+  const rows = (group: PersonalTicket[]) => (
+    <ul className={styles.list}>
+      {group.map((ticket) => (
+        <PersonalTicketRow
+          key={ticket.id} ticket={ticket}
+          title={<><b>{ticket.legs.length} {ticket.legs.length === 1 ? 'pick' : 'picks'}</b> <BoostTag boost={ticket.boost} /> <DonationTag isDonation={ticket.isDonation} /></>}
+          isOpen={open.has(ticket.id)} onToggle={() => onToggle(ticket.id)}
+        />
+      ))}
+    </ul>
+  )
+  return (
+    <li className={styles.week} data-status={won > 0 ? 'win' : 'pending'}>
+      <button type="button" className={styles.head} aria-expanded={open.has(id)} aria-controls={panelId} onClick={() => onToggle(id)}>
+        <span className={styles.title}><b>{weekLabel(first!)}</b> <small>{sundayOf({ sunday: ticketDeadline(first!.season, weekNumber(first!)) })}</small> <DonationCount count={shared.length} /></span>
+        <PickDots legs={legs} />
+        <span className={styles.status}>{won > 0 ? `${won} won` : picks === 0 ? 'Placed' : `${hits}/${picks} hit`}</span>
+        <span className={styles.payout}>{tickets.length} {tickets.length === 1 ? 'ticket' : 'tickets'}</span>
+        <svg className={styles.arrow} viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
+      </button>
+      <div id={panelId} hidden={!open.has(id)} className={styles.panel}>
+        {open.has(id) && (
+          <>
+            <div className={ui.tight}>
+              <h4>Shared $5 ticket 💰</h4>
+              {shared.length > 0 ? rows(shared) : <p className={ui.muted}>Shared $5 ticket not submitted to Discord. <a href="#/bot/shared">How to add it</a></p>}
+            </div>
+            {others.length > 0 && <div className={ui.tight}><h4>{shared.length > 0 ? 'Other tickets' : 'Tickets'}</h4>{rows(others)}</div>}
+          </>
+        )}
+      </div>
+    </li>
   )
 }

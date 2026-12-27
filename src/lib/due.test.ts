@@ -3,7 +3,7 @@ import { dueFor } from './due.ts'
 import type { StatLine } from './model/markets.ts'
 import type { GameLog } from './model/projection.ts'
 
-const empty: StatLine = { pa: 0, pc: 0, py: 0, pt: 0, ra: 0, ry: 0, rt: 0, tg: 0, rc: 0, cy: 0, ct: 0, ay: 0 }
+const empty: StatLine = { pa: 0, pc: 0, py: 0, pt: 0, ra: 0, ry: 0, rt: 0, tg: 0, rc: 0, cy: 0, ct: 0, ay: 0, lc: 0, lr: 0 }
 const games = (yards: number[], change: (index: number) => Partial<StatLine> = () => ({})): GameLog[] =>
   yards.map((cy, index) => ({ season: 2026, week: index + 1, team: 'AAA', opponent: 'BBB', home: true, line: { ...empty, cy, tg: 7, ...change(index) } }))
 const spot = { defence: 1.1, backupQb: false }

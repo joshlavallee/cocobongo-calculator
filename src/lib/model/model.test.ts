@@ -4,7 +4,7 @@ import type { Game, KickoffWeather } from '../../types.ts'
 import { breakdown, nearMisses, settledLegs } from '../insights.ts'
 import { heatOf, reasonsFor, trackRecord } from '../explain.ts'
 import { draftToLeg, findPlayer, parseProp, readSlip } from '../readSlip.ts'
-import { DEFAULT_ALGORITHM } from '../validate.ts'
+import { DEFAULT_ALGORITHM, parseLeg } from '../validate.ts'
 import { alternateLines, chanceAt, FIT, impliedTotals, lineNear, propsForGame } from './candidates.ts'
 import { teamNews } from './absences.ts'
 import { groupTilt, recordFrom } from './groupRecord.ts'
@@ -57,7 +57,7 @@ describe('chances', () => {
 })
 
 describe('time on the field and pace', () => {
-  const logs = (shares: number[]): GameLog[] => shares.map((sn, index) => ({ season: 2026, week: index + 1, team: 'AAA', opponent: 'BBB', home: true, line: { pa: 0, pc: 0, py: 0, pt: 0, ra: 0, ry: 0, rt: 0, tg: 0, rc: 0, cy: 0, ct: 0, ay: 0, sn } }))
+  const logs = (shares: number[]): GameLog[] => shares.map((sn, index) => ({ season: 2026, week: index + 1, team: 'AAA', opponent: 'BBB', home: true, line: { pa: 0, pc: 0, py: 0, pt: 0, ra: 0, ry: 0, rt: 0, tg: 0, rc: 0, cy: 0, ct: 0, ay: 0, lc: 0, lr: 0, sn } }))
   it('rises with a growing role, falls with a shrinking one, and skips games nobody recorded', () => {
     expect(snapTrend(logs([30, 30, 30, 80, 85]), 2026)).toBeGreaterThan(0.1)
     expect(snapTrend(logs([85, 85, 85, 30, 25]), 2026)).toBeLessThan(-0.1)
@@ -184,7 +184,14 @@ describe('past tickets', () => {
     expect(parseProp('90+ rushing & receiving yards')).toEqual({ market: 'rushRecYds', line: 90 })
     expect(parseProp('2+ passing TDs')).toEqual({ market: 'passTds', line: 2 })
     expect(parseProp('Anytime TD')).toEqual({ market: 'td', line: 1 })
-    expect(parseProp('under 40.5 rushing yards')).toBeNull()
+    expect(parseProp('under 40.5 rushing yards')).toEqual({ market: 'rushYds', line: 41, isUnder: true })
+    expect(parseProp('U 4.5 receptions 1.83')).toEqual({ market: 'rec', line: 5, isUnder: true })
+    expect(parseProp('Under 0.5 anytime touchdowns')).toEqual({ market: 'td', line: 1, isUnder: true })
+    expect(parseProp('Over 1.5 touchdowns')).toEqual({ market: 'td', line: 2 })
+    expect(parseProp('Over 59.5 Receiving Yards Over/Under')).toEqual({ market: 'recYds', line: 60 })
+    expect(parseProp('Over 24.5 Longest Reception')).toEqual({ market: 'longRec', line: 25 })
+    expect(parseProp('under 14.5 longest rush')).toEqual({ market: 'longRush', line: 15, isUnder: true })
+    expect(parseProp('Over 35.5 Longest Passing Completion')).toBeNull()
   })
   it('finds players without suffixes or by surname', () => {
     expect(findPlayer(data, 'will test', 2026, 10)?.id).toBe('1')
@@ -225,8 +232,15 @@ Stake To Return`, data, 2026, 10)
   })
   it('skips repeats from overlapping pictures and flags what it cannot use', () => {
     const slip = readSlip('Will Test 60+ receiving yards\n\f60+\nWill Test\nReceiving yards\n\fWill Test\n\fSam Other under 70.5 receiving yards', data, 2026, 10)
-    expect(slip.drafts).toHaveLength(1)
-    expect(slip.problems).toEqual([expect.stringContaining('unders')])
+    expect(slip.drafts.map(({ playerText, line, isUnder }) => [playerText, line, isUnder])).toEqual([['Will Test Jr.', 60, undefined], ['Sam Other', 71, true]])
+    expect(readSlip('Will Test 30+ longest completion', data, 2026, 10).problems).toEqual([expect.stringContaining("couldn't read")])
+  })
+  it('grades an under from that week, with the chance turned around', () => {
+    const [over, under] = readSlip('Will Test over 65.5 receiving yards\n\fWill Test\nUnder 65.5 1.90\nReceiving Yards', data, 2026, 10).drafts.map((draft) => draftToLeg(draft, data, undefined, 2026, 10)!)
+    expect([over!.result, under!.result]).toEqual(['hit', 'miss'])
+    expect(over!.modelProbability! + under!.modelProbability!).toBeCloseTo(1)
+    expect(under).toMatchObject({ line: 66, isUnder: true, odds: -111 })
+    expect(parseLeg(JSON.parse(JSON.stringify(under)))).toMatchObject({ line: 66, isUnder: true })
   })
   it('leaves an unplayed week for the automatic check', () => {
     const [draft] = readSlip('Will Test anytime touchdown scorer', data, 2026, 16).drafts

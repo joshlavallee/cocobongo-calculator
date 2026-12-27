@@ -41,7 +41,7 @@ export default function ResearchPage() {
   )
 }
 
-const STARTING_LINES: Record<MarketId, number> = { td: 1, recYds: 50, rec: 4, rushYds: 50, rushRecYds: 70, passYds: 225, passTds: 2, cmp: 20 }
+const STARTING_LINES: Record<MarketId, number> = { td: 1, recYds: 50, rec: 4, rushYds: 50, rushRecYds: 70, passYds: 225, passTds: 2, cmp: 20, longRec: 20, longRush: 10 }
 const GAMES = 10
 
 function Reliable({ data }: { data: NflData }) {

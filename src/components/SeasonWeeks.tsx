@@ -24,8 +24,8 @@ export function weekStatus({ status, hits, settled }: TicketWeek): string {
   return status === 'win' ? 'Won' : `${hits}/${settled} hit`
 }
 
-/** While a game is on, a pick that is already there counts as hit. */
-const dotFor = (leg: Leg, live: LivePick | null) => (live ? (live.reached ? 'hit' : 'live') : leg.result)
+/** While a game is on, a pick that is already there counts as hit, and an under already passed as missed. */
+const dotFor = (leg: Leg, live: LivePick | null) => (live ? (live.reached ? 'hit' : live.isLost ? 'miss' : 'live') : leg.result)
 
 /** One dot per pick: green for a hit, an orange ring while its game is on, a red ring for a miss, solid until kickoff. */
 export function PickDots({ legs }: { legs: Leg[] }) {
@@ -49,24 +49,27 @@ export function PickList({ legs, highlighted = [] }: { legs: Leg[]; highlighted?
   )
 }
 
+/** "3 of 6 picks hit, 2 in progress, 1 missed." Counts of none are left out. */
+export function Standing({ legs }: { legs: Leg[] }) {
+  const { hits, playing, missed, notStarted, refunded } = progressOf(legs, useLivePick(), useClock())
+  const rest = ([[playing, 'in progress'], [missed, 'missed'], [notStarted, 'not started'], [refunded, 'refunded']] as const).filter(([count]) => count > 0)
+  return <><b>{hits} of {legs.length} picks hit</b>{rest.map(([count, label]) => `, ${count} ${label}`).join('')}.</>
+}
+
 /** The picks of one week, or where to look when the ticket is missing. */
 export function WeekTicket({ entry, showsPayout = true, highlighted = [] }: { entry: TicketWeek; showsPayout?: boolean; highlighted?: Leg[] }) {
   const { tickets } = useGroupTickets()
-  const liveOf = useLivePick()
-  const now = useClock()
   if (entry.status === 'due') return <p className={ui.muted}>This week's ticket isn't in yet. It goes in before the early kickoffs on {sundayOf(entry)}.</p>
   if (entry.status === 'missing') {
     return <p><b className={ui.warn}>We don't have the {entry.label} ticket.</b> It was placed on {sundayOf(entry)}.</p>
   }
   return entry.tickets.map((ticket) => {
     const payout = ticketPayout(ticket)
-    const { hits, playing, notStarted } = progressOf(ticket.legs, liveOf, now)
     const recap = recapOf(ticket, tickets)
     return (
       <div key={ticket.id} className={ui.tight}>
         <p>
-          {recap || <><b>{entry.status === 'win' ? 'Won' : `${hits} of ${ticket.legs.length} picks hit`}</b>
-          {playing > 0 && `, ${playing} in progress`}{notStarted > 0 && `, ${notStarted} not started`}.</>}{' '}
+          {recap || (entry.status === 'win' ? <b>Won.</b> : <Standing legs={ticket.legs} />)}{' '}
           <span className={ui.muted}>
             {showsPayout && payout !== null && `${entry.status === 'win' ? 'Paid' : entry.status === 'loss' ? 'Would have paid' : 'Pays'} ${formatMoney(payout)}.`}
           </span>{' '}

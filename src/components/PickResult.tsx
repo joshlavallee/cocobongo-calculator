@@ -1,5 +1,5 @@
 import { lineText } from '../lib/describe.ts'
-import { LEG_MARKETS } from '../lib/model/markets.ts'
+import { isWon, LEG_MARKETS } from '../lib/model/markets.ts'
 import { formatAmerican } from '../lib/odds.ts'
 import type { LivePick } from '../lib/tickets.ts'
 import type { Leg, LegResult } from '../types.ts'
@@ -23,11 +23,12 @@ export function ResultMark({ result }: { result: LegResult }) {
   )
 }
 
-/** Being played now: a pulsing orange ring, like the ticket's dots, that turns into a green check once the pick is there. */
-function LiveMark({ reached }: { reached: boolean }) {
+/** Being played now: a pulsing orange ring, like the ticket's dots, that turns into a green check once the pick is there, or a red cross once an under is passed. */
+function LiveMark({ live: { reached, isLost } }: { live: LivePick }) {
+  const state = reached ? 'hit' : isLost ? 'miss' : 'live'
   return (
-    <svg className={`${styles.mark} ${styles.pulse}`} data-result={reached ? 'hit' : 'live'} viewBox="0 0 24 24" role="img" aria-label={reached ? 'Hit, still being played' : 'Being played'}>
-      <circle cx="12" cy="12" r="11" />{reached && <path d={MARKS.hit.path} />}
+    <svg className={`${styles.mark} ${styles.pulse}`} data-result={state} viewBox="0 0 24 24" role="img" aria-label={{ hit: 'Hit, still being played', miss: 'Missed, still being played', live: 'Being played' }[state]}>
+      <circle cx="12" cy="12" r="11" />{state !== 'live' && <path d={MARKS[state].path} />}
     </svg>
   )
 }
@@ -40,14 +41,15 @@ function Scale({ leg, actual, isLive }: { leg: Leg; actual: number; isLive: bool
   // Room past the marker, so clearing it is visible.
   const end = Math.max(leg.line * 1.3, actual * 1.08)
   const place = (value: number) => `${(Math.max(0, value) / end) * 100}%`
-  const isOver = actual >= leg.line
+  const isPast = actual >= leg.line
+  const isWinning = isWon(leg, actual)
   const { unit } = LEG_MARKETS[leg.market]
-  const needed = leg.market === 'total' ? leg.line - 0.5 : leg.line
+  const needed = leg.market === 'total' || leg.isUnder ? leg.line - 0.5 : leg.line
   const gap = Math.abs(actual - needed)
   return (
     <div className={styles.scale}>
-      <p><b className={isOver ? ui.good : isLive ? undefined : ui.bad}>{actual} {actual === 1 ? unit.replace(/s$/, '') : unit}</b> <span className={ui.muted}>{gap === 0 ? 'right on the number' : `${gap} ${isOver ? 'over' : isLive ? 'to go' : 'short'}`}</span></p>
-      <div className={styles.track} data-over={isOver} data-live={isLive} aria-hidden="true">
+      <p><b className={isWinning && !(isLive && leg.isUnder) ? ui.good : isLive && !isPast ? undefined : ui.bad}>{actual} {actual === 1 ? unit.replace(/s$/, '') : unit}</b> <span className={ui.muted}>{gap === 0 ? 'right on the number' : `${gap} ${isPast ? 'over' : leg.isUnder ? (isLive ? 'to spare' : 'under') : isLive ? 'to go' : 'short'}`}</span></p>
+      <div className={styles.track} data-over={isWinning && !(isLive && leg.isUnder)} data-live={isLive && !isPast} aria-hidden="true">
         <i className={styles.fill} style={{ width: place(actual) }} />
         <i className={styles.marker} style={{ left: place(needed) }} />
         <span className={styles.needed} style={{ left: place(needed) }}>{needed}</span>
@@ -62,7 +64,7 @@ export function PickResult({ leg, live = null }: { leg: Leg; live?: LivePick | n
   const showsActual = actual !== null && leg.result !== 'void'
   return (
     <div className={styles.pick}>
-      {live ? <LiveMark reached={live.reached} /> : <ResultMark result={leg.result} />}
+      {live ? <LiveMark live={live} /> : <ResultMark result={leg.result} />}
       <div className={styles.body}>
         <div>
           <b>{leg.playerName}</b>{leg.result === 'pending' && <> <BumTag playerId={leg.playerId} /></>}{leg.odds !== null && ` ${formatAmerican(leg.odds)}`}{' '}
@@ -70,12 +72,12 @@ export function PickResult({ leg, live = null }: { leg: Leg; live?: LivePick | n
             {[leg.position, leg.teamAbbreviation && `${leg.teamAbbreviation} vs ${leg.opponentAbbreviation ?? '?'}`].filter(Boolean).join(' · ')}
           </span>
         </div>
-        <div>{lineText(leg.market, leg.line)}</div>
+        <div>{lineText(leg.market, leg.line, leg.isUnder)}</div>
         {showsActual && !isYesOrNo(leg) && <Scale leg={leg} actual={actual} isLive={live !== null} />}
         {leg.result === 'miss' && <MissEvidence leg={leg} />}
         {leg.result === 'void' && leg.resultSource === 'auto' && <RefundReason leg={leg} />}
         {live && <div className={styles.live}>Live · {live.statusText}</div>}
-        {leg.needsReview && <div className={ui.warn}>No stats, and we can't tell yet if they played. One snap makes it a miss, and none makes it a refund.</div>}
+        {leg.needsReview && <div className={ui.warn}>No stats, and we can't tell yet if they played. One snap makes it {leg.isUnder ? 'a hit' : 'a miss'}, and none makes it a refund.</div>}
       </div>
     </div>
   )

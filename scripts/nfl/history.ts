@@ -3,7 +3,7 @@ import type { Regular } from '../../src/lib/model/nflFile.ts'
 import { baseline, paceOf, type Baseline, type Conditions, type DefenceRating, type FitKey, type GameLog } from '../../src/lib/model/projection.ts'
 import { FULL_STRENGTH, offenceLineup, recentShare, STARTER_SHARE, UNITS, type Lineup, type OffencePlayer, type Unit } from '../../src/lib/model/lineup.ts'
 import type { Position } from '../../src/types.ts'
-import { gameWeather, isRoofed, loadGames, loadPlayers, loadSnaps, loadWeeks, type Row } from './source.ts'
+import { gameWeather, isRoofed, loadGames, loadPlayers, loadPlays, loadSnaps, loadWeeks, type Row } from './source.ts'
 
 export const POSITIONS: Record<string, Position> = { QB: 'QB', RB: 'RB', FB: 'RB', WR: 'WR', TE: 'TE' }
 const ESPN_TEAMS: Record<string, string> = { LA: 'LAR', WAS: 'WSH' }
@@ -63,6 +63,19 @@ export async function loadHistory(firstSeason: number) {
       line,
     }]
   }
+  // The weekly stats leave out the longest play. One season at a time, since each is a large file.
+  const longest = new Map<string, { lc: number; lr: number }>()
+  for (const season of seasons) {
+    for (const play of await loadPlays(season, season === lastSeason)) {
+      for (const [stat, id, yards] of [['lc', play.receiver_player_id, play.receiving_yards], ['lr', play.rusher_player_id, play.rushing_yards]] as const) {
+        if (!id || !yards) continue
+        const key = `${play.game_id}|${id}`
+        const own = longest.get(key) ?? { lc: 0, lr: 0 }
+        own[stat] = Math.max(own[stat], toNumber(yards))
+        longest.set(key, own)
+      }
+    }
+  }
   const recorded = weeks.flat().flatMap((row) => {
     const playerId = espnIds.get(row.player_id!)
     return appearanceOf(row, playerId, row.player_display_name!, row.opponent_team!, {
@@ -70,6 +83,7 @@ export async function loadHistory(firstSeason: number) {
       ra: toNumber(row.carries), ry: toNumber(row.rushing_yards), rt: toNumber(row.rushing_tds),
       tg: toNumber(row.targets), rc: toNumber(row.receptions), cy: toNumber(row.receiving_yards), ct: toNumber(row.receiving_tds),
       ay: toNumber(row.receiving_air_yards), sn: snapShares.get(`${playerId}|${row.season}|${Number(row.week)}`) ?? 0,
+      ...(longest.get(`${row.game_id}|${row.player_id}`) ?? { lc: 0, lr: 0 }),
     })
   })
   // The weekly stats leave out anyone who played without a target or carry, which flattered part-time players.

@@ -1,6 +1,6 @@
 import type { GameResult, Leg, LegResult, Ticket, TicketResult } from '../types.ts'
 import { leftBeforeHalf, type Exit } from './exits.ts'
-import { isModelled, MARKETS } from './model/markets.ts'
+import { isModelled, isWon, MARKETS } from './model/markets.ts'
 import { boostedReturn, combineOdds } from './odds.ts'
 
 /** Void legs drop out, as they do at a sportsbook. One miss loses the ticket. */
@@ -46,7 +46,7 @@ export function gradeLeg(leg: Leg, game: GameResult): Leg {
   if (!game.completed) return settle('pending')
   if (leg.market === 'total' ? game.totalPoints === null : leg.market !== 'sacks' && leg.playerId === null) return leg
   const actual = countIn(leg, game)
-  return actual === null ? settle('pending', true) : settle(actual >= leg.line ? 'hit' : 'miss', false, actual)
+  return actual === null ? settle('pending', true) : settle(isWon(leg, actual) ? 'hit' : 'miss', false, actual)
 }
 
 /** What a pick has reached in this game's box score so far. Null when the player isn't in it. */
@@ -71,21 +71,29 @@ function countIn(leg: Leg, game: GameResult): number | null {
 }
 
 /** A pick whose game is being played. Nothing is settled until it ends: yards can still be lost. */
-export interface LivePick { actual: number; reached: boolean; statusText: string }
+export interface LivePick {
+  actual: number
+  reached: boolean
+  /** An under whose number has already been passed. An under that is still fine only hits when the game ends. */
+  isLost: boolean
+  statusText: string
+}
 
 export function livePick(leg: Leg, games: GameResult[]): LivePick | null {
   const game = games.find(({ eventId, state }) => eventId === leg.eventId && state === 'in')
   if (!game || leg.result !== 'pending') return null
   const actual = countIn(leg, game) ?? 0
-  return { actual, reached: actual >= leg.line, statusText: game.statusText }
+  const isPast = actual >= leg.line
+  return { actual, reached: isPast && !leg.isUnder, isLost: isPast && leg.isUnder === true, statusText: game.statusText }
 }
 
-/** Where a ticket stands right now. A pick that is already there counts as hit, even while its game is on. */
+/** Where a ticket stands right now. A pick that is already there counts as hit, and an under already passed as missed, even while the game is on. */
 export function progressOf(legs: Leg[], liveOf: (leg: Leg) => LivePick | null, now: number) {
   const isHit = (leg: Leg) => leg.result === 'hit' || liveOf(leg)?.reached === true
-  const waiting = legs.filter((leg) => leg.result === 'pending' && !isHit(leg))
+  const isMissed = (leg: Leg) => leg.result === 'miss' || liveOf(leg)?.isLost === true
+  const waiting = legs.filter((leg) => leg.result === 'pending' && !isHit(leg) && !isMissed(leg))
   const notStarted = waiting.filter((leg) => !liveOf(leg) && (leg.kickoff === null || Date.parse(leg.kickoff) > now)).length
-  return { hits: legs.filter(isHit).length, playing: waiting.length - notStarted, notStarted }
+  return { hits: legs.filter(isHit).length, playing: waiting.length - notStarted, missed: legs.filter(isMissed).length, notStarted, refunded: legs.filter(({ result }) => result === 'void').length }
 }
 
 export function gradeTicket<Kind extends Ticket>(ticket: Kind, games: GameResult[]): Kind {
@@ -105,7 +113,7 @@ export function keepResults<Kind extends Ticket>(next: Kind[], shown: Kind[]): K
     ...ticket,
     legs: ticket.legs.map((leg): Leg => {
       const before = known.get(leg.id)
-      const isSame = before?.playerName === leg.playerName && before.eventId === leg.eventId && before.market === leg.market && before.line === leg.line
+      const isSame = before?.playerName === leg.playerName && before.eventId === leg.eventId && before.market === leg.market && before.line === leg.line && before.isUnder === leg.isUnder
       return before && isSame && leg.result === 'pending' && before.result !== 'pending'
         ? { ...leg, result: before.result, actual: before.actual, resultSource: before.resultSource, needsReview: before.needsReview } : leg
     }),
@@ -116,24 +124,24 @@ export function keepResults<Kind extends Ticket>(next: Kind[], shown: Kind[]): K
 export const eventsToReview = (tickets: Ticket[]): string[] =>
   [...new Set(tickets.flatMap(({ legs }) => legs.flatMap(({ needsReview, eventId, playerId }) => (needsReview && playerId !== null && eventId !== null ? [eventId] : []))))].sort()
 
-/** One snap of any kind keeps a bet alive, so playing without a stat is a miss. Never getting on the field is a refund. */
+/** One snap of any kind keeps a bet alive, so playing without a stat counts as zero: a miss, or a hit for an under. Never getting on the field is a refund. */
 export function settleByRoster<Kind extends Ticket>(ticket: Kind, playedIn: Map<string, Map<string, boolean>>): Kind {
   return {
     ...ticket,
     legs: ticket.legs.map((leg): Leg => {
       const played = leg.needsReview && leg.eventId !== null && leg.playerId !== null ? playedIn.get(leg.eventId)?.get(leg.playerId) : undefined
       if (played === undefined) return leg
-      return played ? { ...leg, result: 'miss', actual: 0, resultSource: 'auto', needsReview: false } : { ...leg, result: 'void', resultSource: 'auto', needsReview: false }
+      return played ? { ...leg, result: isWon(leg, 0) ? 'hit' : 'miss', actual: 0, resultSource: 'auto', needsReview: false } : { ...leg, result: 'void', resultSource: 'auto', needsReview: false }
     }),
   }
 }
 
-/** The one exception: someone hurt and gone before halftime is a refund, even though they played. A pick that had already hit stays a hit. */
+/** The one exception: someone hurt and gone before halftime is a refund, even though they played. A result the injury didn't decide stands: a pick that had already hit, or an under already passed. */
 export function refundEarlyExits<Kind extends Ticket>(ticket: Kind, exitOf: (playerId: string) => Exit | undefined): Kind {
   return {
     ...ticket,
     legs: ticket.legs.map((leg): Leg => {
-      const exit = leg.result === 'miss' && leg.resultSource === 'auto' && leg.playerId !== null ? exitOf(leg.playerId) : undefined
+      const exit = leg.result === (leg.isUnder ? 'hit' : 'miss') && leg.resultSource === 'auto' && leg.playerId !== null ? exitOf(leg.playerId) : undefined
       return exit && leftBeforeHalf(exit) ? { ...leg, result: 'void' } : leg
     }),
   }

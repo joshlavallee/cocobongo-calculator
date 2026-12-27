@@ -1,8 +1,12 @@
 import type { IconName } from '../components/icons.tsx'
 import type { KickoffWeather } from '../types.ts'
-import { LEG_MARKETS, type LegMarket } from './model/markets.ts'
+import { isLongest, LEG_MARKETS, type LegMarket } from './model/markets.ts'
 
-export function lineText(market: LegMarket, line: number): string {
+export function lineText(market: LegMarket, line: number, isUnder = false): string {
+  if (isLongest(market)) return `${LEG_MARKETS[market].label}, ${isUnder ? `under ${line - 0.5}` : `${line}+`} yards`
+  if (isUnder && market === 'sacks') return 'No sack'
+  if (isUnder && market === 'td' && line === 1) return 'No touchdown'
+  if (isUnder) return `Under ${line - 0.5} ${market === 'td' ? 'touchdowns' : LEG_MARKETS[market].unit}`
   if (market === 'td') return line === 1 ? 'Anytime touchdown' : `${line}+ touchdowns`
   if (market === 'sacks') return 'To record a sack'
   return market === 'total' ? `Over ${line - 0.5} points` : `${line}+ ${LEG_MARKETS[market].unit}`

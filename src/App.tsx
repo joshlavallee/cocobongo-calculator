@@ -99,7 +99,7 @@ function Page({ route }: { route: Route }) {
     case 'group':
       return <GroupPage />
     case 'bot':
-      return <BotPage />
+      return <BotPage section={route.section} />
     case 'model':
       return <ModelPage />
     case 'playbook':

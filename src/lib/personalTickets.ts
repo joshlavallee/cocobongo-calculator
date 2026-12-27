@@ -1,7 +1,7 @@
 import type { Leg, Ticket } from '../types.ts'
 import { amountOf, DONE, hasMark, HELP, isFromDiscord, isTicketPost, newestFirst, pickLines, postedAt, PREFIX, PROBLEM, SITE, ticketId, withNotedBoost, type DiscordMessage, type ReadPost, type Reply } from './discordTickets.ts'
 import { expectedChance } from './model/groupRecord.ts'
-import { LEG_MARKETS } from './model/markets.ts'
+import { propLabel } from './insights.ts'
 import { weekLabel, weekNumber } from './season.ts'
 import { isSameTicket } from './slipTicket.ts'
 import { parseTicket } from './validate.ts'
@@ -103,7 +103,7 @@ const plain = (name: string) => name.replace(/[\\*_~`|>#[\]()<@:-]/g, '\\$&')
 export const readBackTo = ({ id, name }: Member, ticket: PersonalTicket, warnings: string[]) => [
   `**${plain(name)}, your ${weekLabel(ticket)} ticket is uploaded.** ${amountOf(ticket)}:`,
   ...pickLines(ticket),
-  ...(ticket.isDonation ? [`${MONEY_BAG} It counts as your shared donation.`] : []),
+  ...(ticket.isDonation ? [`${MONEY_BAG} It counts as your shared $5.`] : []),
   ...warnings.map((warning) => `${PROBLEM} ${warning}`),
   `If a pick is wrong, delete your post and post a clearer picture. Your tickets and stats: ${SITE}#/personal/${id}`,
 ].join('\n')
@@ -134,10 +134,10 @@ export function habitsOf(tickets: Ticket[]): Habits | null {
   return {
     picks: legs.length,
     picksPerTicket: legs.length / tickets.length,
-    touchdownShare: legs.filter(({ market }) => market === 'td').length / legs.length,
+    touchdownShare: legs.filter(({ market, isUnder }) => market === 'td' && !isUnder).length / legs.length,
     averageChance: chances.length === 0 ? null : chances.reduce((sum, chance) => sum + chance, 0) / chances.length,
     favourites: {
-      prop: favourite(legs, ({ market }) => LEG_MARKETS[market].label),
+      prop: favourite(legs, propLabel),
       player: favourite(legs, ({ market, playerName }) => (market === 'total' ? null : playerName)),
       team: favourite(legs, ({ teamAbbreviation }) => teamAbbreviation),
     },

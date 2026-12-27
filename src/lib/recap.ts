@@ -1,4 +1,5 @@
 import type { Leg, Ticket } from '../types.ts'
+import { closeness } from './insights.ts'
 import { LEG_MARKETS } from './model/markets.ts'
 import { formatPercent } from './odds.ts'
 import { weekNumber } from './season.ts'
@@ -21,9 +22,10 @@ function misses({ legs }: Ticket): string | null {
   if (missed.length === 0) return null
   if (missed.length === 1) return `Only ${surname(missed[0]!)} let us down.`
   const closest = missed.filter(({ market, actual }) => market !== 'td' && market !== 'sacks' && actual !== null)
-    .sort((first, second) => second.actual! / second.line - first.actual! / first.line)[0]
-  if (closest) return `The closest miss was ${surname(closest)}, ${closest.line - closest.actual!} short of ${closest.line} ${LEG_MARKETS[closest.market].unit}.`
-  return missed.every(({ market }) => market === 'td') ? `All ${missed.length} misses were players who didn't score.` : null
+    .map((leg) => ({ leg, share: closeness(leg, leg.actual!) }))
+    .sort((first, second) => second.share - first.share)[0]?.leg
+  if (closest) return `The closest miss was ${surname(closest)}, ${closest.isUnder ? `${closest.actual! - closest.line + 0.5} over` : `${closest.line - closest.actual!} short of`} ${closest.isUnder ? closest.line - 0.5 : closest.line} ${LEG_MARKETS[closest.market].unit}.`
+  return missed.every(({ market, isUnder }) => market === 'td' && !isUnder) ? `All ${missed.length} misses were players who didn't score.` : null
 }
 
 /** What this ticket has in common with the ones before it. */
@@ -35,8 +37,9 @@ function habit(ticket: Ticket, tickets: Ticket[]): string | null {
     return picks.length >= 2 && picks.every(({ result }) => result === 'miss') ? [{ leg, times: picks.length }] : []
   }).sort((first, second) => second.times - first.times)[0]
   if (again) return `That's ${again.times} misses from ${again.times} picks on ${again.leg.playerName} this season.`
-  const touchdowns = soFar.filter(({ market }) => market === 'td')
-  const own = ticket.legs.filter(({ market }) => market === 'td').length
+  const isScorer = ({ market, isUnder }: Leg) => market === 'td' && !isUnder
+  const touchdowns = soFar.filter(isScorer)
+  const own = ticket.legs.filter(isScorer).length
   if (touchdowns.length < HABIT || own < ticket.legs.length / 2) return null
   const rate = touchdowns.filter(({ result }) => result === 'hit').length / touchdowns.length
   return `${own === ticket.legs.length ? 'Every pick was a touchdown' : `${own} of the ${ticket.legs.length} picks were touchdowns`}, and those had hit ${formatPercent(rate)} of the time by then.`

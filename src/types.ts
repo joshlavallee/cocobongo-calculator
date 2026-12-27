@@ -109,6 +109,8 @@ export interface Leg {
   market: LegMarket
   /** What the player must reach: 60 means "60+", the same as "over 59.5". */
   line: number
+  /** The pick wins by staying below the line: "under 59.5" is saved as 60. */
+  isUnder?: boolean
   /** What the player finished with, once graded. */
   actual: number | null
   /** Null when only the whole ticket was priced. */

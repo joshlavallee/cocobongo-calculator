@@ -300,7 +300,7 @@ async function readPersonal(
     if (typeof bet === 'string') return bet
     const isWanted = donations.has(message.id)
     const isDonation = isWanted && canDonate(bet.stake)
-    const warnings = [...bet.warnings, ...(isWanted && bet.stake === null ? ["The wager couldn't be read, so this isn't tagged as a shared donation. Post a picture that shows it."] : [])]
+    const warnings = [...bet.warnings, ...(isWanted && bet.stake === null ? ["The wager couldn't be read, so this isn't tagged as a shared $5. Post a picture that shows it."] : [])]
     return { warnings, ticket: { ...bet.ticket, isDonation, sealedStake: bet.stake === null ? null : sealWager(bet.stake, bet.ticket.id), owner: memberKey(message.author.id!) } satisfies PersonalTicket }
   }, ownerOf)
   replies.push(...merged.replies.map((answer) => ({ ...answer, isPersonal: true })))

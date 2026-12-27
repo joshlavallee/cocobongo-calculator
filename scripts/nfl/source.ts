@@ -60,7 +60,7 @@ export async function loadPlays(season: number, isCurrent: boolean): Promise<Row
   return parseCsv(gunzipSync(await cached(name, `${NFLVERSE}/pbp/${name}`, isCurrent)).toString(), PLAY_COLUMNS)
 }
 const PLAY_COLUMNS = [
-  'game_id', 'play_id', 'week', 'posteam', 'defteam', 'play_type', 'yardline_100', 'yards_gained', 'air_yards', 'two_point_attempt', 'qb_kneel', 'qb_spike', 'aborted_play',
+  'game_id', 'play_id', 'week', 'posteam', 'defteam', 'play_type', 'yardline_100', 'yards_gained', 'receiving_yards', 'rushing_yards', 'air_yards', 'two_point_attempt', 'qb_kneel', 'qb_spike', 'aborted_play',
   'complete_pass', 'interception', 'interception_player_name', 'pass_defense_1_player_id', 'pass_defense_1_player_name',
   'receiver_player_id', 'receiver_player_name', 'rusher_player_id', 'rusher_player_name', 'passer_player_id', 'passer_player_name', 'desc', 'qtr', 'time', 'td_player_id', 'fumble_lost', 'fumbled_1_player_id', 'fumbled_1_team', 'fumble_recovery_1_team',
 ]

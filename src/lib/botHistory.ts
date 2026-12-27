@@ -39,7 +39,7 @@ export function mergeBotPicks(histories: Ticket[][], current: WeekRef, fresh: Le
 }
 
 /** "Emanuel Wilson, 90+ rushing & receiving yards" */
-export const pickText = ({ playerName, market, line }: Leg) => `${playerName}, ${market === 'td' && line === 1 ? 'anytime touchdown' : lineText(market, line)}`
+export const pickText = ({ playerName, market, line, isUnder }: Leg) => `${playerName}, ${market === 'td' && line === 1 ? (isUnder ? 'no touchdown' : 'anytime touchdown') : lineText(market, line, isUnder)}`
 
 /** Picks whose games have kicked off, split into those still being played and those that are over. */
 export function splitByProgress(started: Leg[], games: Pick<Game, 'id' | 'state'>[]): { playing: Leg[]; complete: Leg[] } {

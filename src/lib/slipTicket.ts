@@ -1,5 +1,5 @@
 import type { Game, Leg, Ticket } from '../types.ts'
-import { isModelled } from './model/markets.ts'
+import { isModelled, isWon } from './model/markets.ts'
 import type { NflData } from './model/nflFile.ts'
 import { draftToLeg, pricesMatchPayout, pricesOf, readBoost, readSlip, type Draft } from './readSlip.ts'
 import { isSharedWeek } from './schedule.ts'
@@ -143,7 +143,7 @@ export function settleBySnaps<Kind extends Ticket>(ticket: Kind, snapsFor: (leg:
       warnings.push(`${leg.playerName} has no stats yet. If the bet was refunded, add "void: ${leg.playerName}".`)
       return leg
     }
-    if (snaps > 0) return { ...leg, result: 'miss', actual: 0, resultSource: 'auto', needsReview: false }
+    if (snaps > 0) return { ...leg, result: isWon(leg, 0) ? 'hit' : 'miss', actual: 0, resultSource: 'auto', needsReview: false }
     warnings.push(`${leg.playerName} didn't play, so the pick counts as refunded.`)
     return { ...leg, result: 'void', resultSource: 'auto', needsReview: false }
   })
@@ -152,6 +152,6 @@ export function settleBySnaps<Kind extends Ticket>(ticket: Kind, snapsFor: (leg:
 
 /** Two pictures of the same bet. */
 export function isSameTicket(first: Ticket, second: Ticket): boolean {
-  const picksOf = ({ season, legs, ...ref }: Ticket) => `${season}|${weekNumber(ref)}|${legs.map(({ playerId, playerName, market, line }) => `${playerId ?? playerName}:${market}:${line}`).sort().join()}`
+  const picksOf = ({ season, legs, ...ref }: Ticket) => `${season}|${weekNumber(ref)}|${legs.map(({ playerId, playerName, market, line, isUnder }) => `${playerId ?? playerName}:${market}:${isUnder ? 'under ' : ''}${line}`).sort().join()}`
   return picksOf(first) === picksOf(second)
 }

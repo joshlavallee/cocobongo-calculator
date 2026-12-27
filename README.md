@@ -133,7 +133,7 @@ How tickets in the channel work:
 - `public/data/personal.json` is made at each publish and never committed, because it holds people's names. It has a scrambled key for each account, made with the bot's token, instead of the Discord ID. Resetting the token changes the keys: tickets from the last 200 days move to the new ones by themselves, and older ones don't.
 - Everyone the private channel was shared with is listed, by name or through a role, even without a ticket. The server's owner and administrators can open every channel, so they are only listed if they were added too, or once they have a ticket. Discord only allows that when **Server Members Intent** is on. Without it, people appear once they have written something there.
 - When a slip's prices don't multiply to its payout, the picture is read again in other ways (`PASSES` in `scripts/nfl/slips.ts`), and a reading that adds up wins. Saved personal tickets that don't add up are read again on every publish, and corrected with a new reply.
-- A 💰 reaction from anyone on a $5 ticket enters it in the shared $5 pool, and so does "donation" or 💰 in its message, which the bot then marks with its own 💰. At any other wager, or one that couldn't be read, neither does anything. The site labels it **Shared donation**.
+- A 💰 reaction from anyone on a $5 ticket enters it in the shared $5 pool, and so does "donation" or 💰 in its message, which the bot then marks with its own 💰. At any other wager, or one that couldn't be read, neither does anything. The site labels it **Shared $5**.
 - They never count in the group's record or the model.
 - What someone bet is saved encrypted with the bot's token, because the file is public, and nothing on the site shows it. It is kept for a future where people can sign in and see their own. After a token reset, posts from the last 200 days are read again; older wagers are lost.
 
@@ -211,7 +211,7 @@ Everything in `public/data/` except hand-checked tickets, and `src/lib/model/fit
 - **Screenshot reading was tuned on this group's bet365 slips**, so other layouts may need a correction by hand. `src/lib/readSlip.ts` holds the rules.
 - **No real playoff slip has been read yet.** The dates and rounds are tested with made-up ones.
 - **Live numbers follow ESPN's box score**, so they can trail the broadcast, and a pick that is "there now" can still slip back until the game ends.
-- **Overs only.** Unders, kickers, defences and first-scorer props aren't supported.
+- **Unders are graded, not suggested.** The bot reads and settles them, but the picks and heat maps are about reaching a line. Kickers, defences and first-scorer props aren't supported.
 - **Drops are charted by hand** and arrive a few days after the games, so a bum label can be late. Nobody records whether a failed carry was the runner's fault or the blocking.
 - **Absences are inferred** from injury reports and who played last week, so late news can be missed.
 - **A player with no recorded stats** is checked against ESPN's game rosters, then snap counts, to see whether they played.

@@ -1,4 +1,4 @@
-import { MARKETS, type MarketId, type StatLine } from './model/markets.ts'
+import { isLongest, MARKETS, type MarketId, type StatLine } from './model/markets.ts'
 import type { NflData, PlayerHistory, PlayerLog } from './model/nflFile.ts'
 import type { GameLog } from './model/projection.ts'
 
@@ -45,7 +45,7 @@ export interface Spot { /** Above 1 means the defence allows more than most. */ 
 export function dueFor(logs: GameLog[], season: number, market: MarketId, { defence, backupQb }: Spot): Due | null {
   const recent = logs.slice(-(USUAL_GAMES + COLD_GAMES))
   if (recent.length < USUAL_GAMES + COLD_GAMES || recent.at(-1)!.season !== season || season - recent[0]!.season > 1) return null
-  if (backupQb || (defence !== null && defence < 1)) return null
+  if (isLongest(market) || backupQb || (defence !== null && defence < 1)) return null
   const { value, minimum } = MARKETS[market]
   const before = recent.slice(0, USUAL_GAMES)
   const cold = recent.slice(USUAL_GAMES)

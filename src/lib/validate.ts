@@ -48,6 +48,7 @@ export function parseLeg(value: unknown): Leg | null {
     // Tickets saved before other props existed were all "1 or more touchdowns".
     market: oneOf(fields.market, LEG_MARKET_IDS) ?? 'td',
     line: number(fields.line, 0.5, 1000) ?? 1,
+    ...(fields.isUnder === true && { isUnder: true }),
     actual: number(fields.actual, -200, 1000),
     odds,
     modelProbability: number(fields.modelProbability, 0, 1),

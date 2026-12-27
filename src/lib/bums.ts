@@ -79,8 +79,8 @@ const reached = (market: LegMarket, game: BumGame): number | null => {
 }
 
 /** Why a missed pick should have hit. Empty when it wasn't the player's fault. */
-export function pickOffences(leg: Pick<Leg, 'market' | 'line' | 'result'>, game: BumGame): string[] {
-  if (leg.result !== 'miss') return []
+export function pickOffences(leg: Pick<Leg, 'market' | 'line' | 'result' | 'isUnder'>, game: BumGame): string[] {
+  if (leg.result !== 'miss' || leg.isUnder) return []
   const { market, line } = leg
   if (market === 'td') {
     if (line === 1) return offencesIn(game)
@@ -165,7 +165,7 @@ export function judge(data: BumData, tickets: Ticket[], otherTickets: Ticket[] =
   const playersById = new Map(data.players.map((player) => [player.id, player]))
   const evidence = new Map(picks.flatMap(({ season, week, leg, playerId }): [string, Evidence][] => {
     const game = playersById.get(playerId)?.games.find((played) => played.season === season && played.week === week)
-    if (!game || game.plays.length === 0 || leg.result !== 'miss') return []
+    if (!game || game.plays.length === 0 || leg.result !== 'miss' || leg.isUnder) return []
     return [[leg.id, { reasons: pickOffences(leg, game), plays: game.plays, isCharted: season < data.season || week <= data.chartedThrough }]]
   }))
   const exits = new Map(picks.flatMap(({ season, week, leg, playerId }): [string, Exit][] => {

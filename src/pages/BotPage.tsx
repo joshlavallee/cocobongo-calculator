@@ -6,7 +6,10 @@ import styles from './ModelPage.module.css'
 import ui from '../ui.module.css'
 
 /** How to use the Discord bot. */
-export default function BotPage() {
+/** For links straight to one part of the page. */
+const scrollTo = (part: HTMLElement | null) => part?.scrollIntoView()
+
+export default function BotPage({ section }: { section: string | undefined }) {
   return (
     <div className={ui.stack}>
       <div>
@@ -29,10 +32,10 @@ export default function BotPage() {
         <p className={ui.muted}>Your own tickets never count in the group's record or change the site's chances.</p>
       </section>
       <section className={`${ui.card} ${ui.tight}`}><h3>Share your own ticket</h3><BotHowTo channel="personal" /></section>
-      <section className={`${ui.card} ${ui.tight}`}>
+      <section ref={section === 'shared' ? scrollTo : undefined} style={{ scrollMarginTop: '5rem' }} className={`${ui.card} ${ui.tight}`}>
         <h3>💰 Enter the shared $5 pool</h3>
         <p>Post your $5 ticket in <b>{CHANNELS.personal}</b> and react to it with 💰. Anyone in the channel can add the 💰. Or write "donation" or 💰 in the message with the picture, and the bot adds the 💰 for you. If one of the entries wins, everyone who entered splits it.</p>
-        <p className={ui.muted}>It then shows as a <b>Shared donation</b> under your name, and with that week in <a href="#/tickets">Our Tickets</a>. Only $5 tickets count, so on any other ticket the 💰 or the word does nothing. To take it back, remove every 💰 and any mention from the message. Around games, the bot notices within about 10 minutes.</p>
+        <p className={ui.muted}>It then shows as a <b>Shared $5</b> under your name, and with that week in <a href="#/tickets">Our Tickets</a>. Only $5 tickets count, so on any other ticket the 💰 or the word does nothing. To take it back, remove every 💰 and any mention from the message. Around games, the bot notices within about 10 minutes.</p>
       </section>
       <section className={`${ui.card} ${ui.tight}`}><h3>Share the group's ticket</h3><p>On Sundays at 10 AM Winnipeg time, the bot tags whoever's turn it is to place the ticket. If it's already in, nobody gets tagged.</p><BotHowTo channel="group" /></section>
       <section className={`${ui.card} ${ui.tight}`}>
@@ -74,7 +77,7 @@ export default function BotPage() {
       <section className={`${ui.card} ${ui.tight}`}>
         <h3>What it can read</h3>
         <p>{LEG_MARKET_IDS.map((market) => LEG_MARKETS[market].label).join(', ')}. For player props other than sacks, it knows quarterbacks, running backs, receivers and tight ends.</p>
-        <p className={ui.muted}>It can't read unders, spreads or moneylines yet, so check the reply if your ticket has one. Other messages in the channel are ignored.</p>
+        <p className={ui.muted}>Overs and unders both work, such as "over 59.5" or "under 24.5". It can't read spreads or moneylines yet, so check the reply if your ticket has one. Other messages in the channel are ignored.</p>
       </section>
       <section className={`${ui.card} ${ui.tight}`}>
         <h3>What everyone can see</h3>

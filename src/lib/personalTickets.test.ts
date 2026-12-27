@@ -55,7 +55,7 @@ describe("people's own tickets", () => {
     const said = post('2026-12-27T18:00Z', '1', { content: 'donation' })
     const first = await give([said], true)
     expect(first.replies.map(({ emoji }) => emoji)).toEqual([MONEY_BAG, DONE])
-    expect(first.replies[1]!.content).toContain('shared donation')
+    expect(first.replies[1]!.content).toContain('shared $5')
     // A money bag of its own must not look like an answer.
     expect((await give([{ ...said, reactions: marked(MONEY_BAG) }], true)).replies.map(({ emoji }) => emoji)).toEqual([DONE])
     const answered = [...marked(DONE), ...marked(MONEY_BAG)]

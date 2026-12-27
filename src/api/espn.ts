@@ -217,8 +217,8 @@ const TOUCHDOWN_COLUMNS: Record<string, string> = {
 
 const STAT_COLUMNS: Record<string, Partial<Record<keyof StatLine, string>>> = {
   passing: { py: 'passingYards', pt: 'passingTouchdowns' },
-  rushing: { ra: 'rushingAttempts', ry: 'rushingYards', rt: 'rushingTouchdowns' },
-  receiving: { rc: 'receptions', cy: 'receivingYards', ct: 'receivingTouchdowns', tg: 'receivingTargets' },
+  rushing: { ra: 'rushingAttempts', ry: 'rushingYards', rt: 'rushingTouchdowns', lr: 'longRushing' },
+  receiving: { rc: 'receptions', cy: 'receivingYards', ct: 'receivingTouchdowns', tg: 'receivingTargets', lc: 'longReception' },
 }
 
 export function parseGameResult(raw: RawSummary): GameResult {
@@ -320,7 +320,7 @@ export async function fetchMeetings({ home, away, season, kickoff }: Game, load:
 
 /** ESPN shows DraftKings' prop lines, without prices. Type ids are ESPN's. */
 const LINE_TYPES: Record<string, MarketId> = {
-  8: 'passYds', 9: 'cmp', 10: 'passTds', 12: 'rushYds', 13: 'recYds', 14: 'rec', 20: 'rushRecYds',
+  8: 'passYds', 9: 'cmp', 10: 'passTds', 12: 'rushYds', 13: 'recYds', 14: 'rec', 19: 'longRec', 20: 'rushRecYds', 21: 'longRush',
 }
 const DRAFTKINGS = 100
 

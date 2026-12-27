@@ -1,14 +1,18 @@
 import type { Game, Leg } from '../types.ts'
 import { weekNumberOf } from './season.ts'
 import { typicalChance } from './model/candidates.ts'
-import { isModelled, MARKETS, type LegMarket } from './model/markets.ts'
+import { isModelled, isWon, MARKETS, type LegMarket } from './model/markets.ts'
 import type { NflData, PlayerHistory } from './model/nflFile.ts'
 import { boostedReturn, combineOdds, parseAmericanOdds } from './odds.ts'
 
 /* Turns the text of a bet slip, typed or read from a picture, into picks people can check. */
 
 /** First match wins, so the combined and narrower props come before the broad ones. */
-const PROP_WORDS: [RegExp, LegMarket][] = [
+const PROP_WORDS: [RegExp, LegMarket | null][] = [
+  [/longest\s+(\w+\s+)?(rec|catch)/i, 'longRec'],
+  [/longest\s+(\w+\s+)?(rush|run|carry)/i, 'longRush'],
+  // Longest completions and field goals aren't props we follow, and mustn't pass for plain ones.
+  [/longest/i, null],
   [/\bsacks?\b/i, 'sacks'],
   [/rush\w*\s*(\+|&|and)\s*rec\w*/i, 'rushRecYds'],
   [/pass\w*\s*(td|touchdown)/i, 'passTds'],
@@ -23,19 +27,26 @@ const PROP_WORDS: [RegExp, LegMarket][] = [
 /** Tried in order: "60+", "over 59.5", "59.5", then any lone number. */
 const AMOUNTS = [/(\d+(?:\.\d+)?)\s*\+/, /\b(?:over|o)\s*(\d+(?:\.\d+)?)/i, /\b(\d+\.5)\b/, /\b(\d{1,3})\b(?![.:/]\d)/]
 
-export interface ReadProp { market: LegMarket; line: number }
+/** "Under 59.5" or "U 59.5". A heading such as "Over/Under" says nothing about the side. */
+const UNDER = /\b(?:under|u)\s*(\d+(?:\.\d+)?)/i
+const isUnderPick = (text: string) => UNDER.test(text) || (/\bunder\b/i.test(text) && !/\bover\b/i.test(text))
+
+export interface ReadProp { market: LegMarket; line: number; isUnder?: boolean }
 
 export function parseProp(text: string): ReadProp | null {
-  if (/\bunder\b/i.test(text)) return null
+  const side = isUnderPick(text) && { isUnder: true }
   const market = PROP_WORDS.find(([words]) => words.test(text))?.[1]
   if (!market) return null
   // Half a sack counts.
-  if (market === 'sacks') return { market, line: 0.5 }
-  const amount = AMOUNTS.map((pattern) => pattern.exec(text)?.[1]).find((found) => found !== undefined)
+  if (market === 'sacks') return { market, line: 0.5, ...side }
+  const amount = (side ? [UNDER, /\b(\d+\.5)\b/, /\b(\d{1,3})\b(?![.:/]\d)/] : AMOUNTS).map((pattern) => pattern.exec(text)?.[1]).find((found) => found !== undefined)
   // "Anytime scorer" lines often sit beside dates and prices, so only "2+" counts as a number there.
+  const printed = /\b(?:over|under|o|u)\s*(\d\.5)\b/i.exec(text)?.[1]
+  if (market === 'td' && (side || printed)) return { market, line: Math.min(4, Math.ceil(Number(printed ?? 1))), ...side }
   if (market === 'td') return { market, line: Math.max(1, Math.min(4, Number(/([2-4])\s*(?:\+|or more)/i.exec(text)?.[1] ?? 1))) }
-  if (amount === undefined || Number(amount) < 1) return null
-  return { market, line: Math.ceil(Number(amount)) }
+  // Under half a catch is a real bet. Over it is "1+".
+  if (amount === undefined || Number(amount) < 0.5) return null
+  return { market, line: Math.ceil(Number(amount)), ...side }
 }
 
 /** "St.Brown" and "St. Brown" are the same person, while "A.J." stays whole. */
@@ -100,6 +111,7 @@ export interface Draft {
   playerText: string
   market: LegMarket
   line: number
+  isUnder?: boolean
   odds: number | null
   /** The two teams printed under the pick. */
   teams: string[]
@@ -255,14 +267,16 @@ export function readSlip(text: string, data: NflData, season: number, week: numb
       const total = readTotal(lines[index]!, lines[index + 1] ?? '')
       if (total) {
         const game = teams.join(' at ')
-        if (/under/i.test(total[1]!)) unread.set(game, `${game}: unders aren't supported yet.`)
-        else slip.drafts.push({ ...pick, playerText: game, market: 'total', line: Math.floor(Number(total[2]!)) + 1, odds: priceIn(lines[index]!) })
+        const points = Number(total[2]!)
+        const side = /under/i.test(total[1]!) ? { line: Math.ceil(points), isUnder: true } : { line: Math.floor(points) + 1 }
+        slip.drafts.push({ ...pick, playerText: game, market: 'total', ...side, odds: priceIn(lines[index]!) })
         return
       }
-      if (details.some((line) => /\bunder\b/i.test(line))) { unread.set(name, `${name}: unders aren't supported yet.`); return }
-      const prop = parseProp(details[0]!) ?? parseProp(details.join(' '))
+      const whole = parseProp(details.join(' '))
+      // The side can be printed apart from the number, and reading an under as an over would turn the result around.
+      const prop = whole?.isUnder ? whole : (parseProp(details[0]!) ?? whole)
       if (!prop) { unread.set(name, `${name}: couldn't read the prop.`); return }
-      if (slip.drafts.some((draft) => draft.playerText === name && draft.market === prop.market && draft.line === prop.line)) return
+      if (slip.drafts.some((draft) => draft.playerText === name && draft.market === prop.market && draft.line === prop.line && draft.isUnder === prop.isUnder)) return
       const odds = priceIn(details[0]!) ?? priceIn(details.join(' '))
       // Some slips head a whole ticket "Same Game Parlay" and still price every pick.
       slip.drafts.push({ ...pick, playerText: name, ...prop, odds, sameGame: odds === null ? pick.sameGame : null })
@@ -293,13 +307,14 @@ export function pricesMatchPayout(odds: (number | null)[], stake: number, payout
 
 /** Grades a finished week from its stats. A week still being played is left for the automatic check. */
 export function draftToLeg(draft: Draft, data: NflData, games: Game[] | undefined, season: number, week: number): Leg | null {
+  const side = draft.isUnder && { isUnder: true }
   if (!isModelled(draft.market)) {
     const game = games?.find(({ home, away }) => draft.teams.includes(home.abbreviation) && draft.teams.includes(away.abbreviation))
     if (!game || !draft.playerText) return null
     // The box score settles these.
     return {
       id: draft.id, playerId: null, playerName: draft.playerText, position: null, teamAbbreviation: null, opponentAbbreviation: null,
-      eventId: game.id, kickoff: game.kickoff, market: draft.market, line: draft.line, actual: null, odds: draft.odds, modelProbability: null,
+      eventId: game.id, kickoff: game.kickoff, market: draft.market, line: draft.line, ...side, actual: null, odds: draft.odds, modelProbability: null,
       result: 'pending', resultSource: null, needsReview: false,
     }
   }
@@ -310,13 +325,14 @@ export function draftToLeg(draft: Draft, data: NflData, games: Game[] | undefine
   const game = games?.find(({ home, away }) => home.abbreviation === team || away.abbreviation === team)
   const printedOpponent = draft.teams.includes(team) ? draft.teams.find((other) => other !== team) : undefined
   const actual = log ? MARKETS[draft.market].value(log.line) : null
+  const reaching = typicalChance(player, draft.market, draft.line, season, week)
   // Stats arrive game by game, so the latest week may be only partly played.
   const isOver = game ? game.completed : season < data.season || week < data.throughWeek
   return {
     id: draft.id, playerId: player.id, playerName: player.name, position: player.position, teamAbbreviation: team,
     opponentAbbreviation: log?.opponent ?? (game ? (game.home.abbreviation === team ? game.away : game.home).abbreviation : printedOpponent ?? null),
-    eventId: game?.id ?? null, kickoff: game?.kickoff ?? null, market: draft.market, line: draft.line, actual,
-    odds: draft.odds, modelProbability: typicalChance(player, draft.market, draft.line, season, week), result: actual === null ? 'pending' : actual >= draft.line ? 'hit' : 'miss',
+    eventId: game?.id ?? null, kickoff: game?.kickoff ?? null, market: draft.market, line: draft.line, ...side, actual,
+    odds: draft.odds, modelProbability: reaching !== null && draft.isUnder ? 1 - reaching : reaching, result: actual === null ? 'pending' : isWon(draft, actual) ? 'hit' : 'miss',
     resultSource: actual === null ? null : 'auto', needsReview: actual === null && isOver,
   }
 }

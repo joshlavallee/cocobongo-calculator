@@ -20,8 +20,8 @@ const SMALLEST_LIFT = 0.05
 const REAL_BOOST = 1.05
 /** How far past the player's average a line has to be. */
 const ABOVE_AVERAGE = 1.1
-/** In past seasons these missed too often: backups' averages come from garbage time, so ordinary games look special. */
-const LEFT_OUT: ReadonlySet<MarketId> = new Set(['passYds', 'cmp', 'passTds'])
+/** In past seasons these missed too often. Backup passers' averages come from garbage time, so ordinary games look special, and one long play makes an average look better than it is. */
+const LEFT_OUT: ReadonlySet<MarketId> = new Set(['passYds', 'cmp', 'passTds', 'longRec', 'longRush'])
 export const isBotMarket = (market: MarketId) => !LEFT_OUT.has(market)
 
 export const hasRealBoost = (fit: MarketFit, average: number, own: number) => own >= usualMean(fit, average) * REAL_BOOST

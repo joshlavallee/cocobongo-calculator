@@ -12,7 +12,8 @@ export function recordFrom(tickets: Ticket[]): GroupRecord {
   const record: GroupRecord = new Map()
   for (const leg of tickets.flatMap((ticket) => ticket.legs)) {
     const expected = expectedChance(leg)
-    if ((leg.result !== 'hit' && leg.result !== 'miss') || expected === null) continue
+    // An under that hit is a line that wasn't reached, and suggestions are only ever about reaching one.
+    if (leg.isUnder || (leg.result !== 'hit' && leg.result !== 'miss') || expected === null) continue
     for (const key of [`market:${leg.market}`, leg.position && `position:${leg.position}`, leg.playerId && `player:${leg.playerId}`]) {
       if (!key) continue
       const tally = record.get(key) ?? { hits: 0, expected: 0, picks: 0 }

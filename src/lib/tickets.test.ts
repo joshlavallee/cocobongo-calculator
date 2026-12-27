@@ -2,9 +2,11 @@ import { parseWhoPlayed } from '../api/espn.ts'
 import { describe, expect, it } from 'vitest'
 import { leg, ticket } from '../test/fixtures.ts'
 import type { GameResult } from '../types.ts'
+import type { Exit } from './exits.ts'
 import { breakdown, settledLegs } from './insights.ts'
+import { emptyLine } from './model/markets.ts'
 import { combineOdds, decimalToAmerican, parseAmericanOdds } from './odds.ts'
-import { eventsToGrade, eventsToReview, gradeLeg, keepResults, personalPayout, progressOf, refundEarlyExits, settleByRoster, ticketPayout, ticketResult } from './tickets.ts'
+import { eventsToGrade, eventsToReview, gradeLeg, keepResults, livePick, personalPayout, progressOf, refundEarlyExits, settleByRoster, ticketPayout, ticketResult } from './tickets.ts'
 
 const game = (changes: Partial<GameResult> = {}): GameResult => ({
   eventId: '100',
@@ -68,11 +70,29 @@ describe('grading', () => {
     expect(gradeLeg(leg(), game({ playerNames: {} }))).toMatchObject({ result: 'pending', needsReview: true })
   })
   it('grades yardage lines and keeps the real number', () => {
-    const stats = { pa: 0, pc: 0, py: 0, pt: 0, ra: 14, ry: 61, rt: 0, tg: 3, rc: 2, cy: 18, ct: 0, ay: 0 }
+    const stats = { pa: 0, pc: 0, py: 0, pt: 0, ra: 14, ry: 61, rt: 0, tg: 3, rc: 2, cy: 18, ct: 0, ay: 0, lc: 0, lr: 0 }
     const played = game({ statsByPlayerId: { '1': stats } })
     expect(gradeLeg(leg({ market: 'rushYds', line: 60 }), played)).toMatchObject({ result: 'hit', actual: 61 })
     expect(gradeLeg(leg({ market: 'rushRecYds', line: 80 }), played)).toMatchObject({ result: 'miss', actual: 79 })
     expect(gradeLeg(leg({ market: 'rec', line: 3 }), game())).toMatchObject({ result: 'pending', needsReview: true })
+  })
+  it('wins an under by staying below the line, and never before the game ends', () => {
+    const at = (ry: number, changes = {}) => game({ statsByPlayerId: { '1': { ...emptyLine(), ry, lr: 9 } }, ...changes })
+    const under = leg({ market: 'rushYds', line: 60, isUnder: true })
+    expect([at(59), at(60)].map((played) => gradeLeg(under, played).result)).toEqual(['hit', 'miss'])
+    expect(gradeLeg(leg({ market: 'longRush', line: 10 }), at(59))).toMatchObject({ result: 'miss', actual: 9 })
+    expect(gradeLeg(leg({ line: 1, isUnder: true }), game()).result).toBe('hit')
+    const playing = { completed: false, state: 'in' } as const
+    expect(livePick(under, [at(20, playing)])).toMatchObject({ reached: false, isLost: false })
+    expect(livePick(under, [at(60, playing)])).toMatchObject({ reached: false, isLost: true })
+    expect(progressOf([under], (pick) => livePick(pick, [at(60, playing)]), 0)).toMatchObject({ hits: 0, playing: 0, missed: 1 })
+  })
+  it('settles an under on someone who played without a stat, or left hurt early', () => {
+    const quiet = ticket({ legs: [leg({ market: 'rec', line: 3, isUnder: true, needsReview: true })] })
+    expect(settleByRoster(quiet, new Map([['100', new Map([['1', true]])]])).legs[0]).toMatchObject({ result: 'hit', actual: 0 })
+    const exit: Exit = { isNoted: true, quarter: 1, clock: '9:00', injury: 'Knee', snaps: 0.2 }
+    const settled = (result: 'hit' | 'miss') => refundEarlyExits(ticket({ legs: [leg({ market: 'rec', line: 3, isUnder: true, result, resultSource: 'auto' })] }), () => exit).legs[0]!.result
+    expect([settled('hit'), settled('miss')]).toEqual(['void', 'miss'])
   })
   it('needs two scores for a 2+ touchdown leg', () => {
     expect(gradeLeg(leg({ line: 2 }), game({ touchdownsByPlayerId: { '1': 1 } })).result).toBe('miss')
@@ -142,7 +162,7 @@ describe('a newer copy of the tickets', () => {
     const now = Date.parse('2026-12-27T19:00Z')
     const pending = { result: 'pending', actual: null, resultSource: null, kickoff: '2026-12-27T18:00Z' } as const
     const legs = [leg({ id: 'settled', result: 'hit' }), leg({ ...pending, id: 'there' }), leg({ ...pending, id: 'playing' }), leg({ ...pending, id: 'unseen' }), leg({ ...pending, id: 'later', kickoff: '2026-12-27T21:05Z' }), leg({ id: 'missed', result: 'miss' })]
-    const liveOf = ({ id }: { id: string }) => (id === 'there' || id === 'playing' ? { actual: 0, reached: id === 'there', statusText: '2:00 - 2nd' } : null)
-    expect(progressOf(legs, liveOf, now)).toEqual({ hits: 2, playing: 2, notStarted: 1 })
+    const liveOf = ({ id }: { id: string }) => (id === 'there' || id === 'playing' ? { actual: 0, reached: id === 'there', isLost: false, statusText: '2:00 - 2nd' } : null)
+    expect(progressOf(legs, liveOf, now)).toEqual({ hits: 2, playing: 2, missed: 1, notStarted: 1, refunded: 0 })
   })
 })

@@ -52,7 +52,7 @@ describe('live picks', () => {
   const pick = leg({ market: 'rushYds', line: 60 })
   it('shows progress without settling, because yards can be lost', () => {
     const game = parseGameResult(summary('in', '64'))
-    expect(livePick(pick, [game])).toEqual({ actual: 64, reached: true, statusText: '8:22 - 3rd' })
+    expect(livePick(pick, [game])).toEqual({ actual: 64, reached: true, isLost: false, statusText: '8:22 - 3rd' })
     expect(gradeLeg(pick, game).result).toBe('pending')
     expect(livePick(leg({ ...pick, playerId: '9' }), [game])).toMatchObject({ actual: 0, reached: false })
   })
