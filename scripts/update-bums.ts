@@ -3,6 +3,7 @@
  * Also who left a game hurt.
  *   npm run bums      (part of npm run data)
  */
+import './nfl/steady.ts'
 import { writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { packGame, type BumFile, type BumGame } from '../src/lib/bums.ts'

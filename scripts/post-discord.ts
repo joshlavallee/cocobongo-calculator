@@ -3,6 +3,7 @@
  *   npm run discord               posts, when the bot is set up and there is something to say today
  *   npm run discord -- picks      only prints that message. Also: results
  */
+import './nfl/steady.ts'
 import { readFile } from 'node:fs/promises'
 import { messageFor, picksMessage, resultsMessage } from '../src/lib/discord.ts'
 import { parseTicket } from '../src/lib/validate.ts'

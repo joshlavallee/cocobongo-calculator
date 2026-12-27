@@ -3,6 +3,7 @@ import type { TicketWeek } from '../lib/season.ts'
 import { recapOf } from '../lib/recap.ts'
 import { ticketPayout } from '../lib/tickets.ts'
 import { useGroupTickets } from '../state/tickets.ts'
+import type { LivePick } from '../lib/tickets.ts'
 import { useLivePick } from '../state/useAutoGrade.ts'
 import { BoostTag } from './BoostTag.tsx'
 import { Confetti } from './Confetti.tsx'
@@ -23,11 +24,15 @@ export function weekStatus({ status, hits, settled }: TicketWeek): string {
   return status === 'win' ? 'Won' : `${hits}/${settled} hit`
 }
 
-/** One dot per pick: filled for a hit, hollow for a miss. */
+/** While a game is on, a pick that is already there counts as hit. */
+const dotFor = (leg: Leg, live: LivePick | null) => (live ? (live.reached ? 'hit' : 'live') : leg.result)
+
+/** One dot per pick: green for a hit, an orange ring while its game is on, a red ring for a miss, solid until kickoff. */
 export function PickDots({ legs }: { legs: Leg[] }) {
+  const liveOf = useLivePick()
   return (
     <span className={styles.dots} aria-hidden="true">
-      {legs.map((leg) => <i key={leg.id} data-result={leg.result} />)}
+      {legs.map((leg) => <i key={leg.id} data-result={dotFor(leg, liveOf(leg))} />)}
     </span>
   )
 }

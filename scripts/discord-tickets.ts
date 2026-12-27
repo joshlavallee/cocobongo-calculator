@@ -5,6 +5,7 @@
  *   npm run discord-tickets -- reply    answers those posts, once the site is published
  * Pictures are never written to disk, and logs never quote a post or name anyone, because the repository's logs are public.
  */
+import './nfl/steady.ts'
 import { readFile, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'

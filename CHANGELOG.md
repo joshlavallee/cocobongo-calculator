@@ -17,9 +17,9 @@ What the group will notice, newest first. Every night at 10 PM Winnipeg time the
 - 🎟️ Past Tickets is now called **Our Tickets**, and new tickets show up by themselves within a minute or so of the bot adding them
 - 🔎 If a slip's picks don't add up to its payout, the bot now reads it again, and fixes tickets it got wrong
 - 🔁 Players who changed teams now count for their new team, so nobody is refunded for the old team's game
-- 📡 Live stats update every 30 seconds, no refresh needed
+- 📡 Live stats update every 30 seconds, no refresh needed. Ticket dots follow along: green is hit, an orange ring is in progress
 - 👋 Personal tickets now show real names
-- 📋 The Group page has the right order for placing the bet: Justin, Josh, Andy, Blake, Jeff, Matty, Eric, James, then repeat. This week is James
+- 📋 The Group page now has the right order for placing the bet. This week is James
 - 📅 Personal Plops now groups everyone's tickets by week
 
 ## 2026-12-26: Profit boosts

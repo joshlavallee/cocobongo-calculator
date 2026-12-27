@@ -2,6 +2,7 @@
  * Refreshes public/data/nfl.json with the latest player games and defence ratings.
  *   npm run data      (after each week's games; the source updates overnight)
  */
+import './nfl/steady.ts'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { MARKET_IDS, MARKETS } from '../src/lib/model/markets.ts'

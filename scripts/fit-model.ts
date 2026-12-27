@@ -3,6 +3,7 @@
  * Fitted on 2022 to 2025, then scored on the season after, which the fit never sees.
  *   npm run fit      (once a year is plenty; the weekly refresh is npm run data)
  */
+import './nfl/steady.ts'
 import { writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { MARKET_IDS, MARKETS, type MarketId } from '../src/lib/model/markets.ts'

@@ -2,6 +2,7 @@
  * Posts new entries from CHANGELOG.md in the updates channel.
  *   npm run updates    GitHub runs it every night at 10 PM Winnipeg time
  */
+import './nfl/steady.ts'
 import { readFile } from 'node:fs/promises'
 import { changelogMessage, parseChangelog, unpostedEntries } from '../src/lib/changelog.ts'
 import { listMessages, personalChannel, postMessage, ticketsChannel, updatesChannel } from './nfl/discord.ts'

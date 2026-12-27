@@ -2,6 +2,7 @@
 .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
 .dots i[data-result='hit'] { background: var(--good-mark); }
 .dots i[data-result='miss'] { background: transparent; border: 1.5px solid var(--bad); }
+.dots i[data-result='live'] { background: transparent; border: 1.5px solid var(--warn); }
 .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); column-gap: 1.5rem; }
 .picks > li { padding: 0.6rem 0; border-top: 1px solid var(--line); }
 /* Drawn over the row, so nothing moves when it appears. */

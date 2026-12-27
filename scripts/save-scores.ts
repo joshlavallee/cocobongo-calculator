@@ -3,6 +3,7 @@
  * and who scored in scoring/, one file a week.
  *   npm run scores      (part of npm run data)
  */
+import './nfl/steady.ts'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { fetchCurrentScoreboard, fetchGameResult, fetchMeetings, fetchSchedule, fetchWeek, type RawSchedule } from '../src/api/espn.ts'
 import { headToHead, isFinished, scoringFileName, type ScoresFile, type ScoringFile } from '../src/lib/scoresFile.ts'

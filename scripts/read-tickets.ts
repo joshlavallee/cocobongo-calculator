@@ -3,6 +3,7 @@
  *   npm run tickets
  * See tickets/README.md for what can go in the folder.
  */
+import './nfl/steady.ts'
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'

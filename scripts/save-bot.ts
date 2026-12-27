@@ -5,6 +5,7 @@
  *   npm run bot      (part of npm run data, and of every publish)
  * The published site is the record between commits, so picks saved by the daily publish are read back from there.
  */
+import './nfl/steady.ts'
 import { readFile, writeFile } from 'node:fs/promises'
 import { fetchBookLines, fetchCurrentScoreboard, fetchInjuries, fetchWeek } from '../src/api/espn.ts'
 import { fetchWeekWeather, needsForecast } from '../src/api/weather.ts'

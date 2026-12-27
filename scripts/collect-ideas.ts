@@ -3,6 +3,7 @@
  *   npm run ideas    GitHub runs it every night, just before the updates go out
  * Logs never quote an idea or name anyone.
  */
+import './nfl/steady.ts'
 import { IDEA_LABEL, ideaOf, issueFor, issueOf, missingMarks, statusOf, type IdeaIssue } from '../src/lib/ideas.ts'
 import { addReaction, listMessages, namesOf, SEASON_MS, updatesChannel } from './nfl/discord.ts'
 

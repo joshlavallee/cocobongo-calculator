@@ -40,7 +40,7 @@ function PlayedWeek({ entry, donations }: { entry: TicketWeek; donations: Person
       <section className={`${styles.section} ${ui.tight}`}>
         <div>
           <h4>Games</h4>
-          <p className={ui.muted}>Choose a game to see who scored{legs.length > 0 && ' and highlight our picks in it. Dots are those picks: filled hit, hollow missed'}.</p>
+          <p className={ui.muted}>Choose a game to see who scored{legs.length > 0 && ' and highlight our picks in it. Dots are those picks: green hit, orange ring in progress, red ring missed, solid purple not started'}.</p>
         </div>
         {isError && !games && <div role="alert" className={ui.row}><p className={ui.warn}>Couldn't load this week's scores.</p><button type="button" className={ui.button} disabled={isFetching} onClick={() => refetch()}>Try again</button></div>}
         {!games && !isError && <p role="status" className={ui.muted}>Loading scores…</p>}
