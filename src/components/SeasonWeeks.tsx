@@ -1,10 +1,10 @@
 import { formatMoney } from '../lib/odds.ts'
 import type { TicketWeek } from '../lib/season.ts'
 import { recapOf } from '../lib/recap.ts'
-import { ticketPayout } from '../lib/tickets.ts'
+import { progressOf, ticketPayout } from '../lib/tickets.ts'
 import { useGroupTickets } from '../state/tickets.ts'
 import type { LivePick } from '../lib/tickets.ts'
-import { useLivePick } from '../state/useAutoGrade.ts'
+import { useClock, useLivePick } from '../state/useAutoGrade.ts'
 import { BoostTag } from './BoostTag.tsx'
 import { Confetti } from './Confetti.tsx'
 import type { CSSProperties } from 'react'
@@ -52,19 +52,21 @@ export function PickList({ legs, highlighted = [] }: { legs: Leg[]; highlighted?
 /** The picks of one week, or where to look when the ticket is missing. */
 export function WeekTicket({ entry, showsPayout = true, highlighted = [] }: { entry: TicketWeek; showsPayout?: boolean; highlighted?: Leg[] }) {
   const { tickets } = useGroupTickets()
+  const liveOf = useLivePick()
+  const now = useClock()
   if (entry.status === 'due') return <p className={ui.muted}>This week's ticket isn't in yet. It goes in before the early kickoffs on {sundayOf(entry)}.</p>
   if (entry.status === 'missing') {
     return <p><b className={ui.warn}>We don't have the {entry.label} ticket.</b> It was placed on {sundayOf(entry)}.</p>
   }
   return entry.tickets.map((ticket) => {
     const payout = ticketPayout(ticket)
-    const waiting = ticket.legs.filter(({ result }) => result === 'pending').length
+    const { hits, playing, notStarted } = progressOf(ticket.legs, liveOf, now)
     const recap = recapOf(ticket, tickets)
     return (
       <div key={ticket.id} className={ui.tight}>
         <p>
-          {recap || <><b>{entry.status === 'win' ? 'Won' : `${ticket.legs.filter(({ result }) => result === 'hit').length} of ${ticket.legs.length} picks hit`}</b>
-          {waiting > 0 && `, ${waiting} still to come`}.</>}{' '}
+          {recap || <><b>{entry.status === 'win' ? 'Won' : `${hits} of ${ticket.legs.length} picks hit`}</b>
+          {playing > 0 && `, ${playing} in progress`}{notStarted > 0 && `, ${notStarted} not started`}.</>}{' '}
           <span className={ui.muted}>
             {showsPayout && payout !== null && `${entry.status === 'win' ? 'Paid' : entry.status === 'loss' ? 'Would have paid' : 'Pays'} ${formatMoney(payout)}.`}
           </span>{' '}

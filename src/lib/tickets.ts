@@ -80,6 +80,14 @@ export function livePick(leg: Leg, games: GameResult[]): LivePick | null {
   return { actual, reached: actual >= leg.line, statusText: game.statusText }
 }
 
+/** Where a ticket stands right now. A pick that is already there counts as hit, even while its game is on. */
+export function progressOf(legs: Leg[], liveOf: (leg: Leg) => LivePick | null, now: number) {
+  const isHit = (leg: Leg) => leg.result === 'hit' || liveOf(leg)?.reached === true
+  const waiting = legs.filter((leg) => leg.result === 'pending' && !isHit(leg))
+  const notStarted = waiting.filter((leg) => !liveOf(leg) && (leg.kickoff === null || Date.parse(leg.kickoff) > now)).length
+  return { hits: legs.filter(isHit).length, playing: waiting.length - notStarted, notStarted }
+}
+
 export function gradeTicket<Kind extends Ticket>(ticket: Kind, games: GameResult[]): Kind {
   return {
     ...ticket,

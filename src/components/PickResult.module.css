@@ -4,7 +4,6 @@
 .mark circle { fill: var(--muted); stroke: none; }
 .mark[data-result='hit'] circle { fill: var(--good); }
 .mark[data-result='miss'] circle { fill: var(--bad); }
-.mark[data-result='pending'] circle { fill: var(--warn); }
 .scale { padding: 0.15rem 0 1.35rem; }
 .track { position: relative; height: 8px; margin-top: 0.35rem; background: var(--raised); border-radius: 4px; }
 .fill { position: absolute; inset: 0 auto 0 0; min-width: 4px; border-radius: 4px; background: var(--bad); }
@@ -12,8 +11,7 @@
 .marker { position: absolute; top: -5px; width: 3px; height: 18px; margin-left: -1.5px; border-radius: 2px; background: var(--text); box-shadow: 0 0 0 2px var(--card); }
 .needed { position: absolute; top: 14px; transform: translateX(-50%); color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
 
-.mark[data-result='live'] circle { fill: var(--primary); }
-.mark[data-result='live'] circle + circle { fill: var(--card); }
+.mark[data-result='live'] circle { fill: none; stroke: var(--warn); stroke-width: 4; r: 9px; }
 .track[data-live='true'][data-over='false'] .fill { background: var(--primary); }
 .live { color: var(--muted); font-size: 0.8rem; font-weight: 500; font-variant-numeric: tabular-nums; }
 /* Each pick turns over in order when a week opens, and its bar fills to where the player finished. */

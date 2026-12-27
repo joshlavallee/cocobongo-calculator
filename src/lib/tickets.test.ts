@@ -4,7 +4,7 @@ import { leg, ticket } from '../test/fixtures.ts'
 import type { GameResult } from '../types.ts'
 import { breakdown, settledLegs } from './insights.ts'
 import { combineOdds, decimalToAmerican, parseAmericanOdds } from './odds.ts'
-import { eventsToGrade, eventsToReview, gradeLeg, keepResults, personalPayout, refundEarlyExits, settleByRoster, ticketPayout, ticketResult } from './tickets.ts'
+import { eventsToGrade, eventsToReview, gradeLeg, keepResults, personalPayout, progressOf, refundEarlyExits, settleByRoster, ticketPayout, ticketResult } from './tickets.ts'
 
 const game = (changes: Partial<GameResult> = {}): GameResult => ({
   eventId: '100',
@@ -136,5 +136,13 @@ describe('a newer copy of the tickets', () => {
     const shown = [ticket({ legs: [leg({ result: 'hit', actual: 80, resultSource: 'auto' })] })]
     const after = (changes: Parameters<typeof leg>[0]) => keepResults([ticket({ legs: [leg({ result: 'pending', actual: null, resultSource: null, ...changes })] })], shown)[0]!.legs[0]!.result
     expect([after({}), after({ line: 99 }), after({ id: 'other' }), after({ eventId: 'moved' }), after({ result: 'void' })]).toEqual(['hit', 'pending', 'pending', 'pending', 'void'])
+  })
+
+  it('counts live hits, and tells picks being played from ones yet to start', () => {
+    const now = Date.parse('2026-12-27T19:00Z')
+    const pending = { result: 'pending', actual: null, resultSource: null, kickoff: '2026-12-27T18:00Z' } as const
+    const legs = [leg({ id: 'settled', result: 'hit' }), leg({ ...pending, id: 'there' }), leg({ ...pending, id: 'playing' }), leg({ ...pending, id: 'unseen' }), leg({ ...pending, id: 'later', kickoff: '2026-12-27T21:05Z' }), leg({ id: 'missed', result: 'miss' })]
+    const liveOf = ({ id }: { id: string }) => (id === 'there' || id === 'playing' ? { actual: 0, reached: id === 'there', statusText: '2:00 - 2nd' } : null)
+    expect(progressOf(legs, liveOf, now)).toEqual({ hits: 2, playing: 2, notStarted: 1 })
   })
 })

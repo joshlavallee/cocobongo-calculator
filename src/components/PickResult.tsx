@@ -23,22 +23,17 @@ export function ResultMark({ result }: { result: LegResult }) {
   )
 }
 
-/** Being played now: a pulsing ring that turns green once the pick is there. */
+/** Being played now: a pulsing orange ring, like the ticket's dots, that turns into a green check once the pick is there. */
 function LiveMark({ reached }: { reached: boolean }) {
   return (
-    <svg className={`${styles.mark} ${styles.pulse}`} data-result={reached ? 'hit' : 'live'} viewBox="0 0 24 24" role="img" aria-label={reached ? 'There now, still being played' : 'Being played'}>
-      <circle cx="12" cy="12" r="11" />{reached ? <path d={MARKS.hit.path} /> : <circle cx="12" cy="12" r="3.5" />}
+    <svg className={`${styles.mark} ${styles.pulse}`} data-result={reached ? 'hit' : 'live'} viewBox="0 0 24 24" role="img" aria-label={reached ? 'Hit, still being played' : 'Being played'}>
+      <circle cx="12" cy="12" r="11" />{reached && <path d={MARKS.hit.path} />}
     </svg>
   )
 }
 
-/** Touchdowns and sacks either happen or don't. Everything else is a distance to a marker. */
+/** Touchdowns and sacks either happen or don't, so the icon says it all. Everything else is a distance to a marker. */
 const isYesOrNo = (leg: Leg) => leg.market === 'sacks' || (leg.market === 'td' && leg.line === 1)
-
-function outcome(leg: Leg, actual: number): string {
-  if (leg.market === 'sacks') return actual > 0 ? `${actual} ${actual === 1 ? 'sack' : 'sacks'}` : 'No sack'
-  return actual > 0 ? `Scored ${actual === 1 ? 'a touchdown' : `${actual} touchdowns`}` : 'No touchdown'
-}
 
 /** How far the player got against the number we needed. */
 function Scale({ leg, actual, isLive }: { leg: Leg; actual: number; isLive: boolean }) {
@@ -75,14 +70,11 @@ export function PickResult({ leg, live = null }: { leg: Leg; live?: LivePick | n
             {[leg.position, leg.teamAbbreviation && `${leg.teamAbbreviation} vs ${leg.opponentAbbreviation ?? '?'}`].filter(Boolean).join(' · ')}
           </span>
         </div>
-        <div>
-          {lineText(leg.market, leg.line)}
-          {showsActual && isYesOrNo(leg) && <span className={live ? (live.reached ? ui.good : ui.muted) : leg.result === 'hit' ? ui.good : ui.bad}> · {outcome(leg, actual)}{live && !live.reached && ' yet'}</span>}
-        </div>
+        <div>{lineText(leg.market, leg.line)}</div>
         {showsActual && !isYesOrNo(leg) && <Scale leg={leg} actual={actual} isLive={live !== null} />}
         {leg.result === 'miss' && <MissEvidence leg={leg} />}
         {leg.result === 'void' && leg.resultSource === 'auto' && <RefundReason leg={leg} />}
-        {live && <div className={styles.live}>{live.reached ? 'There now' : 'Live'} · {live.statusText}</div>}
+        {live && <div className={styles.live}>Live · {live.statusText}</div>}
         {leg.needsReview && <div className={ui.warn}>No stats, and we can't tell yet if they played. One snap makes it a miss, and none makes it a refund.</div>}
       </div>
     </div>
