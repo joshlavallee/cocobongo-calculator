@@ -10,13 +10,13 @@ import os from 'node:os'
 import path from 'node:path'
 import { fetchCurrentScoreboard } from '../src/api/espn.ts'
 import { CHECK_EVERY, type Check } from '../src/lib/checks.ts'
-import { isFromDiscord, keepPublished, mergePosts, newPosts, picturesOf, sourceFrom, ticketId, type DiscordMessage, type ReadPost, type Reply } from '../src/lib/discordTickets.ts'
-import { canDonate, hasMoneyBag, isOutOfDate, mergePersonal, parsePersonal, saysDonation, type Member, type PersonalFile, type PersonalTicket } from '../src/lib/personalTickets.ts'
+import { DONE, isFromDiscord, keepPublished, mergePosts, newPosts, picturesOf, sourceFrom, ticketId, type DiscordMessage, type ReadPost, type Reply } from '../src/lib/discordTickets.ts'
+import { canDonate, hasMoneyBag, isOutOfDate, mergePersonal, parsePersonal, readBackTo, saysDonation, type Member, type PersonalFile, type PersonalTicket } from '../src/lib/personalTickets.ts'
 import { isTurnCallTime, missingTicketMessage, nextTurnCall, turnCall } from '../src/lib/discord.ts'
 import { unpackNfl, type NflFile } from '../src/lib/model/nflFile.ts'
-import { PAGE_BREAK } from '../src/lib/readSlip.ts'
 import { DISCORD_ACCOUNTS } from '../src/lib/schedule.ts'
-import { buildTicket, planTicket } from '../src/lib/slipTicket.ts'
+import { PAGE_BREAK, pricesMatchPayout } from '../src/lib/readSlip.ts'
+import { buildTicket, planTicket, type PlannedTicket } from '../src/lib/slipTicket.ts'
 import { parseTicket } from '../src/lib/validate.ts'
 import { watchOpensAt } from '../src/lib/watchTimes.ts'
 import type { Ticket } from '../src/types.ts'
@@ -27,6 +27,7 @@ const PUBLISHED = 'https://joshlavallee.github.io/cocobongo-calculator/data'
 /** When the channels were last read, for the site to show. */
 const checkTarget = new URL('../public/data/check.json', import.meta.url)
 const personalTarget = new URL('../public/data/personal.json', import.meta.url)
+interface Bet { ticket: Ticket; stake: number | null; isBalanced: boolean | null; warnings: string[] }
 /** Answers wait here until the site is published. */
 type WaitingReply = Reply & { isPersonal: boolean }
 const counted = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`
@@ -172,21 +173,33 @@ async function read() {
   const [published, personal] = await Promise.all([publishedTickets(), publishedPersonal()])
   const folder = parseTickets(JSON.parse(await readFile(target, 'utf8'))).filter((ticket) => !isFromDiscord(ticket))
   const data = unpackNfl(JSON.parse(await readFile(new URL('../public/data/nfl.json', import.meta.url), 'utf8')) as NflFile)
-  const [{ closeReader, scheduleFor, textInPicture }, { settleTicket }] = await Promise.all([import('./nfl/slips.ts'), import('./nfl/settle.ts')])
+  const [{ closeReader, PASS_COUNT, scheduleFor, textInPicture }, { settleTicket }] = await Promise.all([import('./nfl/slips.ts'), import('./nfl/settle.ts')])
 
   /** The bet in a post, or why it can't be used. */
-  const readBet = async (message: DiscordMessage, isPersonal: boolean): Promise<{ ticket: Ticket; stake: number | null; warnings: string[] } | string> => {
-    const texts: string[] = []
+  const readBet = async (message: DiscordMessage, isPersonal: boolean): Promise<Bet | string> => {
+    const pictures: Buffer[] = []
     for (const { url } of picturesOf(message)) {
       const picture = await fetch(url, { signal: AbortSignal.timeout(30_000) })
       if (!picture.ok) throw new Error(`A picture couldn't be loaded (${picture.status}).`)
-      const bytes = Buffer.from(await picture.arrayBuffer())
-      try { texts.push(await textInPicture(bytes)) } catch { return "the picture couldn't be opened." }
+      pictures.push(Buffer.from(await picture.arrayBuffer()))
     }
-    const plan = planTicket(sourceFrom(message, texts.join(PAGE_BREAK)), data, { isPersonal })
+    const planFrom = async (pass: number) => {
+      const texts: string[] = []
+      for (const picture of pictures) texts.push(await textInPicture(picture, pass))
+      return planTicket(sourceFrom(message, texts.join(PAGE_BREAK)), data, { isPersonal })
+    }
+    let plan: PlannedTicket | string
+    try {
+      plan = await planFrom(0)
+      // A missed or misread pick shows up as prices that don't multiply to the payout. Another look often finds it.
+      for (let pass = 1; pass < PASS_COUNT && typeof plan !== 'string' && plan.isBalanced === false; pass++) {
+        const again = await planFrom(pass)
+        if (typeof again !== 'string' && again.isBalanced) plan = again
+      }
+    } catch { return "the picture couldn't be opened." }
     if (typeof plan === 'string') return plan
     const built = buildTicket(plan, data, await scheduleFor(plan, data))
-    return typeof built === 'string' ? built : { ...built, stake: plan.stake }
+    return typeof built === 'string' ? built : { ...built, stake: plan.stake, isBalanced: plan.isBalanced }
   }
 
   /** Tickets saved before boosts were recorded are looked at once more, only for that. */
@@ -242,7 +255,7 @@ async function read() {
 
 /** Everyone's own tickets, and everyone who could post one. */
 async function readPersonal(
-  channel: string, published: PersonalFile, readBet: (message: DiscordMessage) => Promise<{ ticket: Ticket; stake: number | null; warnings: string[] } | string>,
+  channel: string, published: PersonalFile, readBet: (message: DiscordMessage) => Promise<Bet | string>,
   checkBoosts: (saved: PersonalTicket[], messages: DiscordMessage[]) => Promise<PersonalTicket[]>, replies: WaitingReply[],
 ): Promise<PersonalFile> {
   const since = Date.now() - SEASON_MS
@@ -255,7 +268,25 @@ async function readPersonal(
   const usable = published.tickets.filter(({ id, sealedStake }) => sealedStake === null || openWager(sealedStake, id) !== null || !messages.some((message) => ticketId(message.id) === id))
   const donations = donationsIn(messages)
   const messageOf = new Map(messages.map((message) => [ticketId(message.id), message]))
-  const saved = (await checkBoosts(usable, messages)).map((ticket) => {
+  const checked: PersonalTicket[] = []
+  // One at a time, because they share one picture reader.
+  for (const ticket of await checkBoosts(usable, messages)) {
+    const message = messageOf.get(ticket.id)
+    const stake = ticket.sealedStake === null ? null : openWager(ticket.sealedStake, ticket.id)
+    const isOff = message && stake !== null && pricesMatchPayout(ticket.legs.map(({ odds }) => odds), stake, ticket.payout, ticket.boost ?? null) === false
+    const bet = isOff ? await readBet(message).catch(() => null) : null
+    if (!message || !bet || typeof bet === 'string' || !bet.isBalanced) {
+      if (isOff) console.log("A saved ticket's prices still don't multiply to its payout.")
+      checked.push(ticket)
+      continue
+    }
+    const fixed = { ...ticket, ...bet.ticket }
+    checked.push(fixed)
+    console.log('Corrected a saved ticket.')
+    const owner = ownerOf(message)
+    replies.push({ messageId: message.id, emoji: DONE, isPersonal: true, content: `I got this one wrong the first time, so I read it again.\n${readBackTo(owner, fixed, [])}` })
+  }
+  const saved = checked.map((ticket) => {
     const message = messageOf.get(ticket.id)
     return message ? { ...ticket, isDonation: isPoolTicket(ticket, message, donations) } : ticket
   })

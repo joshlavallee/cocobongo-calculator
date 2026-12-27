@@ -7,14 +7,18 @@ import { weekFromNumber } from '../../src/lib/season.ts'
 import { needsSchedule, type PlannedTicket } from '../../src/lib/slipTicket.ts'
 import type { Game } from '../../src/types.ts'
 
-const TARGET_WIDTH = 1500
+/** Ways to prepare a picture. The later ones are only tried when the first reading doesn't add up. */
+const PASSES = [{ width: 1500, isSharp: false }, { width: 2200, isSharp: true }, { width: 1100, isSharp: true }]
+export const PASS_COUNT = PASSES.length
 let worker: Worker | undefined
 
-export async function textInPicture(picture: Buffer): Promise<string> {
+export async function textInPicture(picture: Buffer, pass = 0): Promise<string> {
   const { width } = await sharp(picture).metadata()
   const { channels } = await sharp(picture).greyscale().stats()
   // Text reads best as large, dark letters on a light background.
-  const prepared = sharp(picture).flatten().greyscale().resize({ width: Math.max(width, TARGET_WIDTH) })
+  const { width: target, isSharp } = PASSES[pass]!
+  const resized = sharp(picture).flatten().greyscale().resize({ width: isSharp ? target : Math.max(width, target) })
+  const prepared = isSharp ? resized.normalise().sharpen() : resized
   worker ??= await createWorker('eng', 1, { langPath: path.resolve(import.meta.dirname, '../ocr'), cacheMethod: 'none' })
   const { data } = await worker.recognize(await (channels[0]!.mean < 128 ? prepared.negate() : prepared).png().toBuffer())
   return data.text

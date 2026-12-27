@@ -73,6 +73,10 @@ describe('real bet365 slips', () => {
       ['Cam Ward', 'rushYds', 20, -105], ['Jakobi Meyers', 'rec', 4, 105], ['Christian Watson', 'rec', 6, 130], ['Jordyn Tyson', 'rec', 4, -105],
     ])
   })
+  it("finds a name even when the picture's spaces are off", () => {
+    const names = ['Jakobi Meyers', 'Jako bi Meyers', "Ja'kobi Meyers", "Ja' kobi Meyers", 'JakobiMeyers']
+    for (const name of names) expect(picks(`${name}: 4+ Receptions 2.05\nReceptions\nJAX Jaguars Sun Dec 20\nCLE Browns`)).toEqual([['Jakobi Meyers', 'rec', 4, 105]])
+  })
   it('keeps a pick whose player is unknown, so it can be corrected', () => {
     expect(picks(YARDS_SLIP, league('Cam Ward'))[4]).toEqual(['Cameron Ward', 'rushYds', 20, -105])
     expect(picks(YARDS_SLIP, league('Cam Ward'))).toHaveLength(8)

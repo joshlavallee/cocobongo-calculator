@@ -28,6 +28,8 @@ export interface PlannedTicket {
   stake: number | null
   boost: number | null
   drafts: Draft[]
+  /** Whether the prices multiply to the payout, so nothing was missed. Null when there isn't enough to tell. */
+  isBalanced: boolean | null
   warnings: string[]
 }
 
@@ -73,12 +75,13 @@ export function planTicket(source: SlipSource, data: NflData, { isPersonal = fal
   const stake = slip.stake ?? usualStake
   const boost = source.boost ?? slip.boost
   if (slip.stake === null && !isPersonal) warnings.push(`No wager could be read, so $${usualStake} is assumed.`)
-  if ((slip.stake !== null || !isPersonal) && pricesMatchPayout(pricesOf(slip.drafts), stake, slip.payout, boost) === false) {
+  const isBalanced = slip.stake !== null || !isPersonal ? pricesMatchPayout(pricesOf(slip.drafts), stake, slip.payout, boost) : null
+  if (isBalanced === false) {
     warnings.push("The prices don't multiply to the payout, so a pick may be missing or misread." + (boost === null ? ' If you used a profit boost, edit your post to add a line such as "boost: 50%".' : ''))
   }
   // Eight $5 copies are worth one $40 ticket, so every week's payout compares fairly.
   const payout = isShared && slip.payout !== null ? Math.round(slip.payout * (GROUP_STAKE / stake) * 100) / 100 : slip.payout
-  return { source, ...when, payout, stake: slip.stake, boost, drafts: slip.drafts, warnings }
+  return { source, ...when, payout, stake: slip.stake, boost, drafts: slip.drafts, isBalanced, warnings }
 }
 
 /** Finished weeks can be built without the schedule, unless a pick is settled by the box score. */

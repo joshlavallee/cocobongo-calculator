@@ -68,10 +68,14 @@ export function findPlayer(data: NflData, name: string, season: number, week: nu
   return here.length === 1 ? here[0]! : fits.length === 1 ? fits[0]! : null
 }
 
-/** Finds a player's name anywhere in a line, forgiving a misread letter or two. */
+/** Finds a player's name anywhere in a line, forgiving a misread letter or two, and spaces that were lost or added ("Ja' Kobi Lane"). */
 function playerInLine(text: string, roster: { player: PlayerHistory; name: string; size: number }[]) {
   const words = simplify(text).split(' ').filter(Boolean)
   let best: { player: PlayerHistory; start: number; size: number; allowed: number } | null = null
+  const joined = new Map<string, { start: number; size: number }>()
+  for (let start = 0; start < words.length; start++) {
+    for (let size = 1; size <= 4 && start + size <= words.length; size++) joined.set(words.slice(start, start + size).join(''), { start, size })
+  }
   for (let start = 0; start < words.length; start++) {
     for (const { player, name, size } of roster) {
       const part = words.slice(start, start + size).join(' ')
@@ -79,6 +83,12 @@ function playerInLine(text: string, roster: { player: PlayerHistory; name: strin
       const allowed = part === name ? 0 : name.length >= 14 ? 2 : name.length >= 8 ? 1 : 0
       if (best && best.allowed <= allowed) continue
       if (part === name || (allowed > 0 && isClose(part, name, allowed))) best = { player, start, size, allowed }
+    }
+  }
+  if (!best) {
+    for (const { player, name } of roster) {
+      const found = name.length >= 8 ? joined.get(name.replaceAll(' ', '')) : undefined
+      if (found) { best = { player, ...found, allowed: 0 }; break }
     }
   }
   return best && { player: best.player, rest: words.length > best.size ? text : '' }
