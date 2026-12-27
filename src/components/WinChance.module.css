@@ -1,0 +1,8 @@
+.chance { display: grid; gap: 0.35rem; }
+.number { font-size: 1.35rem; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.figure { display: grid; gap: 0.15rem; max-width: 640px; margin: 0; }
+.figure svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+.base { stroke: var(--line); }
+.line { fill: none; stroke: var(--primary); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.cross { stroke: var(--muted); stroke-dasharray: 3 3; }
+.dot { fill: var(--primary); stroke: var(--card); stroke-width: 2; }

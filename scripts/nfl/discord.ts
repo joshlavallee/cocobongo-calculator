@@ -41,6 +41,10 @@ export async function listMessages(channel: string, since: number, pages = 20): 
   throw new Error('The channel has too many messages to read. Use one just for tickets.')
 }
 
+/** The private conversation with one person. */
+export const directChannel = async (userId: string): Promise<string> =>
+  ((await (await call('/users/@me/channels', 'POST', { recipient_id: userId })).json()) as { id: string }).id
+
 export const addReaction = (channel: string, messageId: string, emoji: string) =>
   call(`/channels/${channel}/messages/${messageId}/reactions/${encodeURIComponent(emoji)}/@me`, 'PUT')
 

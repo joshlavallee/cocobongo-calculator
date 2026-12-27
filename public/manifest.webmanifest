@@ -1,0 +1,15 @@
+{
+  "name": "Coco Bongo Calculator",
+  "short_name": "Coco Bongo",
+  "description": "NFL parlay picks and results for the group.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#10121c",
+  "theme_color": "#10121c",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

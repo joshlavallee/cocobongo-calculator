@@ -11,7 +11,8 @@ import { settledLegs, tally } from '../lib/insights.ts'
 import { formatPercent } from '../lib/odds.ts'
 import { habitsOf, type Habits, type Member, type PersonalTicket } from '../lib/personalTickets.ts'
 import { ticketDeadline, weekLabel, weekNumber } from '../lib/season.ts'
-import { ticketResult } from '../lib/tickets.ts'
+import { shortStatus, ticketResult } from '../lib/tickets.ts'
+import { useClock, useLivePick } from '../state/useAutoGrade.ts'
 import { useGroupTickets, usePersonalTickets } from '../state/tickets.ts'
 import styles from './TicketsPage.module.css'
 import { LastCheck } from '../components/LastCheck.tsx'
@@ -164,8 +165,8 @@ function Tickets({ name, tickets }: { name: string; tickets: PersonalTicket[] })
 
 function Week({ id, tickets, open, onToggle }: { id: string; tickets: PersonalTicket[]; open: ReadonlySet<string>; onToggle: (id: string) => void }) {
   const [first] = tickets
+  const [liveOf, now] = [useLivePick(), useClock()]
   const legs = tickets.flatMap((ticket) => ticket.legs)
-  const { hits, picks } = tally(legs)
   const won = tickets.filter((ticket) => ticketResult(ticket.legs) === 'win').length
   const shared = tickets.filter(({ isDonation }) => isDonation)
   const others = tickets.filter(({ isDonation }) => !isDonation)
@@ -186,7 +187,7 @@ function Week({ id, tickets, open, onToggle }: { id: string; tickets: PersonalTi
       <button type="button" className={styles.head} aria-expanded={open.has(id)} aria-controls={panelId} onClick={() => onToggle(id)}>
         <span className={styles.title}><b>{weekLabel(first!)}</b> <small>{sundayOf({ sunday: ticketDeadline(first!.season, weekNumber(first!)) })}</small> <DonationCount count={shared.length} /></span>
         <PickDots legs={legs} />
-        <span className={styles.status}>{won > 0 ? `${won} won` : picks === 0 ? 'Placed' : `${hits}/${picks} hit`}</span>
+        <span className={styles.status}>{won > 0 ? `${won} won` : shortStatus(legs, liveOf, now)}</span>
         <span className={styles.payout}>{tickets.length} {tickets.length === 1 ? 'ticket' : 'tickets'}</span>
         <svg className={styles.arrow} viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
       </button>

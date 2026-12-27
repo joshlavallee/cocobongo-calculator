@@ -105,7 +105,7 @@ export const readBackTo = ({ id, name }: Member, ticket: PersonalTicket, warning
   ...pickLines(ticket),
   ...(ticket.isDonation ? [`${MONEY_BAG} It counts as your shared $5.`] : []),
   ...warnings.map((warning) => `${PROBLEM} ${warning}`),
-  `If a pick is wrong, delete your post and post a clearer picture. Your tickets and stats: ${SITE}#/personal/${id}`,
+  `If a pick is wrong, reply with the right one, such as "pick 2 is 60+ receiving yards". Your tickets and stats: ${SITE}#/personal/${id}`,
 ].join('\n')
 
 /* What someone tends to pick. */

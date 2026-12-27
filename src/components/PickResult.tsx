@@ -2,8 +2,10 @@ import { lineText } from '../lib/describe.ts'
 import { isWon, LEG_MARKETS } from '../lib/model/markets.ts'
 import { formatAmerican } from '../lib/odds.ts'
 import type { LivePick } from '../lib/tickets.ts'
+import { useIsRuledOut } from '../state/useAutoGrade.ts'
 import type { Leg, LegResult } from '../types.ts'
 import { BumTag, MissEvidence, RefundReason } from './Bums.tsx'
+import { PriceTag } from './PriceTag.tsx'
 import styles from './PickResult.module.css'
 import ui from '../ui.module.css'
 
@@ -61,13 +63,14 @@ function Scale({ leg, actual, isLive }: { leg: Leg; actual: number; isLive: bool
 /** One pick: a check or a cross, and for yards or catches a scale with what the player really got. */
 export function PickResult({ leg, live = null }: { leg: Leg; live?: LivePick | null }) {
   const actual = live ? live.actual : leg.actual
+  const isOut = useIsRuledOut()(leg)
   const showsActual = actual !== null && leg.result !== 'void'
   return (
     <div className={styles.pick}>
       {live ? <LiveMark live={live} /> : <ResultMark result={leg.result} />}
       <div className={styles.body}>
         <div>
-          <b>{leg.playerName}</b>{leg.result === 'pending' && <> <BumTag playerId={leg.playerId} /></>}{leg.odds !== null && ` ${formatAmerican(leg.odds)}`}{' '}
+          <b>{leg.playerName}</b>{leg.result === 'pending' && <> <BumTag playerId={leg.playerId} /></>}{leg.odds !== null && ` ${formatAmerican(leg.odds)}`} <PriceTag leg={leg} />{' '}
           <span className={ui.muted}>
             {[leg.position, leg.teamAbbreviation && `${leg.teamAbbreviation} vs ${leg.opponentAbbreviation ?? '?'}`].filter(Boolean).join(' · ')}
           </span>
@@ -77,6 +80,7 @@ export function PickResult({ leg, live = null }: { leg: Leg; live?: LivePick | n
         {leg.result === 'miss' && <MissEvidence leg={leg} />}
         {leg.result === 'void' && leg.resultSource === 'auto' && <RefundReason leg={leg} />}
         {live && <div className={styles.live}>Live · {live.statusText}</div>}
+        {isOut && <div className={ui.warn}>🚑 Ruled out of today's game. That's usually a refund, so check Bet365.</div>}
         {leg.needsReview && <div className={ui.warn}>No stats, and we can't tell yet if they played. One snap makes it {leg.isUnder ? 'a hit' : 'a miss'}, and none makes it a refund.</div>}
       </div>
     </div>

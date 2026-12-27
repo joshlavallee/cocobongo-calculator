@@ -1,0 +1,8 @@
+.pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0 1.5rem; }
+.pairs > li { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; padding: 0.55rem 0; border-top: 1px solid var(--line); }
+.pairs > li > div { display: grid; gap: 0.15rem; min-width: 0; }
+.pairs p { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pairs small { display: block; color: var(--muted); font-size: 0.75rem; }
+.pick { all: unset; cursor: pointer; font-size: 0.875rem; border-radius: 6px; }
+.pick:hover b { text-decoration: underline; }
+.pick:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }

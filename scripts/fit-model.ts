@@ -3,6 +3,7 @@
  * Fitted on 2022 to 2025, then scored on the season after, which the fit never sees.
  *   npm run fit      (once a year is plenty; the weekly refresh is npm run data)
  */
+import { linkKey, pointFor, relationOf } from '../src/lib/model/links.ts'
 import './nfl/steady.ts'
 import { writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -232,6 +233,62 @@ const suggestions = [0.8, 0.65, 0.5].map((target) => {
   }
 })
 
+// --- Overconfidence: the best-looking pick is partly our luckiest mistake. Learned from every season before week 10, tested after ----------
+const bestOf = (group: Sample[], target: number, isUnder = false) => [...Map.groupBy(group, ({ appearance }) => appearance.game.game_id!).values()].flatMap((rows) => {
+  const options = rows.flatMap((sample) => {
+    if (sample.base.average < MARKETS[sample.market].minimum || (isUnder && sample.market === 'td')) return []
+    const marketFit = fit[sample.key]!
+    const view = isTest(sample) ? viewOf(sample) : { line: null, isUnlisted: false, yardsGap: null }
+    const { mean, edge } = withBooks(marketFit, sample.market, projected(marketFit, sample), sample.base.average, view, books, lineTrust[sample.market] ?? 0)
+    const choice = lineNearTarget(marketFit, sample.market, mean, isUnder ? 1 - target : target)
+    if (!choice) return []
+    const reached = sample.actual >= choice.line
+    return [{ edge: isUnder ? -edge : edge, chance: isUnder ? 1 - choice.chance : choice.chance, isHit: isUnder ? !reached : reached }]
+  })
+  return options.length === 0 ? [] : [options.reduce((best, option) => (option.edge > best.edge ? option : best))]
+})
+const shortBy = (picks: { chance: number; isHit: boolean }[]) => ({
+  picks: picks.length, said: round(picks.reduce((sum, { chance }) => sum + chance, 0) / picks.length, 3), happened: round(picks.filter(({ isHit }) => isHit).length / picks.length, 3),
+})
+const isBeforeWeek10 = (sample: Sample) => !isTest(sample) || sample.appearance.week <= 9
+const cautionTests = ([['safe', 0.8], ['balanced', 0.65], ['bold', 0.5]] as const).map(([style, target]) => {
+  const early = shortBy(bestOf(samples.filter(isBeforeWeek10), target))
+  return { style, target, lowered: round(Math.max(0, early.said - early.happened), 3), later: shortBy(bestOf(samples.filter((sample) => !isBeforeWeek10(sample)), target)) }
+})
+const caution = Object.fromEntries(cautionTests.map(({ style, lowered }) => [style, lowered]))
+const unders = [0.8, 0.65, 0.5].map((target) => ({ target, ...shortBy(bestOf(test, target, true)) }))
+
+// --- Links: how two picks in one game rise and fall together. Learned from the training seasons ----------
+const random = (() => { let seed = 7; return () => (seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647 })()
+/** Where a result landed among what we expected, on a bell curve. Ties are spread out evenly. */
+const placeOf = (sample: Sample) => {
+  const marketFit = fit[sample.key]!
+  const mean = projected(marketFit, sample)
+  const [atLeast, above] = [chanceOfReaching(marketFit, mean, sample.actual), chanceOfReaching(marketFit, mean, sample.actual + 1)]
+  return pointFor(Math.min(0.999, Math.max(0.001, 1 - (above + random() * Math.max(0, atLeast - above)))))
+}
+const sums = new Map<string, number[]>()
+for (const group of Map.groupBy(samples.filter((sample) => !isTest(sample) && sample.base.average >= MARKETS[sample.market].minimum), ({ appearance }) => appearance.game.game_id!).values()) {
+  const placed = group.map((sample) => ({ key: sample.key, playerId: sample.appearance.playerId, team: sample.appearance.team, place: placeOf(sample) }))
+  placed.forEach((one, index) => {
+    for (const other of placed.slice(index + 1)) {
+      const [first, second] = one.key <= other.key ? [one, other] : [other, one]
+      const key = linkKey(relationOf(first, second), first.key, second.key)
+      const sum = sums.get(key) ?? [0, 0, 0, 0, 0, 0]
+      ;[1, first.place, second.place, first.place ** 2, second.place ** 2, first.place * second.place].forEach((value, slot) => { sum[slot]! += value })
+      sums.set(key, sum)
+    }
+  })
+}
+/** Weaker links are mostly noise, and so is anything seen too rarely. */
+const [WORTH_COUNTING, SEEN_ENOUGH] = [0.08, 300]
+const links = Object.fromEntries([...sums].flatMap(([key, [count, x, y, xx, yy, xy]]) => {
+  const n = count!
+  const link = (xy! / n - (x! * y!) / n ** 2) / Math.sqrt((xx! / n - (x! / n) ** 2) * (yy! / n - (y! / n) ** 2))
+  return n >= SEEN_ENOUGH && Math.abs(link) >= WORTH_COUNTING ? [[key, round(link, 2)]] : []
+}).sort(([first], [second]) => String(first).localeCompare(String(second))))
+await writeFile(fileURLToPath(new URL('../src/lib/model/links.json', import.meta.url)), `${JSON.stringify(links)}\n`)
+
 // --- What each factor is worth: how much worse the estimates get on the unseen season without it ----------
 const testLines = (sample: Sample) => (sample.market === 'td' ? [1] : sample.market === 'passTds' ? [1, 2] : [0.5, 0.75, 1, 1.4].map((share) => Math.max(1, Math.round(sample.base.average * share))))
 const lossOf = (group: Sample[], meanOf: (sample: Sample) => number) => {
@@ -290,18 +347,21 @@ const conditionEffects = measure(CONDITIONS)
 const lineupEffects = measure(LINEUPS)
 
 const output = {
-  fit, lineTrust, books,
+  fit, lineTrust, books, caution,
   report: {
     season: TEST_SEASON,
     throughWeek: Math.max(...test.map(({ appearance }) => appearance.week)),
     calibration: buckets.filter(({ count }) => count > 0).map(({ chance, happened, count }) => ({ chance: round(chance / count, 3), happened: round(happened / count, 3), count })),
-    againstLines, suggestions, conditionEffects, lineupEffects, factorValue, againstAverage, bookSignals,
+    againstLines, suggestions, conditionEffects, lineupEffects, factorValue, againstAverage, bookSignals, cautionTests, unders,
   },
 }
 await writeFile(fileURLToPath(new URL('../src/lib/model/fit.json', import.meta.url)), `${JSON.stringify(output)}\n`)
 console.table(Object.fromEntries(Object.entries(fit).map(([key, { effects }]) => [key, effects])))
 console.table(againstLines)
 console.table(leftOut)
+console.table(cautionTests.map(({ style, lowered, later }) => ({ style, lowered, ...later })))
+console.table(unders)
+console.log(`${Object.keys(links).length} links between props`)
 console.log(bookSignals.backs)
 console.table(factorValue)
 console.table(againstAverage)

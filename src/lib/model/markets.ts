@@ -62,6 +62,14 @@ export const LEG_MARKETS: Record<LegMarket, Pick<Market, 'label' | 'short' | 'un
 }
 export const LEG_MARKET_IDS = Object.keys(LEG_MARKETS) as LegMarket[]
 /** One play decides these, so they swing more than anything counted over a whole game. */
+/** The prop menu, by what the player does with the ball. */
+export const PROP_GROUPS: { label: string; markets: MarketId[] }[] = [
+  { label: 'Touchdowns', markets: ['td'] },
+  { label: 'Receiving', markets: ['recYds', 'rec', 'longRec'] },
+  { label: 'Rushing', markets: ['rushYds', 'rushRecYds', 'longRush'] },
+  { label: 'Passing', markets: ['passYds', 'passTds', 'cmp'] },
+]
+
 export const isLongest = (market: LegMarket) => market === 'longRec' || market === 'longRush'
 export const isModelled = (market: LegMarket): market is MarketId => market in MARKETS
 

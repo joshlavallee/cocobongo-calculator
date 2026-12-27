@@ -5,7 +5,7 @@ import { breakdown, nearMisses, settledLegs } from '../insights.ts'
 import { heatOf, reasonsFor, trackRecord } from '../explain.ts'
 import { draftToLeg, findPlayer, parseProp, readSlip } from '../readSlip.ts'
 import { DEFAULT_ALGORITHM, parseLeg } from '../validate.ts'
-import { alternateLines, chanceAt, FIT, impliedTotals, lineNear, propsForGame } from './candidates.ts'
+import { alternateLines, chanceAt, FIT, impliedTotals, lineNear, propsForGame, FIT_CAUTION } from './candidates.ts'
 import { teamNews } from './absences.ts'
 import { groupTilt, recordFrom } from './groupRecord.ts'
 import { FULL_STRENGTH, offenceLineup, recentShare } from './lineup.ts'
@@ -23,6 +23,7 @@ const file: NflFile = {
     ['2', 'Sam Other', 'WR', 'BBB', Array.from({ length: 12 }, (_, index) => [2026, index + 4, 'BBB', 'CCC', 0, [40, 14, 2, 0], ...receiver(80)])],
   ]),
   regulars: [['90', 'Cory Corner', 'BBB', 'CB', 0.9, 0.95, 0], ['91', 'Gone Guard', 'BBB', 'G', 0.05, 0.9, 9]],
+  weekly: [],
   pace: { AAA: 0.05, BBB: -0.05 },
   defences: { AAA: { 'recYds:WR': [1.2, 1, 1] }, BBB: { 'recYds:WR': [1, 1, 1] } },
 }
@@ -152,12 +153,12 @@ describe('who is missing', () => {
 describe('best pick in each game', () => {
   const games = [find(), find({ game: { ...game, id: '200' } })]
   it('takes one pick from each game, near the chosen risk', () => {
-    const picks = bestPicks(games, 0.65, new Set(MARKET_IDS))
+    const picks = bestPicks(games, 'balanced', new Set(MARKET_IDS))
     expect(picks.map(({ prop }) => prop.game.id)).toEqual(['100', '200'])
-    expect(picks.every(({ prop, line, chance }) => Math.abs(chance - 0.65) <= 0.13 && chance === chanceAt(prop, line))).toBe(true)
+    expect(picks.every(({ prop, line, chance }) => Math.abs(chance - 0.65) <= 0.13 && Math.abs(chanceAt(prop, line) - chance - FIT_CAUTION.balanced) < 1e-9)).toBe(true)
   })
   it('respects the props the group wants', () => {
-    const picks = bestPicks(games, 0.65, new Set<MarketId>(['rec']))
+    const picks = bestPicks(games, 'balanced', new Set<MarketId>(['rec']))
     expect(picks.length).toBeGreaterThan(0)
     expect(picks.every(({ prop }) => prop.market === 'rec')).toBe(true)
     expect(lineNear(yards(games[0]!), 1.2)).toBeNull()

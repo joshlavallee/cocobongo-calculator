@@ -1,5 +1,5 @@
 import type { BookLines } from '../../api/espn.ts'
-import { bookLineKey } from '../../api/espn.ts'
+import { bookLineKey, openLineKey } from '../../api/espn.ts'
 import type { Algorithm, Game, GameTeam, Injury, InjuryReport, KickoffWeather } from '../../types.ts'
 import { dueFor, excusesFor, type Due } from '../due.ts'
 import { hasRoof } from '../venues.ts'
@@ -17,6 +17,8 @@ import {
 export const FIT = modelFile.fit as ModelFit
 export const LINE_TRUST = modelFile.lineTrust as Partial<Record<MarketId, number>>
 export const BOOK_SIGNALS: BookSignals = modelFile.books
+/** How far the best-looking overs fell short of their chances, by risk. */
+export const FIT_CAUTION: Record<'safe' | 'balanced' | 'bold', number> = modelFile.caution
 export const REPORT = modelFile.report
 
 export interface Prop {
@@ -32,6 +34,8 @@ export interface Prop {
   mean: number
   average: number
   bookLine: number | null
+  /** Where that line started, if it has moved. */
+  openLine?: number | null
   /** The sportsbook has the rest of this game up, but not this player. */
   isUnlisted: boolean
   factors: Record<FactorId, number>
@@ -146,7 +150,7 @@ export function propsForGame({ game, data, bookLines, weather, injuries, algorit
         const tilt = groupTilt(record, { market, position: player.position, playerId: player.id })
         props.push({
           key: `${game.id}|${player.id}|${market}`, game, player, opponent, isHome, market, fit, own: projection.mean, mean,
-          average: base.average, bookLine, isUnlisted, factors: projection.factors, snaps: base.snaps, injury, lineup, due, conditions, ownNews, opponentNews,
+          average: base.average, bookLine, openLine: bookLine === null ? null : (bookLines?.[openLineKey(player.id, market)] ?? null), isUnlisted, factors: projection.factors, snaps: base.snaps, injury, lineup, due, conditions, ownNews, opponentNews,
           defenceRank: defenceRankOf(data, opponent.abbreviation, key), edge, tilt, score: edge + tilt * algorithm.group,
         })
       }

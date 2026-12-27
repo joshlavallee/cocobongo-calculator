@@ -24,6 +24,14 @@ export const VERDICT_LABELS: Record<Verdict, string> = { in: '✅ In the model',
 
 export interface Idea { idea: string; verdict: Verdict; found: string; isNew?: boolean }
 export const IDEAS: Idea[] = [
+  { idea: 'Picks that rise and fall together', verdict: 'in', isNew: true, found: "Used for a ticket's chance and for picks that help each other. For linked teammates, multiplying said 21%, linking said 24%, and 25% of the pairs hit." },
+  { idea: 'Suggesting unders', verdict: 'in', isNew: true, found: 'As reliable as overs. The strongest under in each game said 82% and hit 83%.' },
+  { idea: 'Lowering the best-looking picks', verdict: 'in', isNew: true, found: 'They fell about 2 points short in earlier games, so suggested overs now start 2 points lower.' },
+  { idea: 'Live chances while a game is on', verdict: 'in', isNew: true, found: 'Checked against real halftimes in 2026. For receiving yards, when it said 68%, it happened 71% of the time.' },
+  { idea: "Learning from this season's weeks too", verdict: 'out', isNew: true, found: 'Added weeks 1 to 9 and tested on later weeks. Some props got slightly better and others slightly worse.' },
+  { idea: 'Where on the field the ball was thrown or carried', verdict: 'out', isNew: true, found: 'Counting touches by distance to the end zone made touchdown chances worse, and worse still the more we used it.' },
+  { idea: 'Following a line further than it has moved', verdict: 'out', isNew: true, found: 'It helped yards but hurt catches. The latest line does beat the opening one, and we already use it.' },
+  { idea: 'Routes run', verdict: 'out', isNew: true, found: 'The free data only comes out after the season ends.' },
   { idea: 'Time on the field, rising or falling', verdict: 'in', isNew: true, found: 'The best addition. It made nearly every kind of prop more accurate, most of them in all four seasons we checked.' },
   { idea: 'Games on the field without a target or carry', verdict: 'in', isNew: true, found: 'We used to skip these, which flattered part-time players. Counting them as zeros made receivers and tight ends more accurate in all four seasons. It made passing estimates worse, so quarterbacks are left out.' },
   { idea: 'The sportsbook leaves a player out', verdict: 'in', isNew: true, found: 'When the rest of the game is listed and a player is not, they finish well below our number.' },

@@ -1,6 +1,5 @@
 import { useDeferredValue, useState, type ReactNode } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { nflQuery } from '../api/queries.ts'
+import { useFullHistory } from '../state/useFullHistory.ts'
 import { BumReason, BumTag } from '../components/Bums.tsx'
 import { ChartTitle } from '../components/ChartTitle.tsx'
 import { HeatTable } from '../components/charts.tsx'
@@ -21,7 +20,7 @@ const keyLabel = (key: string) => {
 }
 
 export default function ResearchPage() {
-  const { data, isError } = useQuery(nflQuery)
+  const { data, isError } = useFullHistory()
   return (
     <div className={ui.stack}>
       <div>

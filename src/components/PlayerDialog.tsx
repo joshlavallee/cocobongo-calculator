@@ -5,6 +5,8 @@ import { chanceAt, type Prop } from '../lib/model/candidates.ts'
 import { MARKET_IDS, MARKETS, type MarketId } from '../lib/model/markets.ts'
 import type { PlayerHistory, PlayerLog } from '../lib/model/nflFile.ts'
 import { formatPercent } from '../lib/odds.ts'
+import { useFullHistory } from '../state/useFullHistory.ts'
+import { Compare } from './Compare.tsx'
 import { BumReason } from './Bums.tsx'
 import { DueReason } from './Due.tsx'
 import { FactorBars, GameBars } from './charts.tsx'
@@ -64,13 +66,14 @@ export function Splits({ player, market, line, opponent }: { player: PlayerHisto
   )
 }
 
-export function PlayerDialog({ props, initial, onClose }: { props: Prop[]; initial: { prop: Prop; line: number }; onClose: () => void }) {
+export function PlayerDialog({ props, others, initial, onClose }: { props: Prop[]; /** Everyone this week, to compare with. */ others: Prop[]; initial: { prop: Prop; line: number }; onClose: () => void }) {
   const [market, setMarket] = useState(initial.prop.market)
   const [line, setLine] = useState(initial.line)
   const own = MARKET_IDS.flatMap((id) => props.find((prop) => prop.player.id === initial.prop.player.id && prop.market === id) ?? [])
   const prop = own.find((candidate) => candidate.market === market) ?? initial.prop
   const { player, opponent } = prop
   const chance = chanceAt(prop, line)
+  const full = useFullHistory().data?.byId.get(player.id) ?? player
 
   return (
     <dialog className={styles.dialog} aria-label={player.name} onClose={onClose} ref={(dialog) => { if (dialog && !dialog.open) dialog.showModal() }}>
@@ -103,14 +106,15 @@ export function PlayerDialog({ props, initial, onClose }: { props: Prop[]; initi
         <div className={styles.columns}>
           <section className={ui.tight}>
             <h3>Why</h3>
-            <p className={ui.muted}>Usually {prop.average.toFixed(1)}. This game {prop.mean.toFixed(1)}.</p>
+            <p className={ui.muted}>Usually {prop.average.toFixed(1)}. This game {prop.mean.toFixed(1)}.{prop.bookLine !== null && ` DraftKings line: ${prop.bookLine}${prop.openLine ? `, ${prop.bookLine > prop.openLine ? 'up' : 'down'} from ${prop.openLine}` : ''}.`}</p>
             <FactorBars factors={reasonsFor(prop).map(({ id, text, change }) => ({ key: id, label: text, value: 1 + change }))} />
           </section>
           <section className={ui.tight}>
             <h3>In games like this</h3>
-            <Splits player={player} market={prop.market} line={line} opponent={opponent.abbreviation} />
+            <Splits player={full} market={prop.market} line={line} opponent={opponent.abbreviation} />
           </section>
         </div>
+        <Compare prop={prop} line={line} others={others} />
       </div>
     </dialog>
   )

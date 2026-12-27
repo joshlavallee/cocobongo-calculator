@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { currentScoreboardQuery } from '../api/queries.ts'
 import { BoostTag, DonationCount } from '../components/BoostTag.tsx'
 import { WeekRecap } from '../components/WeekRecap.tsx'
-import { PickDots, sundayOf, weekStatus } from '../components/SeasonWeeks.tsx'
+import { Sweating } from '../components/Sweating.tsx'
+import { PickDots, sundayOf, WeekStatus } from '../components/SeasonWeeks.tsx'
 import { formatMoney } from '../lib/odds.ts'
 import { isSameWeek, ticketWeeks, type TicketWeek } from '../lib/season.ts'
 import type { PersonalTicket } from '../lib/personalTickets.ts'
@@ -59,6 +60,7 @@ export default function TicketsPage() {
       {error && <p role="alert" className={ui.warn}>{error.message} Will try again shortly.</p>}
       {!error && unchecked > 0 && <p role="alert" className={ui.warn}>Couldn't check {unchecked} {unchecked === 1 ? 'game' : 'games'}. Will try again shortly.</p>}
       {failed && <p role="alert" className={ui.warn}>Some tickets couldn't be loaded. Reload to try again.</p>}
+      <Sweating />
       {seasons.map(({ season, weeks }) => <Season key={season} season={season} weeks={weeks} donationsIn={donationsIn} open={open} onToggle={toggle} />)}
     </div>
   )
@@ -86,7 +88,7 @@ function Week({ entry, donations, isOpen, onToggle }: { entry: TicketWeek; donat
   const payout = ticket ? ticketPayout(ticket) : null
   const title = <span className={styles.title}><b>{entry.label}</b> <small>{sundayOf(entry)}</small> <BoostTag boost={ticket?.boost} /> <DonationCount count={donations.length} /></span>
   if (!canOpen(entry, donations)) {
-    return <li className={styles.week} data-status={entry.status}><div className={styles.head}>{title}<span className={styles.status}>{weekStatus(entry)}</span></div></li>
+    return <li className={styles.week} data-status={entry.status}><div className={styles.head}>{title}<span className={styles.status}><WeekStatus entry={entry} /></span></div></li>
   }
   const panelId = `ticket-${keyOf(entry)}`
   return (
@@ -94,7 +96,7 @@ function Week({ entry, donations, isOpen, onToggle }: { entry: TicketWeek; donat
       <button type="button" className={styles.head} aria-expanded={isOpen} aria-controls={panelId} onClick={onToggle}>
         {title}
         <PickDots legs={entry.tickets.flatMap(({ legs }) => legs)} />
-        <span className={styles.status}>{weekStatus(entry)}</span>
+        <span className={styles.status}><WeekStatus entry={entry} /></span>
         {payout !== null && <span className={styles.payout}>{entry.status === 'win' ? 'Paid' : 'To win'} {formatMoney(payout)}</span>}
         <svg className={styles.arrow} viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
       </button>

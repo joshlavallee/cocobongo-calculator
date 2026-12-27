@@ -6,14 +6,22 @@
     <meta name="description" content="NFL parlay picks and results for the group." />
     <meta name="color-scheme" content="dark light" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍑</text></svg>" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Coco Bongo" />
+    <meta name="theme-color" content="#10121c" />
     <link rel="preconnect" href="https://site.api.espn.com" crossorigin />
     <link rel="preconnect" href="https://site.web.api.espn.com" crossorigin />
+    <!-- Starts the largest file before the code that asks for it. The number is NFL_FORMAT, and a test keeps them the same. -->
+    <link rel="preload" href="/data/nfl.json?format=5" as="fetch" type="application/json" crossorigin="anonymous" />
     <title>Coco Bongo Calculator</title>
     <script>
       // Runs before the first paint so the saved mode and theme never flashes.
       try {
         document.documentElement.dataset.theme = localStorage.getItem('coco-bongo:theme') === 'light' ? 'light' : 'dark'
         document.documentElement.dataset.look = localStorage.getItem('coco-bongo:look') ?? 'glass'
+        const palette = localStorage.getItem('coco-bongo:palette')
+        if (palette && palette !== 'coco') document.documentElement.dataset.palette = palette
       } catch {
         document.documentElement.dataset.theme = 'dark'
         document.documentElement.dataset.look = 'glass'

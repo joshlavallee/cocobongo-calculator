@@ -162,6 +162,7 @@ export function HeatTip({ id, focus: { prop, line, box, pinned }, beside = false
         <b>{prop.player.name}, {lineText(prop.market, line)}</b>
       </p>
       <p className={ui.muted}>Usually {prop.average.toFixed(1)} {MARKETS[prop.market].unit}. This game: <b>{prop.mean.toFixed(1)}</b>.</p>
+      {prop.bookLine !== null && <p className={ui.muted}>DraftKings line: <b>{prop.bookLine}</b>{prop.openLine ? `, ${prop.bookLine > prop.openLine ? 'up' : 'down'} from ${prop.openLine}` : ''}.</p>}
       {usual !== undefined && <p>In a normal game this is a <b>{formatPercent(usual)}</b> chance. This week it's <b>{formatPercent(chance)}</b>.</p>}
       {reasons.length === 0 ? <p>Nothing about this game changes much.</p> : (
         <ul className={styles.reasons}>

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { eventsToGrade, gradingQuery } from '../api/queries.ts'
-import { livePick, type LivePick } from '../lib/tickets.ts'
+import { eventsToGrade, gradingQuery, inactivesQuery } from '../api/queries.ts'
+import { eventsToConfirm, livePick, type LivePick } from '../lib/tickets.ts'
 import type { Leg } from '../types.ts'
 import { useBotStyleTickets, useBotTickets, useGroupTickets, usePersonalTickets } from './tickets.ts'
 
@@ -35,6 +35,15 @@ export function useAutoGrade() {
 
 /** Only reads what the app's own check found. Dozens of rows use this, and each would otherwise ask ESPN on its own timer. */
 const useLiveGames = () => useQuery({ ...useGrading().query, refetchInterval: false, refetchOnMount: false, refetchOnWindowFocus: false, refetchOnReconnect: false }).data?.live ?? []
+
+/** Whether a placed pick's player has been ruled out of a game that is about to start. */
+export function useIsRuledOut(): (leg: Leg) => boolean {
+  const { tickets: group } = useGroupTickets()
+  const { tickets: personal } = usePersonalTickets()
+  const events = eventsToConfirm([...group, ...personal], useClock())
+  const { data } = useQuery(inactivesQuery(events))
+  return ({ playerId, eventId, result }) => result === 'pending' && playerId !== null && events.includes(eventId ?? '') && data?.has(playerId) === true
+}
 
 /** How a pick is doing while its game is being played. */
 export function useLivePick(): (leg: Leg) => LivePick | null {

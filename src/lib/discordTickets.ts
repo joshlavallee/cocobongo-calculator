@@ -17,6 +17,8 @@ export interface DiscordMessage {
   content: string
   author: { id?: string; username?: string; global_name?: string | null; bot?: boolean }
   attachments: { url: string; filename: string; size: number }[]
+  /** The message this one replies to. */
+  message_reference?: { message_id?: string }
   reactions?: { me: boolean; count?: number; emoji: { name: string | null } }[]
 }
 
@@ -100,7 +102,7 @@ const sortTickets = (tickets: Ticket[]) => tickets.toSorted((first, second) => f
 export const HELP = 'Post a clearer picture, or type the picks: start with a line that says "Ticket week 17", then one pick per line, such as "Derrick Henry 80+ rushing yards".'
 
 export const amountOf = ({ legs, payout, boost }: Ticket) => `${legs.length} ${legs.length === 1 ? 'pick' : 'picks'}${payout === null ? '' : `, to win ${formatMoney(payout)}`}${boost ? ` with a ${boost}% profit boost 🚀` : ''}`
-export const pickLines = ({ legs }: Ticket) => legs.map((leg) => `- ${pickText(leg)}`)
+export const pickLines = ({ legs }: Ticket) => legs.map((leg, index) => `${index + 1}. ${pickText(leg)}`)
 
 /** Everything the site will show, so anyone can spot a misread pick. */
 export function readBack(ticket: Ticket, warnings: string[]): string {
@@ -108,6 +110,6 @@ export function readBack(ticket: Ticket, warnings: string[]): string {
     `**${weekLabel(ticket)} ticket is on the site.** ${amountOf(ticket)}:`,
     ...pickLines(ticket),
     ...warnings.map((warning) => `${PROBLEM} ${warning}`),
-    `If a pick is wrong, post a clearer picture and it replaces this one. ${SITE}#/tickets`,
+    `If a pick is wrong, reply with the right one, such as "pick 2 is 60+ receiving yards". ${SITE}#/tickets`,
   ].join('\n')
 }

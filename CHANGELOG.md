@@ -6,6 +6,27 @@ What the group will notice, newest first. Every night at 10 PM Winnipeg time the
 - An entry is posted once. Editing it later doesn't post it again.
 - Keep an entry under 2,000 characters, Discord's limit. A test checks this.
 
+## 2026-12-27: Pick a look
+
+- 🎨 Four new themes: **Liquid glass**, **Clay**, **Neumorphic** and **Skeuomorphic**, all in dark and light
+- 🌈 Every theme now has its own set of colours to choose from. Find both under the palette button, or in the menu on a phone. Each theme remembers the colours you left it in
+
+## 2026-12-27: Live odds, alerts and a leaderboard
+
+- 📈 Tickets now show their **chance of winning right now**, with a chart of how it swung
+- 🔥 **One pick away** puts a ticket at the top of the page when only one pick is left
+- 🔔 The bot replies to your ticket when it's one pick away, wins or loses, or when a player is ruled out
+- ✏️ Did the bot misread a pick? Reply "pick 2 is 60+ receiving yards" and it fixes it
+- 🏆 **Group** has a season leaderboard: best picker, longest shot, worst beat, and who's most loyal to a bum
+- 💲 Picks say whether Bet365's price was good, fair or bad
+- 🤝 Each game lists picks that help each other, and lines that moved
+- ⬇️ **Best pick in each game** can suggest unders
+- 🎯 Suggested overs are about 2 points lower, because the best-looking picks were falling short
+- 👥 Open any player to compare them with another
+- 📋 **Our Model** has a report card for this season, prop by prop
+- 📱 Add the site to your home screen and it opens like an app, even offline with the last scores
+- 🧭 Shorter menus: Playbook, Our Bot and Our Model are under **Help**, and props are grouped
+
 ## 2026-12-27: Overs, unders and longest plays
 
 - 📏 Two new props: **longest reception** and **longest run**. They're in the heat maps, player pages, Suggested picks and Research, and the bot reads them on your tickets

@@ -1,18 +1,12 @@
 import type { ReactNode } from 'react'
-import { tally } from '../lib/insights.ts'
 import { formatMoney } from '../lib/odds.ts'
 import type { PersonalTicket } from '../lib/personalTickets.ts'
-import { personalPayout, ticketResult } from '../lib/tickets.ts'
-import type { Ticket } from '../types.ts'
+import { personalPayout, shortStatus, ticketResult } from '../lib/tickets.ts'
+import { useClock, useLivePick } from '../state/useAutoGrade.ts'
 import { Confetti } from './Confetti.tsx'
+import { WinChance } from './WinChance.tsx'
 import { PickDots, PickList } from './SeasonWeeks.tsx'
 import styles from '../pages/TicketsPage.module.css'
-
-function statusOf({ legs }: Ticket): string {
-  const result = ticketResult(legs)
-  const { hits, picks } = tally(legs)
-  return result === 'win' ? 'Won' : result === 'push' ? 'Refunded' : picks === 0 ? 'Placed' : `${hits}/${picks} hit`
-}
 
 /** One of someone's own tickets, which opens to its picks. */
 export function PersonalTicketRow({ ticket, title, isOpen, onToggle }: { ticket: PersonalTicket; title: ReactNode; isOpen: boolean; onToggle: () => void }) {
@@ -25,11 +19,11 @@ export function PersonalTicketRow({ ticket, title, isOpen, onToggle }: { ticket:
       <button type="button" className={styles.head} aria-expanded={isOpen} aria-controls={panelId} onClick={onToggle}>
         <span className={styles.title}>{title}</span>
         <PickDots legs={legs} />
-        <span className={styles.status}>{statusOf(ticket)}</span>
+        <span className={styles.status}>{shortStatus(legs, useLivePick(), useClock())}</span>
         {payout !== null && <span className={styles.payout}>{result === 'win' ? 'Paid' : 'To win'} {formatMoney(payout)}</span>}
         <svg className={styles.arrow} viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
       </button>
-      <div id={panelId} hidden={!isOpen} className={styles.panel}>{isOpen && <>{result === 'win' && <Confetti ticketId={id} />}<PickList legs={legs} /></>}</div>
+      <div id={panelId} hidden={!isOpen} className={styles.panel}>{isOpen && <>{result === 'win' && <Confetti ticketId={id} />}<WinChance ticket={ticket} /><PickList legs={legs} /></>}</div>
     </li>
   )
 }

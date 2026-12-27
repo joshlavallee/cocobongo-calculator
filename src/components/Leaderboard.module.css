@@ -1,0 +1,5 @@
+.awards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 0.9rem 1.25rem; }
+.awards li { display: flex; gap: 0.7rem; align-items: flex-start; min-width: 0; }
+.awards li > span { font-size: 1.7rem; line-height: 1.2; }
+.awards small { display: block; color: var(--muted); font-size: 0.78rem; }
+.awards b { font-size: 1.05rem; }

@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { bumsQuery, nflQuery } from '../api/queries.ts'
+import { bumsQuery } from '../api/queries.ts'
 import { BumBadge } from '../components/Bums.tsx'
 import { Breakdown, Misses, Repeats, Safer, Sizes, Standouts, SunkTickets, Tiles } from '../components/InsightSections.tsx'
 import propStyles from '../components/props.module.css'
@@ -9,13 +9,14 @@ import type { LabelTally, NflData } from '../lib/model/nflFile.ts'
 import { formatPercent } from '../lib/odds.ts'
 import { bumScorecard } from '../lib/scorecard.ts'
 import { weekLabel } from '../lib/season.ts'
+import { useFullHistory } from '../state/useFullHistory.ts'
 import { useBotTickets, useGroupTickets } from '../state/tickets.ts'
 import type { Ticket } from '../types.ts'
 import ui from '../ui.module.css'
 
 export default function StatsPage() {
   const { tickets } = useGroupTickets()
-  const { data: nfl } = useQuery({ ...nflQuery, enabled: tickets.length > 0 })
+  const { data: nfl } = useFullHistory(tickets.length > 0)
   const [season, setSeason] = useState('all')
   const seasons = [...new Set(tickets.map((ticket) => ticket.season))].sort((first, second) => second - first)
   const inSeason = season === 'all' ? tickets : tickets.filter((ticket) => String(ticket.season) === season)

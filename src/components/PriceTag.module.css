@@ -1,0 +1,3 @@
+.tag { padding: 0 0.42rem; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); font-size: 0.7rem; font-weight: 600; line-height: 1.6; white-space: nowrap; }
+.tag[data-price='good'] { border-color: color-mix(in oklab, var(--good) 55%, transparent); color: var(--good); }
+.tag[data-price='bad'] { border-color: color-mix(in oklab, var(--bad) 55%, transparent); color: var(--bad); }

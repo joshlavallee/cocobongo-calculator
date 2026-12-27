@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { newTicketsQuery } from './api/queries.ts'
 import { Entrance } from './components/Entrance.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
+import { HELP_PAGES, HelpTabs } from './components/HelpTabs.tsx'
+import { Offline } from './components/Offline.tsx'
 import { LookMenu, LookPicker } from './components/LookPicker.tsx'
 import { MenuDrawer } from './components/MenuDrawer.tsx'
 import { PeachToggle } from './components/PeachToggle.tsx'
@@ -32,15 +34,13 @@ const NAVIGATION = [
   { page: 'personal', label: 'Personal Plops', href: '#/personal' },
   { page: 'bums', label: 'Bums & Bans', href: '#/bums' },
   { page: 'group', label: 'Group', href: '#/group' },
-  { page: 'playbook', label: 'Playbook', href: '#/playbook' },
-  { page: 'bot', label: 'Our Bot', href: '#/bot' },
-  { page: 'model', label: 'Our Model', href: '#/model' },
+  { page: 'help', label: 'Help', href: '#/playbook' },
 ] as const
 
 export function App() {
   const route = useRoute()
   const links = NAVIGATION.map(({ page, label, href }) => (
-    <a key={page} href={href} aria-current={route.page === page ? 'page' : undefined}>
+    <a key={page} href={href} aria-current={route.page === page || (page === 'help' && HELP_PAGES.some((entry) => entry.page === route.page)) ? 'page' : undefined}>
       {label}
     </a>
   ))
@@ -64,6 +64,7 @@ export function App() {
         </div>
       </header>
       <main className={styles.main}>
+        <Offline />
         <ErrorBoundary key={route.page}>
           <Suspense fallback={<p className={ui.muted}>Loading…</p>}>
             <AutoGrade />
@@ -99,10 +100,10 @@ function Page({ route }: { route: Route }) {
     case 'group':
       return <GroupPage />
     case 'bot':
-      return <BotPage section={route.section} />
+      return <><HelpTabs page="bot" /><BotPage section={route.section} /></>
     case 'model':
-      return <ModelPage />
+      return <><HelpTabs page="model" /><ModelPage /></>
     case 'playbook':
-      return <PlaybookPage section={route.section} />
+      return <><HelpTabs page="playbook" /><PlaybookPage section={route.section} /></>
   }
 }

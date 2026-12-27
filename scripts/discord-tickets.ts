@@ -9,19 +9,25 @@ import './nfl/steady.ts'
 import { readFile, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { fetchCurrentScoreboard, fetchWeek } from '../src/api/espn.ts'
+import { fetchCurrentScoreboard, fetchGameResult, fetchInactives, fetchWeek, fetchWhoPlayed } from '../src/api/espn.ts'
+import { ALERT_MARKS, alertsFor } from '../src/lib/alerts.ts'
 import { CHECK_EVERY, type Check } from '../src/lib/checks.ts'
-import { DONE, isFromDiscord, keepPublished, mergePosts, newPosts, picturesOf, sourceFrom, ticketId, type DiscordMessage, type ReadPost, type Reply } from '../src/lib/discordTickets.ts'
+import { DONE, hasMark, isFromDiscord, keepPublished, mergePosts, newPosts, picturesOf, PROBLEM, sourceFrom, ticketId, type DiscordMessage, type ReadPost, type Reply } from '../src/lib/discordTickets.ts'
 import { canDonate, hasMoneyBag, isOutOfDate, mergePersonal, parsePersonal, readBackTo, saysDonation, type Member, type PersonalFile, type PersonalTicket } from '../src/lib/personalTickets.ts'
 import { isTurnCallTime, missingTicketMessage, nextTurnCall, turnCall } from '../src/lib/discord.ts'
-import { unpackNfl, type NflFile } from '../src/lib/model/nflFile.ts'
+import { loadSavedHistory } from './nfl/saved.ts'
 import { DISCORD_ACCOUNTS } from '../src/lib/schedule.ts'
 import { PAGE_BREAK, pricesMatchPayout } from '../src/lib/readSlip.ts'
 import { buildTicket, followMoves, hasMisplaced, planTicket, type PlannedTicket } from '../src/lib/slipTicket.ts'
+import { eventsToConfirm, eventsToGrade, eventsToReview, gradeTicket, livePick, settleByRoster, ticketResult } from '../src/lib/tickets.ts'
 import { parseTicket } from '../src/lib/validate.ts'
 import { watchOpensAt } from '../src/lib/watchTimes.ts'
 import type { Ticket } from '../src/types.ts'
-import { shareCheck, startedBy } from './nfl/checks.ts'
+import { ticketChance } from '../src/lib/live.ts'
+import { applyFixes, correctionsIn, newCorrections } from '../src/lib/corrections.ts'
+import { addSwing, type Swings } from '../src/lib/swings.ts'
+import { refreshChances } from './nfl/chances.ts'
+import { loadSwings, shareCheck, shareSwings, startedBy } from './nfl/checks.ts'
 import { addReaction, findAccount, listMessages, memberKey, openWager, peopleIn, personalChannel, postMessage, removeReaction, sealWager, SEASON_MS, ticketsChannel } from './nfl/discord.ts'
 
 const PUBLISHED = 'https://joshlavallee.github.io/cocobongo-calculator/data'
@@ -76,7 +82,51 @@ async function askForTicket(channel: string, messages: DiscordMessage[]) {
   }
 }
 
+const SWINGS_LAST = 14 * 1440
+let swings: Swings = {}
+
+/** Looks at every ticket in play, and answers its post when it is one pick away, won, dead, or has a player who won't play. */
+async function sendAlerts() {
+  const now = Date.now()
+  const [group, { tickets: personal }] = await Promise.all([publishedTickets(), publishedPersonal()])
+  const minute = Math.floor(now / 60_000)
+  const next: Swings = Object.fromEntries(Object.entries(swings).filter(([, points]) => minute - (points.at(-1)?.[0] ?? 0) < SWINGS_LAST))
+  for (const [channel, tickets] of [[ticketsChannel, group], [personalChannel, personal]] as const) {
+    const recent = tickets.filter((ticket) => isFromDiscord(ticket) && ticket.legs.some(({ kickoff }) => kickoff !== null && Math.abs(Date.parse(kickoff) - now) < 86_400_000))
+    if (!channel || recent.length === 0) continue
+    const games = await Promise.all(eventsToGrade(recent, now).map((eventId) => fetchGameResult(eventId)))
+    const graded = recent.map((ticket) => gradeTicket(ticket, games))
+    const rosters = await Promise.all(eventsToReview(graded).map(async (eventId) => [eventId, await fetchWhoPlayed(eventId)] as const))
+    const inactive = new Set((await Promise.all(eventsToConfirm(recent, now).map((eventId) => fetchInactives(eventId)))).flatMap((ids) => [...ids]))
+    const settled = graded.map((ticket) => settleByRoster(ticket, new Map(rosters)))
+    for (const ticket of settled) {
+      const hasStarted = ticket.legs.some(({ kickoff }) => kickoff !== null && Date.parse(kickoff) <= now)
+      // Nothing moves between games, and a finished ticket has told its story.
+      if (hasStarted && (ticketResult(ticket.legs) === 'pending' || next[ticket.id])) next[ticket.id] = addSwing(next[ticket.id] ?? [], minute, ticketChance(ticket.legs, (leg) => livePick(leg, games)))
+    }
+    const about = settled.map((ticket) => ({
+      ticket, alerts: alertsFor(ticket, (leg) => livePick(leg, games), new Set(ticket.legs.filter(({ playerId }) => playerId !== null && inactive.has(playerId)).map(({ id }) => id)), now),
+    })).filter(({ alerts }) => alerts.length > 0)
+    if (about.length === 0) continue
+    const posts = new Map((await listMessages(channel, now - 7 * 86_400_000)).map((message) => [ticketId(message.id), message]))
+    for (const { ticket, alerts } of about) {
+      const message = posts.get(ticket.id)
+      for (const { kind, text } of message ? alerts : []) {
+        if (hasMark(message!, ALERT_MARKS[kind])) continue
+        // The mark comes first: without it, the same news would go out on every look.
+        await addReaction(channel, message!.id, ALERT_MARKS[kind])
+        await postMessage(channel, `${ALERT_MARKS[kind]} ${text}`, { replyTo: message!.id })
+        console.log(`Sent an alert (${kind}).`)
+      }
+    }
+  }
+  if (JSON.stringify(next) !== JSON.stringify(swings)) await shareSwings(next)
+  swings = next
+}
+
 const MINUTE = 60_000
+/** Scores move faster than posts, so tickets in play are checked more often than the channels. */
+const ALERTS_EVERY = 2 * MINUTE
 /** GitHub's timers can be hours late or skipped, so a run that starts early waits for the games instead of trusting the next one. */
 const WAIT_AHEAD = 720 * MINUTE
 /** GitHub ends a job at 6 hours, so each run starts the next one before that. */
@@ -92,7 +142,7 @@ async function countNew(): Promise<{ count: number; isComplete: boolean }> {
   try {
     if (ticketsChannel) {
       const messages = await listMessages(ticketsChannel, recent)
-      count = newPosts(messages).length
+      count = newPosts(messages).length + newCorrections(messages).length
       // Never from someone's own computer, and never while a post is still waiting to be read.
       if (count === 0 && process.env.GITHUB_ACTIONS) await askForTicket(ticketsChannel, messages)
     }
@@ -103,7 +153,7 @@ async function countNew(): Promise<{ count: number; isComplete: boolean }> {
       const { tickets } = await publishedPersonal()
       const saved = messages.flatMap((message) => tickets.filter(({ id }) => id === ticketId(message.id)).map((ticket) => ({ ticket, message })))
       const donations = donationsIn(messages)
-      count += newPosts(messages).length + saved.filter(({ ticket, message }) => isOutOfDate(ticket, message, isPoolTicket(ticket, message, donations))).length
+      count += newPosts(messages).length + newCorrections(messages).length + saved.filter(({ ticket, message }) => isOutOfDate(ticket, message, isPoolTicket(ticket, message, donations))).length
     }
   } catch (error) { failed(error) }
   return { count, isComplete }
@@ -124,6 +174,7 @@ async function start(workflow: 'site' | 'watch') {
 async function watch() {
   if (!ticketsChannel && !personalChannel) return console.log('Discord tickets are not set up.')
   const end = Date.now() + SHIFT
+  if (process.env.GITHUB_ACTIONS) swings = await loadSwings()
   let wasOpen = false
   let isFirst = true
   while (Date.now() < end) {
@@ -142,7 +193,12 @@ async function watch() {
     wasOpen = isOpen
     isFirst = false
     const next = Math.min(opensAt ?? Infinity, nextTurnCall(now))
-    if (isOpen) await sleep(CHECK_EVERY)
+    if (isOpen) {
+      // Never from someone's own computer, or two of them would answer.
+      for (const until = now + CHECK_EVERY; Date.now() < until; await sleep(Math.min(ALERTS_EVERY, Math.max(0, until - Date.now())))) {
+        if (process.env.GITHUB_ACTIONS) await sendAlerts().catch((error: unknown) => console.warn(reasonOf(error)))
+      }
+    }
     else if (next - now <= WAIT_AHEAD) {
       console.log(`Waiting for ${new Date(next).toISOString().slice(11, 16)} UTC.`)
       await sleep(Math.max(0, Math.min(next, end) - now))
@@ -173,7 +229,7 @@ async function read() {
   // Fails loudly: publishing without the tickets that are already live would remove them.
   const [published, personal] = await Promise.all([publishedTickets(), publishedPersonal()])
   const folder = parseTickets(JSON.parse(await readFile(target, 'utf8'))).filter((ticket) => !isFromDiscord(ticket))
-  const data = unpackNfl(JSON.parse(await readFile(new URL('../public/data/nfl.json', import.meta.url), 'utf8')) as NflFile)
+  const data = await loadSavedHistory()
   const [{ closeReader, PASS_COUNT, scheduleFor, textInPicture }, { settleTicket }] = await Promise.all([import('./nfl/slips.ts'), import('./nfl/settle.ts')])
 
   /** The bet in a post, or why it can't be used. */
@@ -215,6 +271,21 @@ async function read() {
     return checked
   }
 
+  /** Changes picks people corrected in a reply. In the personal channel, only the ticket's owner can. */
+  const correct = async <Kind extends Ticket>(tickets: Kind[], messages: DiscordMessage[], isPersonal: boolean, isOwner: (ticket: Kind, message: DiscordMessage) => boolean): Promise<Kind[]> => {
+    const fixed = [...tickets]
+    for (const { message, postId, fixes } of correctionsIn(messages)) {
+      const isNew = !hasMark(message, DONE, PROBLEM)
+      const index = fixed.findIndex(({ id }) => id === ticketId(postId))
+      const ticket = fixed[index]
+      if (!ticket || hasMark(message, PROBLEM)) continue
+      const answer = isOwner(ticket, message) ? applyFixes(ticket, fixes, data, await fetchWeek(ticket)) : 'only whoever posted this ticket can change it.'
+      if (typeof answer !== 'string') fixed[index] = answer.ticket
+      if (isNew) replies.push({ messageId: message.id, isPersonal, emoji: typeof answer === 'string' ? PROBLEM : DONE, content: typeof answer === 'string' ? `I couldn't change that: ${answer}` : `Fixed: ${answer.changed.join(', and ')}.` })
+    }
+    return fixed
+  }
+
   const readPost: ReadPost = (message) => readBet(message, false)
   const replies: WaitingReply[] = []
 
@@ -224,7 +295,7 @@ async function read() {
       const since = Date.now() - SEASON_MS
       const messages = await listMessages(ticketsChannel, since)
       const merged = await mergePosts(folder, await checkBoosts(published, messages, false), messages, since, readPost)
-      tickets = merged.tickets
+      tickets = await correct(merged.tickets, messages, false, () => true)
       replies.push(...merged.replies.map((answer) => ({ ...answer, isPersonal: false })))
     } catch (error) {
       console.warn(`Discord tickets couldn't be read, so the published ones stay. ${reasonOf(error)}`)
@@ -235,7 +306,7 @@ async function read() {
   let own = personal
   if (personalChannel) {
     try {
-      own = await readPersonal(personalChannel, personal, (message) => readBet(message, true), (saved, messages) => checkBoosts(saved, messages, true), replies)
+      own = await readPersonal(personalChannel, personal, (message) => readBet(message, true), (saved, messages) => checkBoosts(saved, messages, true), (tickets, messages) => correct(tickets, messages, true, ({ owner }, { author }) => author.id !== undefined && memberKey(author.id) === owner), replies)
     } catch (error) {
       console.warn(`Personal tickets couldn't be read, so the published ones stay. ${reasonOf(error)}`)
       isComplete = false
@@ -249,6 +320,10 @@ async function read() {
     const games = hasMisplaced(ticket, data) ? await fetchWeek(ticket).catch(() => []) : []
     return settleTicket(followMoves(ticket, data, games), data.season)
   }
+  /** The published chance is good enough when something here can't be loaded. */
+  const withChances = <Kind extends Ticket>(list: Kind[]) => refreshChances(list, data, Date.now()).catch((error: unknown) => { console.warn(`Chances weren't updated. ${reasonOf(error)}`); return list })
+  tickets = await withChances(tickets)
+  own = { ...own, tickets: await withChances(own.tickets) }
   const settled = (await Promise.all(tickets.map((ticket) => (isFromDiscord(ticket) ? settle(ticket) : { ticket })))).map(({ ticket }) => ticket)
   await writeFile(target, `${JSON.stringify(settled, null, 1)}\n`)
   const settledOwn = await Promise.all(own.tickets.map(async (ticket) => (await settle(ticket)).ticket))
@@ -261,7 +336,8 @@ async function read() {
 /** Everyone's own tickets, and everyone who could post one. */
 async function readPersonal(
   channel: string, published: PersonalFile, readBet: (message: DiscordMessage) => Promise<Bet | string>,
-  checkBoosts: (saved: PersonalTicket[], messages: DiscordMessage[]) => Promise<PersonalTicket[]>, replies: WaitingReply[],
+  checkBoosts: (saved: PersonalTicket[], messages: DiscordMessage[]) => Promise<PersonalTicket[]>,
+  correct: (tickets: PersonalTicket[], messages: DiscordMessage[]) => Promise<PersonalTicket[]>, replies: WaitingReply[],
 ): Promise<PersonalFile> {
   const since = Date.now() - SEASON_MS
   const messages = await listMessages(channel, since)
@@ -312,7 +388,7 @@ async function readPersonal(
   for (const { id, name } of published.members) if (!isComplete || owners.has(id)) known.set(id, name)
   for (const message of messages) if (message.author.id && owners.has(memberKey(message.author.id))) known.set(ownerOf(message).id, ownerOf(message).name)
   for (const [userId, name] of names) known.set(memberKey(userId), name)
-  return { members: [...known].map(([id, name]) => ({ id, name: name.slice(0, 40) })).sort((first, second) => first.name.localeCompare(second.name)), tickets: merged.tickets }
+  return { members: [...known].map(([id, name]) => ({ id, name: name.slice(0, 40) })).sort((first, second) => first.name.localeCompare(second.name)), tickets: await correct(merged.tickets, messages) }
 }
 
 await ({ watch, reply }[process.argv[2] ?? ''] ?? read)()

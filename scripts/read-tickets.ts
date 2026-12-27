@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { unpackNfl, type NflFile } from '../src/lib/model/nflFile.ts'
+import { loadSavedHistory } from './nfl/saved.ts'
 import { PAGE_BREAK } from '../src/lib/readSlip.ts'
 import { weekFromNumber, weekLabel, weekNumber } from '../src/lib/season.ts'
 import { buildTicket, isSameTicket, parseNotes, planTicket, type PlannedTicket, type SlipSource } from '../src/lib/slipTicket.ts'
@@ -65,7 +65,7 @@ async function findSources(): Promise<SlipSource[]> {
   return sources
 }
 
-const data = unpackNfl(JSON.parse(await readFile(path.join(root, 'public/data/nfl.json'), 'utf8')) as NflFile)
+const data = await loadSavedHistory()
 await mkdir(folder, { recursive: true })
 const plans: PlannedTicket[] = []
 const sources = await findSources()

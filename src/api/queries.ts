@@ -2,13 +2,15 @@ import { queryOptions } from '@tanstack/react-query'
 import type { Game, GameResult, Ticket, WeekRef } from '../types.ts'
 import { latestCheck, parseCheck } from '../lib/checks.ts'
 import { unpackBums, type BumFile } from '../lib/bums.ts'
-import { NFL_FORMAT, unpackNfl, type NflFile } from '../lib/model/nflFile.ts'
+import { parseSwings } from '../lib/swings.ts'
+import { NFL_FORMAT, unpackNfl, type NflFile, type OlderFile } from '../lib/model/nflFile.ts'
 import { eventsToGrade, eventsToReview, gradeTicket, settleByRoster } from '../lib/tickets.ts'
 import { botStyleTickets, botTickets, groupTickets, personalTickets } from '../state/groupTickets.ts'
 import {
   fetchBookLines,
   fetchCurrentScoreboard,
   fetchGameResult,
+  fetchInactives,
   fetchInjuries,
   fetchMeetings,
   fetchSchedule,
@@ -94,6 +96,22 @@ export const nflQuery = queryOptions({
   gcTime: Infinity,
 })
 
+/** Games before each player's newest 34, for the pages that look back that far. */
+export const olderQuery = queryOptions({
+  queryKey: ['nfl-older'],
+  queryFn: async ({ signal }) => (await fetchJson(`${import.meta.env.BASE_URL}data/nfl-older.json?format=${NFL_FORMAT}`, signal)) as OlderFile,
+  staleTime: 60 * MINUTE,
+  gcTime: Infinity,
+})
+
+/** How each ticket's chance has moved. The watcher saves it every couple of minutes while games are on. */
+export const swingsQuery = queryOptions({
+  queryKey: ['swings'],
+  queryFn: async ({ signal }) => parseSwings(await fetchJson(`https://raw.githubusercontent.com/joshlavallee/cocobongo-calculator/bot-status/swings.json?at=${Math.floor(Date.now() / (2 * MINUTE))}`, signal).catch(() => null)),
+  refetchInterval: 2 * MINUTE,
+  staleTime: MINUTE,
+})
+
 /** Every wasted chance this season, for the bum labels. */
 export const bumsQuery = queryOptions({
   queryKey: ['bums'],
@@ -173,6 +191,19 @@ export const headToHeadQuery = (game: Game) =>
       return headToHead(meetings.map(({ date }) => date), await Promise.all(meetings.map(({ eventId }) => client.fetchQuery(gameResultQuery(eventId, true)))))
     },
     staleTime: Infinity,
+  })
+
+/** Everyone ruled out of these games. Asked again every few minutes, because the lists come in one team at a time. */
+export const inactivesQuery = (eventIds: string[]) =>
+  queryOptions({
+    queryKey: ['inactives', eventIds],
+    queryFn: async ({ signal }) => {
+      const lists = await Promise.allSettled(eventIds.map((eventId) => fetchInactives(eventId, signal)))
+      return new Set(lists.flatMap((list) => (list.status === 'fulfilled' ? [...list.value] : [])))
+    },
+    enabled: eventIds.length > 0,
+    refetchInterval: 5 * MINUTE,
+    staleTime: 5 * MINUTE,
   })
 
 /** Fetches finished games for unsettled legs, updates the tickets on screen, and reports when it ran. */

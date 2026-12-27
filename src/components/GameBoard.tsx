@@ -4,13 +4,14 @@ import { bumsQuery } from '../api/queries.ts'
 import { goalLineWarnings } from '../lib/goalLine.ts'
 import type { KeyPlayer, TeamNews } from '../lib/model/absences.ts'
 import { impliedTotals, type Prop } from '../lib/model/candidates.ts'
-import { MARKET_IDS, MARKETS, type MarketId } from '../lib/model/markets.ts'
+import { MARKETS, PROP_GROUPS, type MarketId } from '../lib/model/markets.ts'
 import type { Game, GameTeam, KickoffWeather } from '../types.ts'
 import { BumsInGame } from './Bums.tsx'
 import { ChartTitle } from './ChartTitle.tsx'
 import { GameFacts } from './Conditions.tsx'
 import { HeatGrid, HeatLegend } from './HeatGrid.tsx'
 import { matchColours } from './teamColours.ts'
+import { LineMoves, Pairs } from './Pairs.tsx'
 import { InjuryTag } from './InjuryTag.tsx'
 import { shortStatus } from '../lib/describe.ts'
 import { smallLogo } from './logo.ts'
@@ -74,6 +75,8 @@ export function GameBoard({ game, props, isShown, isLoading, weather, weatherLoa
           <HeatLegend />
         </section>
       )}
+      {upcoming && <Pairs props={props.filter(isShown)} onOpen={onOpen} />}
+      {upcoming && <LineMoves props={props} onOpen={onOpen} />}
       <section className={styles.section}>
         {upcoming && <div><button type="button" className={ui.button} aria-expanded={showRecap} onClick={() => setShowRecap(!showRecap)}>Previous Meetings</button></div>}
         {(!upcoming || showRecap) && <Suspense fallback={<p className={ui.muted}>Loading…</p>}><GameRecap game={game} /></Suspense>}
@@ -127,9 +130,17 @@ function Matchup({ game }: { game: Game }) {
 export const roleOf = ({ player, lineup, mean, market }: Prop) => `${player.position}${lineup.receiverRank && lineup.receiverRank <= 3 ? lineup.receiverRank : ''} · expect ${mean.toFixed(mean < 10 ? 1 : 0)}${market === 'td' ? ' TD' : ''}`
 
 export function MarketTabs({ market, onMarket }: { market: MarketId; onMarket: (market: MarketId) => void }) {
+  const options = PROP_GROUPS.find(({ markets }) => markets.includes(market))?.markets ?? []
   return (
-    <div className={propStyles.segments} role="group" aria-label="Prop">
-      {MARKET_IDS.map((id) => <button key={id} type="button" aria-pressed={id === market} onClick={() => onMarket(id)}>{MARKETS[id].short}</button>)}
+    <div className={ui.row}>
+      <div className={propStyles.segments} role="group" aria-label="Kind of prop">
+        {PROP_GROUPS.map(({ label, markets }) => <button key={label} type="button" aria-pressed={markets.includes(market)} onClick={() => { if (!markets.includes(market)) onMarket(markets[0]!) }}>{label}</button>)}
+      </div>
+      {options.length > 1 && (
+        <div className={propStyles.segments} role="group" aria-label="Prop">
+          {options.map((id) => <button key={id} type="button" aria-pressed={id === market} onClick={() => onMarket(id)}>{MARKETS[id].short}</button>)}
+        </div>
+      )}
     </div>
   )
 }

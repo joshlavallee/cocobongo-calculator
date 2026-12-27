@@ -96,6 +96,24 @@ export function progressOf(legs: Leg[], liveOf: (leg: Leg) => LivePick | null, n
   return { hits: legs.filter(isHit).length, playing: waiting.length - notStarted, missed: legs.filter(isMissed).length, notStarted, refunded: legs.filter(({ result }) => result === 'void').length }
 }
 
+/** The only pick still open once every other one is in. Null when there is more to wait for, or a miss. Refunds don't count. */
+export function lastPick(legs: Leg[], liveOf: (leg: Leg) => LivePick | null): Leg | null {
+  const counted = legs.filter(({ result }) => result !== 'void')
+  const open = counted.filter((leg) => leg.result !== 'hit' && liveOf(leg)?.reached !== true)
+  const [last] = open
+  return counted.length > 1 && open.length === 1 && last?.result === 'pending' && liveOf(last)?.isLost !== true ? last : null
+}
+
+/** A few words on a ticket: "Won", "3/6 hit", or "In progress" until the first pick is settled either way. */
+export function shortStatus(legs: Leg[], liveOf: (leg: Leg) => LivePick | null, now: number): string {
+  const result = ticketResult(legs)
+  if (result === 'win') return 'Won'
+  if (result === 'push') return 'Refunded'
+  const { hits, playing, missed, refunded } = progressOf(legs, liveOf, now)
+  if (hits + missed > 0) return `${hits}/${legs.length - refunded} hit`
+  return playing > 0 ? 'In progress' : 'Placed'
+}
+
 export function gradeTicket<Kind extends Ticket>(ticket: Kind, games: GameResult[]): Kind {
   return {
     ...ticket,
@@ -146,6 +164,14 @@ export function refundEarlyExits<Kind extends Ticket>(ticket: Kind, exitOf: (pla
     }),
   }
 }
+
+/** From two hours before kickoff, when teams name who won't play, until the game starts. */
+const NAMED = 2 * 3_600_000
+export const eventsToConfirm = (tickets: Ticket[], now: number): string[] =>
+  [...new Set(tickets.flatMap(({ legs }) => legs.flatMap(({ result, playerId, eventId, kickoff }) => {
+    const ahead = kickoff === null ? 0 : Date.parse(kickoff) - now
+    return result === 'pending' && playerId !== null && eventId !== null && ahead > 0 && ahead <= NAMED ? [eventId] : []
+  })))].sort()
 
 /** Games worth checking: kicked off, with at least one leg still waiting on an automatic result. */
 export function eventsToGrade(tickets: Ticket[], now: number): string[] {

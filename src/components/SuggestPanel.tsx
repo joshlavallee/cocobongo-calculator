@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import type { Prop } from '../lib/model/candidates.ts'
 import { MARKET_IDS, MARKETS, type MarketId } from '../lib/model/markets.ts'
-import { bestPicks, STYLES, type Style } from '../lib/model/suggest.ts'
+import { bestPicks, STYLES, type Side, type Style } from '../lib/model/suggest.ts'
 import { lineText } from '../lib/describe.ts'
 import { heatOf } from '../lib/explain.ts'
 import { formatPercent } from '../lib/odds.ts'
@@ -27,7 +27,8 @@ interface SuggestPanelProps {
 }
 
 export function SuggestPanel({ games, style, onStyle, markets, onMarkets, onOpen }: SuggestPanelProps) {
-  const picks = bestPicks(games, STYLES[style].target, markets)
+  const [side, setSide] = useState<Side>('over')
+  const picks = bestPicks(games, style, markets, side)
   const expected = picks.reduce((sum, { chance }) => sum + chance, 0)
 
   const toggleMarket = (id: MarketId) => {
@@ -50,6 +51,12 @@ export function SuggestPanel({ games, style, onStyle, markets, onMarkets, onOpen
             {STYLE_IDS.map((id) => <button key={id} type="button" aria-pressed={style === id} onClick={() => onStyle(id)}>{STYLES[id].label} {STYLES[id].target * 100}%</button>)}
           </div>
         </div>
+        <div className={ui.tight}>
+          <span className={ui.muted}>To go</span>
+          <div className={styles.segments} role="group" aria-label="Over or under">
+            {(['over', 'under'] as const).map((id) => <button key={id} type="button" aria-pressed={side === id} onClick={() => setSide(id)}>{id === 'over' ? 'Over' : 'Under'}</button>)}
+          </div>
+        </div>
       </div>
       <div className={ui.row} role="group" aria-label="Props to use">
         {MARKET_IDS.map((id) => (
@@ -63,13 +70,13 @@ export function SuggestPanel({ games, style, onStyle, markets, onMarkets, onOpen
               <li key={prop.key} className={styles.row} style={{ gridTemplateColumns: 'minmax(0, 1fr) auto' }}>
                 <button type="button" className={styles.open} onClick={() => onOpen(prop, line)}>
                   <span className={styles.name}>{prop.player.name} <BumTag playerId={prop.player.id} tip="inButton" /> <DueTag due={prop.due} market={prop.market} tip="inButton" /> <small>{prop.game.away.abbreviation} at {prop.game.home.abbreviation}</small></span>
-                  <span className={styles.prop}>{lineText(prop.market, line)}</span>
+                  <span className={styles.prop}>{lineText(prop.market, line, side === 'under')}</span>
                 </button>
                 <span className={heatStyles.chip} data-heat={heatOf(legChance).level}>{formatPercent(legChance)}</span>
               </li>
             ))}
           </ul>
-          <p className={ui.muted}>About {Math.round(expected)} of {picks.length} should hit.</p>
+          <p className={ui.muted}>About {Math.round(expected)} of {picks.length} should hit. {side === 'over' ? 'These chances sit about 2 points under the heat maps, because the best-looking picks have fallen short by that much.' : 'Touchdowns are left out, because Bet365 has no price for not scoring.'}</p>
         </>
       )}
     </section>

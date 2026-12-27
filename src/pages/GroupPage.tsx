@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { currentScoreboardQuery } from '../api/queries.ts'
+import { Leaderboard } from '../components/Leaderboard.tsx'
+import { LAST_WEEK, weekNumber } from '../lib/season.ts'
 import { isSharedWeek, PLACING } from '../lib/schedule.ts'
 import styles from './GroupPage.module.css'
 import ui from '../ui.module.css'
@@ -11,10 +13,11 @@ export default function GroupPage() {
   const seasons = Object.keys(PLACING).map(Number).sort((first, second) => second - first)
   return (
     <div className={ui.stack}>
-      <h2>Who places the bet</h2>
+      <h2>Group</h2>
+      <Leaderboard current={current && { season: current.season, isOver: weekNumber(current) >= LAST_WEEK && scoreboard.games.length > 0 && scoreboard.games.every(({ completed }) => completed) }} />
       {seasons.map((season) => (
         <section key={season} className={`${ui.card} ${ui.tight}`}>
-          <h3>{season}</h3>
+          <h3>Who places the bet, {season}</h3>
           <ol className={styles.weeks}>
             {PLACING[season]!.map((name, index) => {
               const isNow = current?.season === season && current.seasonType === 2 && current.week === index + 1

@@ -1,7 +1,7 @@
 import { formatMoney } from '../lib/odds.ts'
 import type { TicketWeek } from '../lib/season.ts'
 import { recapOf } from '../lib/recap.ts'
-import { progressOf, ticketPayout } from '../lib/tickets.ts'
+import { progressOf, shortStatus, ticketPayout } from '../lib/tickets.ts'
 import { useGroupTickets } from '../state/tickets.ts'
 import type { LivePick } from '../lib/tickets.ts'
 import { useClock, useLivePick } from '../state/useAutoGrade.ts'
@@ -9,6 +9,7 @@ import { BoostTag } from './BoostTag.tsx'
 import { Confetti } from './Confetti.tsx'
 import type { CSSProperties } from 'react'
 import type { Leg } from '../types.ts'
+import { WinChance } from './WinChance.tsx'
 import { PickResult } from './PickResult.tsx'
 import styles from './SeasonWeeks.module.css'
 import ui from '../ui.module.css'
@@ -17,11 +18,10 @@ const sundayFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'nu
 export const sundayOf = ({ sunday }: Pick<TicketWeek, 'sunday'>) => `Sunday, ${sundayFormat.format(sunday)}`
 
 /** The short line under a week: "4/8 hit", "Not found". */
-export function weekStatus({ status, hits, settled }: TicketWeek): string {
+export function WeekStatus({ entry: { status, tickets } }: { entry: TicketWeek }) {
+  const [liveOf, now] = [useLivePick(), useClock()]
   if (status === 'missing') return 'No ticket'
-  if (status === 'due') return 'On Deck'
-  if (status === 'pending' && settled === 0) return 'Placed'
-  return status === 'win' ? 'Won' : `${hits}/${settled} hit`
+  return status === 'due' ? 'On Deck' : shortStatus(tickets.flatMap(({ legs }) => legs), liveOf, now)
 }
 
 /** While a game is on, a pick that is already there counts as hit, and an under already passed as missed. */
@@ -75,6 +75,7 @@ export function WeekTicket({ entry, showsPayout = true, highlighted = [] }: { en
           </span>{' '}
           <BoostTag boost={ticket.boost} />
         </p>
+        <WinChance ticket={ticket} />
         {entry.status === 'win' && <Confetti ticketId={ticket.id} />}
         <PickList legs={ticket.legs} highlighted={highlighted} />
       </div>

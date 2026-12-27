@@ -30,7 +30,9 @@ Choose a game for its kickoff, weather, betting line and who is missing, and who
 
 Once games start, **our ticket updates live**: how far each pick has got, how far it has to go, and the time left in the game. It checks every 30 seconds while the page is open.
 
-**Best pick in each game** finds the strongest prop at the risk you choose. **Tune the algorithm** sets how much each factor counts.
+A ticket's **chance of winning** follows the games, with a chart of its swings. `src/lib/live.ts` works out each pick from the score and the clock, and `src/lib/model/links.ts` allows for picks that rise and fall together. When one pick is left, the ticket moves to the top under **One pick away**. Each pick also says whether Bet365's price was good, fair or bad for its chance.
+
+**Best pick in each game** finds the strongest over or under at the risk you choose. Each game also lists picks that help each other and lines that moved. Open a player to compare them with another. **Tune the algorithm** sets how much each factor counts.
 
 **⏰ DUE** marks a steady player who has gone quiet for three games with the same workload. It is information, not a tip: `src/lib/due.ts` holds the rule and how often such slumps ended.
 
@@ -58,9 +60,15 @@ Names players who blew a chance they should have taken: an end zone drop, two fa
 
 ### Group and Playbook
 
-**Personal Plops** shows everyone's own tickets from Discord, one person at a time, with their stats and habits beside the group's. **Group** lists who places the bet each week. **Our Bot** explains how to post tickets on Discord. **Playbook** explains how to read every chart, using made-up examples. **Our Model** shows how the chances are made, how good they are and what was tested. The info button beside each chart opens the same explanation.
+**Personal Plops** shows everyone's own tickets from Discord, one person at a time, with their stats and habits beside the group's. **Group** has the season's leaderboard and awards, and lists who places the bet each week. The next three are under **Help** in the menu. **Our Bot** explains how to post tickets on Discord. **Playbook** explains how to read every chart, using made-up examples. **Our Model** shows how the chances are made, how good they are and what was tested. The info button beside each chart opens the same explanation.
+
+### Themes
+
+Seven themes, each in dark and light with its own list of colours: glass, liquid glass, clay, neumorphic, skeuomorphic, paper and classic. Shapes and shadows are in `src/themes.css`, colours in `src/palettes.css`, and which goes with which in `src/state/look.ts`. The four newest follow setproduct.com's design guides, with darker text where the guides' own colours were too faint to read.
 
 ### On a phone
+
+Add it to the home screen to open it like an app. `public/sw.js` keeps the last pages, player history and scores for when there's no connection.
 
 <img src="docs/screenshots/phone.webp" alt="This Week on a phone, and the menu in the dark and light themes" width="900">
 
@@ -106,13 +114,15 @@ The site updates a few minutes later. In the repository's settings, Pages must h
 
 ## Discord
 
-One bot does five jobs. None runs until it is set up.
+One bot does seven jobs. None runs until it is set up.
 
 - **Collects ideas.** Messages in the updates channel that start with `Idea:` become GitHub issues with the `idea` label, every night before the update goes out. Open ones are the queue. Add the `planned` label to accept one. Close it as completed once it ships, or as not planned to discard it. The bot shows each step on the Discord message (💡 🛠️ ✅ ❌) the next time it runs.
 - **Posts what's new.** Add an entry to `CHANGELOG.md` with each change people will notice. At 10 PM Winnipeg time, `.github/workflows/updates.yml` posts the entries that aren't in the updates channel yet (`DISCORD_UPDATES_CHANNEL`). Run that workflow by hand to post sooner.
 - **Reads the group's ticket.** In Bet365, open the ticket under My Bets, tap Share and send it to the tickets channel. From an hour before a game until it ends, on any day, `.github/workflows/watch.yml` looks for new posts every 10 minutes. The daily publish catches the rest. GitHub's timers can be hours late, so the watcher wakes every half hour, waits when a game or the Sunday call is less than 12 hours away, does its own timing, and starts its own next run. Once the site is updated, the bot marks the post ✅ and replies with every pick it read, or marks it ⚠️ and says why it couldn't. On Sunday at 10 AM Winnipeg time it tags whoever's turn it is to place the ticket, unless it is already in. If there is still no ticket by 1:15 PM, it asks once more. Who gets tagged is in `DISCORD_ACCOUNTS` in `src/lib/schedule.ts`. Those keys are made with the bot's token, so after a token reset it goes by display name until they are updated.
 - **Says when it last looked.** Every check notes its time and what started it, on the `bot-status` branch (`check.json`) or with the published site. The site shows the newest of the two, and works out the next one in `src/lib/checks.ts`. Change that file when a workflow's timing changes.
 - **Reads everyone's own tickets** from a second channel, on the same schedule. See [Personal tickets](#personal-tickets).
+- **Follows tickets.** While games are on, the watcher replies to a ticket once when it is one pick away, wins, loses, or has a player ruled out. The emoji it leaves on the post is how it remembers. It also saves each ticket's chance to `swings.json` on the `bot-status` branch, for the chart.
+- **Says when it's in trouble.** If a publish, the watcher or the nightly update fails, it messages Josh, at most once every three hours (`scripts/report-trouble.ts`).
 - **Posts messages.** The bot ticket on Sunday mornings, and the week's results on Tuesdays.
 
 How tickets in the channel work:
@@ -128,7 +138,7 @@ How tickets in the channel work:
 
 ### Personal tickets
 
-- Every post is a ticket of its own, at any stake. To fix one, delete the post and post a clearer picture.
+- Every post is a ticket of its own, at any stake. To fix one, its owner replies with the pick's number and the right prop, such as "pick 2 is 60+ receiving yards". The reply has to stay, because each publish reads it again. In the group's channel anyone can fix a pick.
 - Tickets belong to the Discord account that posted them, so they survive a change of name. The site shows the server's display name.
 - `public/data/personal.json` is made at each publish and never committed, because it holds people's names. It has a scrambled key for each account, made with the bot's token, instead of the Discord ID. Resetting the token changes the keys: tickets from the last 200 days move to the new ones by themselves, and older ones don't.
 - Everyone the private channel was shared with is listed, by name or through a role, even without a ticket. The server's owner and administrators can open every channel, so they are only listed if they were added too, or once they have a ticket. Discord only allows that when **Server Members Intent** is on. Without it, people appear once they have written something there.

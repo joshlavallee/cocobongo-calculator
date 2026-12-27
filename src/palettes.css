@@ -1,0 +1,60 @@
+/*
+ * Colours, chosen separately from the theme. No data-palette means Coco Bongo, whose colours are in :root and themes.css.
+ * linen, soft, clear and clay-* come from the setproduct.com guides for the themes that use them. The rest are ours.
+ * The guides give few dark colours, so those are ours too, except soft's.
+ */
+:root[data-palette] {
+  --cyan: var(--water);
+  --on-tint: oklch(from var(--primary) 0.89 0.06 h);
+  --heat-2: oklch(from var(--primary) 0.37 0.06 h);
+  --heat-3: oklch(from var(--primary) 0.45 0.09 h);
+  --heat-4: oklch(from var(--primary) 0.54 0.12 h);
+  --heat-5: oklch(from var(--primary) 0.74 0.13 h);
+  --heat-6: oklch(from var(--primary) 0.89 0.07 h);
+  --range: oklch(from var(--primary) 0.5 0.07 h);
+}
+:root[data-palette][data-theme='light'] {
+  --on-tint: oklch(from var(--primary) 0.38 0.12 h);
+  --heat-2: oklch(from var(--primary) 0.9 0.04 h);
+  --heat-3: oklch(from var(--primary) 0.82 0.07 h);
+  --heat-4: oklch(from var(--primary) 0.72 0.1 h);
+  --heat-5: oklch(from var(--primary) 0.48 0.13 h);
+  --heat-6: oklch(from var(--primary) 0.34 0.11 h);
+  --range: oklch(from var(--primary) 0.83 0.06 h);
+}
+
+:root[data-palette='splash'] { --primary: #6cc3f0; --on-primary: #0c1a24; --water: #7fd0f7; --pink: #5fd6c0; --peach: #a5b8ff; --page: #0f1a24; --card: #182733; --raised: #223543; --border: #3b5868; --text: #f2f8fc; --muted: #a9c1d0; }
+:root[data-palette='splash'][data-theme='light'] { --primary: #1c6794; --on-primary: #fff; --water: #155f8a; --pink: #0f6b5d; --peach: #4a57b8; --page: #e6f3fa; --card: #fff; --raised: #e9f2f8; --border: #b5cedd; --text: #1c2b36; --muted: #465e6f; }
+:root[data-palette='sunset'] { --primary: #ff9f7a; --on-primary: #2b1410; --water: #ffc39f; --pink: #ff7fae; --peach: #ffd08a; --page: #231619; --card: #302024; --raised: #40292e; --border: #64444a; --text: #fdf4f0; --muted: #d8b9b4; }
+:root[data-palette='sunset'][data-theme='light'] { --primary: #a8452b; --on-primary: #fff; --water: #9a3f27; --pink: #a82759; --peach: #8a5a00; --page: #fdf0ea; --card: #fff; --raised: #faece6; --border: #e2c4b8; --text: #35211f; --muted: #6f4f48; }
+:root[data-palette='turf'] { --primary: #7fd69a; --on-primary: #0d1c13; --water: #94e0ac; --pink: #e5d27a; --peach: #8fd0c0; --page: #101c16; --card: #19291f; --raised: #24392c; --border: #3e5c4a; --text: #f1f8f3; --muted: #abc6b4; }
+:root[data-palette='turf'][data-theme='light'] { --primary: #226b40; --on-primary: #fff; --water: #1f6440; --pink: #7a6200; --peach: #1c6b5c; --page: #ebf5ee; --card: #fff; --raised: #e8f2ea; --border: #b9d1c1; --text: #1d2d23; --muted: #46604f; }
+
+/* Skeuomorphism guide: linen, stitching and a green enamel button. */
+:root[data-palette='linen'] { --primary: #4fbd8c; --action: linear-gradient(#267f59, #1f6f4d); --on-primary: #fff; --water: #7fd3ab; --pink: #d9a86c; --peach: #b9ae9c; --page: #211e1a; --card: #2e2a25; --raised: #3a352f; --border: #8a8379; --text: #f4f0e9; --muted: #c2b8a8; }
+:root[data-palette='linen'][data-theme='light'] { --primary: #267f59; --water: #1f6f4d; --pink: #8a5a24; --peach: #8a8379; --page: #e4ded4; --card: #f6f3ee; --raised: #ebe5db; --border: #8a8379; --text: #35312a; --muted: #5f5b53; }
+
+/* Neumorphism guide: one soft grey for the page and everything on it. */
+:root[data-palette='soft'] { --primary: #5b7cfa; --on-primary: #0b1020; --water: #9db2ff; --pink: #b7a4f5; --peach: #8fc6e8; --page: #2a2d32; --card: #2a2d32; --raised: #34383e; --border: #555b65; --text: #f1f3f6; --muted: #bcc3ce; --soft-light: #34383e; --soft-dark: #1c1e21; }
+/* The guide's #5b7cfa is a touch too faint for thin bars on its light grey, so this is slightly deeper. */
+:root[data-palette='soft'][data-theme='light'] { --primary: #5475f6; --water: #2f4bb5; --pink: #5b3fa8; --peach: #1f6488; --page: #e0e5ec; --card: #e0e5ec; --raised: #d6dce5; --border: #a3b1c6; --text: #1f2733; --muted: #3c4658; --soft-light: #fff; --soft-dark: #a3b1c6; }
+
+/* Glass guide: white at 12%, with a white edge at 25%. */
+:root[data-palette='clear'] { --primary: #a9c4ff; --on-primary: #14161a; --water: #b8d0ee; --pink: #c9c3e6; --peach: #d8cfc6; --page: #14161a; --card: #23262c; --raised: rgb(255 255 255 / 0.12); --border: rgb(255 255 255 / 0.4); --text: #f7f8fa; --muted: #bcc3cf; }
+:root[data-palette='clear'][data-theme='light'] { --primary: #3f5f9f; --on-primary: #fff; --water: #35568f; --pink: #594f86; --peach: #6b5c4d; --page: #e9edf2; --card: #fff; --raised: rgb(60 80 120 / 0.1); --border: #b4bdcb; --text: #23272f; --muted: #4c5564; }
+
+/* Claymorphism guide: six coloured clays and one coral button. White on that coral is too faint to read, so its label is dark. */
+:root[data-palette='clay-lavender'] { --clay: #b8a6ff; }
+:root[data-palette='clay-sky'] { --clay: #9ec9f0; }
+:root[data-palette='clay-mint'] { --clay: #7dd4a8; }
+:root[data-palette='clay-peach'] { --clay: #ffb59e; }
+:root[data-palette='clay-pink'] { --clay: #f5b8d0; }
+:root[data-palette='clay-lemon'] { --clay: #f5d77a; }
+:root[data-palette^='clay-'] {
+  --primary: var(--clay); --action: #ff7a6b; --on-primary: #2e2a3f; --water: var(--clay); --pink: #f5b8d0; --peach: #ffb59e; --text: #f7f5fb;
+  --page: oklch(from var(--clay) 0.21 0.03 h); --card: oklch(from var(--clay) 0.31 0.045 h); --raised: oklch(from var(--clay) 0.39 0.055 h); --border: oklch(from var(--clay) 0.5 0.06 h); --muted: oklch(from var(--clay) 0.82 0.035 h);
+}
+:root[data-palette^='clay-'][data-theme='light'] {
+  --primary: oklch(from var(--clay) 0.5 0.14 h); --water: oklch(from var(--clay) 0.42 0.12 h); --pink: #a03468; --peach: #a5452c; --text: #2e2a3f;
+  --page: oklch(from var(--clay) 0.97 0.012 h); --card: color-mix(in oklab, var(--clay) 30%, #fff); --raised: color-mix(in oklab, var(--clay) 62%, #fff); --border: oklch(from var(--clay) 0.72 0.09 h); --muted: #544e69;
+}

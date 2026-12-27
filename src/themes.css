@@ -5,6 +5,8 @@
  *   --sheet    a picture on top of that colour     --lift      a card's shadow
  *   --backdrop a still picture behind the page     --ruling    one that scrolls with it
  *   --inset    behind heat maps, whose names stay put while the numbers slide under them
+ *   --control, --control-lift, --press, --well   buttons, their shadow, the same pressed in, and sunken boxes such as inputs
+ * Its colours come from palettes.css. The few colours here are for our own palette, Coco Bongo.
  */
 :root {
   /* From the plop: the water, the peach, and all three together. */
@@ -16,6 +18,12 @@
   --lift: none;
   --ruling: none;
   --inset: transparent;
+  --card-edge: var(--line);
+  --control: var(--raised);
+  --control-lift: none;
+  --press: none;
+  --well: none;
+  --action: var(--primary);
   --glow: 9%;
   --backdrop: radial-gradient(48rem 26rem at 0 0, color-mix(in oklab, var(--water) var(--glow), transparent), transparent), radial-gradient(48rem 26rem at 100% 0, color-mix(in oklab, var(--peach) var(--glow), transparent), transparent);
 }
@@ -32,7 +40,7 @@ main h2:not(summary h2, dialog h2)::after { content: ''; display: block; width: 
   --raised: #30343b;
   --border: #474d57;
   --rule: rgb(140 190 230 / 0.1);
-  --margin: rgb(255 121 198 / 0.42);
+  --margin: color-mix(in srgb, var(--pink) 42%, transparent);
   --radius: 5px;
   --radius-inner: 4px;
   --backdrop: none;
@@ -48,26 +56,33 @@ main h2:not(summary h2, dialog h2)::after { content: ''; display: block; width: 
   --border: #cfc6b2;
   --muted: #55597a;
   --rule: rgb(47 134 192 / 0.17);
-  --margin: rgb(214 64 120 / 0.45);
+  --margin: color-mix(in srgb, var(--pink) 45%, transparent);
   --lift: 0 1px 2px rgb(90 70 30 / 0.18), 0 6px 16px rgb(90 70 30 / 0.1);
   --ruling: repeating-linear-gradient(transparent 0 27px, rgb(47 134 192 / 0.07) 27px 28px);
 }
 :root[data-look='paper'] main :is(h2, h3) { font-family: Noteworthy, 'Bradley Hand', 'Segoe Print', 'Comic Neue', cursive; font-weight: 700; letter-spacing: 0; }
 
-/* Glass: see-through cards over the plop's colours. No blur on the cards, which would be slow and trap the pop-ups inside them. */
-:root[data-look='glass'] {
+/* Glass: see-through cards over the palette's colours. No blur on the cards, which would be slow and trap the pop-ups inside them. */
+:root[data-look='glass'], :root[data-look='liquid'] {
+  --surface: color-mix(in srgb, var(--card) 62%, transparent);
+  --inset: var(--card);
+  --radius: 22px;
+  --radius-inner: 14px;
+  --glass-glow: 30%;
+  --lift: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 10px 30px rgb(0 0 0 / 0.25);
+  --backdrop: radial-gradient(60vmax 50vmax at 0 8%, color-mix(in srgb, var(--water) var(--glass-glow), transparent), transparent 70%), radial-gradient(55vmax 50vmax at 100% 30%, color-mix(in srgb, var(--pink) calc(var(--glass-glow) * 0.75), transparent), transparent 70%), radial-gradient(60vmax 45vmax at 35% 105%, color-mix(in srgb, var(--peach) calc(var(--glass-glow) * 0.65), transparent), transparent 70%);
+}
+:root:is([data-look='glass'], [data-look='liquid'])[data-theme='light'] { --glass-glow: 26%; --lift: inset 0 1px 0 #fff, 0 10px 28px rgb(70 90 150 / 0.13); }
+:root:is([data-look='glass'], [data-look='liquid']):not([data-palette]) {
   --page: #10121c;
   --card: #1f2233;
   --raised: rgb(170 185 255 / 0.12);
   --border: #59607f;
   --surface: rgb(38 42 64 / 0.6);
   --inset: rgb(31 34 51);
-  --radius: 22px;
-  --radius-inner: 14px;
-  --lift: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 10px 30px rgb(0 0 0 / 0.25);
   --backdrop: radial-gradient(60vmax 50vmax at 0 8%, rgb(60 150 215 / 0.32), transparent 70%), radial-gradient(55vmax 50vmax at 100% 30%, rgb(214 80 160 / 0.25), transparent 70%), radial-gradient(60vmax 45vmax at 35% 105%, rgb(240 140 95 / 0.2), transparent 70%);
 }
-:root[data-look='glass'][data-theme='light'] {
+:root:is([data-look='glass'], [data-look='liquid']):not([data-palette])[data-theme='light'] {
   --page: #eaf2fb;
   --muted: #465077;
   --pink: #a52377;
@@ -78,6 +93,98 @@ main h2:not(summary h2, dialog h2)::after { content: ''; display: block; width: 
   --border: #b3bfda;
   --surface: rgb(255 255 255 / 0.66);
   --inset: rgb(251 252 255);
-  --lift: inset 0 1px 0 #fff, 0 10px 28px rgb(70 90 150 / 0.13);
   --backdrop: radial-gradient(60vmax 50vmax at 0 8%, rgb(108 195 240 / 0.46), transparent 70%), radial-gradient(55vmax 50vmax at 100% 30%, rgb(255 121 198 / 0.26), transparent 70%), radial-gradient(60vmax 45vmax at 35% 105%, rgb(255 180 143 / 0.42), transparent 70%);
+}
+
+/* Liquid glass: thicker and clearer than glass, with light caught along the rim. The header and menus bend what's behind them; the cards only look like they do. */
+:root[data-look='liquid'] {
+  --surface: color-mix(in srgb, var(--card) 44%, transparent);
+  --radius: 30px;
+  --radius-inner: 18px;
+  --glass-glow: 40%;
+  --card-edge: rgb(255 255 255 / 0.16);
+  --rim: inset 1.5px 1.5px 1px -0.5px rgb(255 255 255 / 0.55), inset -1.5px -1.5px 1px -0.5px rgb(255 255 255 / 0.28), inset 0 0 14px rgb(255 255 255 / 0.07);
+  --lift: var(--rim), 0 14px 34px rgb(0 0 0 / 0.3);
+  --sheet: linear-gradient(135deg, rgb(255 255 255 / 0.11), transparent 32% 74%, rgb(255 255 255 / 0.06));
+  --control-lift: var(--rim), 0 2px 6px rgb(0 0 0 / 0.18);
+  --press: inset 0 2px 8px rgb(0 0 0 / 0.3), inset 0 0 0 1px rgb(255 255 255 / 0.2);
+}
+:root[data-look='liquid']:not([data-palette]) { --surface: rgb(38 42 64 / 0.46); }
+:root[data-look='liquid'][data-theme='light'] {
+  --surface: rgb(255 255 255 / 0.52);
+  --glass-glow: 34%;
+  --card-edge: rgb(255 255 255 / 0.75);
+  --rim: inset 1.5px 1.5px 1px -0.5px #fff, inset -1.5px -1.5px 1px -0.5px rgb(255 255 255 / 0.85), inset 0 0 0 0.5px rgb(60 80 130 / 0.16);
+  --lift: var(--rim), 0 14px 32px rgb(50 70 120 / 0.16);
+  --control-lift: var(--rim), 0 2px 6px rgb(50 70 120 / 0.14);
+  --press: inset 0 2px 6px rgb(50 70 120 / 0.25);
+}
+@media (prefers-reduced-transparency: reduce) { :root:is([data-look='glass'], [data-look='liquid']) { --surface: var(--card) !important; --backdrop: none !important; } }
+
+/* Skeuomorphism: linen with a faint grain, enamel buttons that press in, and sunken inputs. Light always falls from above. */
+:root[data-look='skeuo'] {
+  --radius: 12px;
+  --radius-inner: 10px;
+  --backdrop: none;
+  --inset: var(--card);
+  --edge-top: rgb(255 255 255 / 0.13);
+  --edge-bottom: rgb(0 0 0 / 0.35);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+  --ruling: var(--grain);
+  --sheet: linear-gradient(rgb(255 255 255 / 0.06), transparent 45%), var(--grain);
+  --lift: inset 0 1px 0 var(--edge-top), inset 0 -1px 0 var(--edge-bottom), 0 2px 3px rgb(0 0 0 / 0.35);
+  --control: linear-gradient(color-mix(in oklab, var(--raised), #fff 9%), color-mix(in oklab, var(--raised), #000 10%));
+  --control-lift: inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 -1px 0 rgb(0 0 0 / 0.25), 0 2px 3px rgb(0 0 0 / 0.3);
+  --press: inset 0 1px 3px rgb(0 0 0 / 0.45), inset 0 -1px 0 rgb(255 255 255 / 0.12);
+  --well: inset 0 2px 3px rgb(0 0 0 / 0.35), inset 0 -1px 0 rgb(255 255 255 / 0.08);
+}
+:root[data-look='skeuo'][data-theme='light'] {
+  --edge-top: #fff;
+  --edge-bottom: rgb(0 0 0 / 0.12);
+  --sheet: linear-gradient(rgb(255 255 255 / 0.7), transparent 45%), var(--grain);
+  --lift: inset 0 1px 0 var(--edge-top), inset 0 -1px 0 var(--edge-bottom), 0 2px 3px rgb(0 0 0 / 0.16);
+  --control: linear-gradient(color-mix(in oklab, var(--card), #fff 60%), color-mix(in oklab, var(--raised), #000 3%));
+  --control-lift: inset 0 1px 0 #fff, inset 0 -1px 0 rgb(0 0 0 / 0.12), 0 2px 3px rgb(0 0 0 / 0.2);
+  --press: inset 0 2px 3px rgb(0 0 0 / 0.2), inset 0 -1px 0 rgb(255 255 255 / 0.6);
+  --well: inset 0 2px 3px rgb(0 0 0 / 0.16), inset 0 -1px 0 rgb(255 255 255 / 0.6);
+}
+
+/* Neumorphism: everything is pushed out of, or pressed into, one soft sheet. Buttons keep an edge, because shadows alone are easy to miss. */
+:root[data-look='neu'] {
+  --card: var(--page);
+  --radius: 18px;
+  --radius-inner: 14px;
+  --backdrop: none;
+  --inset: var(--page);
+  --card-edge: transparent;
+  --light: var(--soft-light, color-mix(in oklab, var(--page), #fff 8%));
+  --dark: var(--soft-dark, color-mix(in oklab, var(--page), #000 42%));
+  --lift: -7px -7px 16px var(--light), 7px 7px 16px var(--dark);
+  --control: var(--page);
+  --control-lift: -3px -3px 7px var(--light), 3px 3px 7px var(--dark);
+  --press: inset 3px 3px 6px var(--dark), inset -3px -3px 6px var(--light);
+  --well: inset 3px 3px 7px var(--dark), inset -3px -3px 7px var(--light);
+}
+:root[data-look='neu'][data-theme='light'] { --light: var(--soft-light, #fff); --dark: var(--soft-dark, color-mix(in oklab, var(--page), #40507a 32%)); }
+
+/* Claymorphism: soft, puffy shapes lit from the top left, with shadows in the clay's own colour. */
+:root[data-look='clay'] {
+  --lump: var(--clay, var(--primary));
+  --radius: 26px;
+  --radius-inner: 18px;
+  --backdrop: none;
+  --inset: var(--card);
+  --card-edge: transparent;
+  --lift: 8px 8px 22px rgb(0 0 0 / 0.38), inset -5px -5px 12px rgb(0 0 0 / 0.24), inset 5px 5px 12px color-mix(in srgb, var(--lump) 17%, transparent);
+  --control-lift: 4px 4px 11px rgb(0 0 0 / 0.3), inset -3px -3px 7px rgb(0 0 0 / 0.22), inset 3px 3px 7px rgb(255 255 255 / 0.14);
+  --press: inset 3px 3px 8px rgb(0 0 0 / 0.35), inset -2px -2px 6px rgb(255 255 255 / 0.08);
+  --well: inset 3px 3px 8px rgb(0 0 0 / 0.3), inset -3px -3px 8px rgb(255 255 255 / 0.05);
+  font-family: ui-rounded, 'SF Pro Rounded', Nunito, Quicksand, system-ui, sans-serif;
+}
+:root[data-look='clay'][data-theme='light'] {
+  --deep: oklch(from var(--lump) 0.48 0.14 h);
+  --lift: 8px 8px 22px color-mix(in srgb, var(--deep) 28%, transparent), inset -5px -5px 12px color-mix(in srgb, var(--deep) 18%, transparent), inset 5px 5px 12px rgb(255 255 255 / 0.75);
+  --control-lift: 4px 4px 11px color-mix(in srgb, var(--deep) 26%, transparent), inset -3px -3px 7px color-mix(in srgb, var(--deep) 20%, transparent), inset 3px 3px 7px rgb(255 255 255 / 0.65);
+  --press: inset 3px 3px 8px color-mix(in srgb, var(--deep) 38%, transparent), inset -2px -2px 6px rgb(255 255 255 / 0.6);
+  --well: inset 3px 3px 8px color-mix(in srgb, var(--deep) 22%, transparent), inset -3px -3px 8px #fff;
 }

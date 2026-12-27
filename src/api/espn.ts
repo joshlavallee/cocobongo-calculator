@@ -283,10 +283,19 @@ export function parseWhoPlayed(rosters: RawRoster[]): Map<string, boolean> {
 
 /** The box score leaves out anyone without a stat. The game's rosters don't, and they are ready as soon as it ends. */
 export async function fetchWhoPlayed(eventId: string, signal?: AbortSignal): Promise<Map<string, boolean>> {
+  return parseWhoPlayed(await fetchRosters(eventId, signal))
+}
+
+/** Players a team has ruled out of a game that hasn't started. Teams have to name them 90 minutes before kickoff. */
+export const parseInactives = (rosters: RawRoster[]): Set<string> =>
+  new Set(rosters.flatMap((roster) => roster.entries ?? []).filter(({ didNotPlay }) => didNotPlay === true).map(({ playerId }) => String(playerId)))
+
+const fetchRosters = async (eventId: string, signal?: AbortSignal): Promise<RawRoster[]> => {
   const base = `${CORE}/events/${eventId}/competitions/${eventId}/competitors`
   const { items } = (await fetchJson(base, signal)) as { items: { id: string }[] }
-  return parseWhoPlayed(await Promise.all(items.map(({ id }) => fetchJson(`${base}/${id}/roster?limit=100`, signal) as Promise<RawRoster>)))
+  return Promise.all(items.map(({ id }) => fetchJson(`${base}/${id}/roster?limit=100`, signal) as Promise<RawRoster>))
 }
+export const fetchInactives = async (eventId: string, signal?: AbortSignal) => parseInactives(await fetchRosters(eventId, signal))
 
 export interface RawSchedule {
   events: {
@@ -325,19 +334,25 @@ const LINE_TYPES: Record<string, MarketId> = {
 const DRAFTKINGS = 100
 
 export interface RawProps {
-  items: { athlete?: { $ref: string }; type: { id: string }; current?: { target?: { value?: number } } }[]
+  items: { athlete?: { $ref: string }; type: { id: string }; current?: { target?: { value?: number } }; open?: { target?: { value?: number } } }[]
 }
 
-/** Keyed by player and prop: "4036378|passYds". */
+/** Keyed by player and prop: "4036378|passYds". A line that moved also has where it opened, under "4036378|passYds|open". */
 export type BookLines = Record<string, number>
 export const bookLineKey = (playerId: string, market: MarketId) => `${playerId}|${market}`
 
+export const openLineKey = (playerId: string, market: MarketId) => `${bookLineKey(playerId, market)}|open`
+
 export function parseBookLines(raw: RawProps): BookLines {
   const lines: BookLines = {}
-  for (const { athlete, type, current } of raw.items) {
+  for (const { athlete, type, current, open } of raw.items) {
     const market = LINE_TYPES[type.id]
     const playerId = /athletes\/(\d+)/.exec(athlete?.$ref ?? '')?.[1]
-    if (market && playerId && current?.target?.value !== undefined) lines[bookLineKey(playerId, market)] = current.target.value
+    const line = current?.target?.value
+    if (!market || !playerId || line === undefined) continue
+    lines[bookLineKey(playerId, market)] = line
+    const opened = open?.target?.value
+    if (opened !== undefined && opened !== line) lines[openLineKey(playerId, market)] = opened
   }
   return lines
 }

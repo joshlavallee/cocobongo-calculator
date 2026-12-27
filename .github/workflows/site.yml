@@ -73,3 +73,11 @@ jobs:
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_POSTS_CHANNEL: ${{ vars.DISCORD_POSTS_CHANNEL }}
+      # Not for a run someone stopped by hand.
+      - if: failure()
+        run: npm run trouble -- "The site couldn't be published"
+        continue-on-error: true
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_TICKETS_CHANNEL: ${{ vars.DISCORD_TICKETS_CHANNEL }}
+          DISCORD_PERSONAL_CHANNEL: ${{ vars.DISCORD_PERSONAL_CHANNEL }}

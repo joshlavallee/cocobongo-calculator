@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { nflQuery } from '../api/queries.ts'
 import { ChartTitle } from '../components/ChartTitle.tsx'
 import { CalibrationChart, ShareBars } from '../components/charts.tsx'
 import propStyles from '../components/props.module.css'
@@ -5,6 +8,7 @@ import { BOOK_SIGNALS, LINE_TRUST, REPORT } from '../lib/model/candidates.ts'
 import { MARKET_IDS, MARKETS, type MarketId } from '../lib/model/markets.ts'
 import { FACTOR_IDS, type FactorId } from '../lib/model/projection.ts'
 import { FACTORS, IDEAS, STEPS, VERDICT_LABELS } from '../lib/modelNotes.ts'
+import { weekFromNumber, weekLabel } from '../lib/season.ts'
 import { formatPercent } from '../lib/odds.ts'
 import styles from './ModelPage.module.css'
 import ui from '../ui.module.css'
@@ -25,6 +29,7 @@ export default function ModelPage() {
       <Improvement />
       <Sportsbook />
       <ReportCard />
+      <WeeklyReport />
       <Ideas />
       <section className={`${ui.card} ${ui.tight}`}>
         <h3>Suggest a change</h3>
@@ -111,14 +116,55 @@ function Ideas() {
   )
 }
 
+/** This season as it happens, for one ordinary line per player: their own average. */
+function WeeklyReport() {
+  const { data } = useQuery(nflQuery)
+  const [week, setWeek] = useState('all')
+  if (!data || data.weekly.length === 0) return null
+  const weeks = [...new Set(data.weekly.map(([number]) => number))].sort((first, second) => second - first)
+  const rows = MARKET_IDS.flatMap((market) => {
+    const own = data.weekly.filter(([number, id]) => id === market && (week === 'all' || String(number) === week))
+    const total = (slot: 2 | 3 | 4) => own.reduce((sum, row) => sum + row[slot], 0)
+    return total(2) === 0 ? [] : [{ market, games: total(2), said: total(3) / total(2), happened: total(4) / total(2) }]
+  })
+  return (
+    <section className={`${ui.card} ${ui.tight}`}>
+      <h3>How it's doing this season</h3>
+      <p className={ui.muted}>For everyone who played, the chance we gave them of reaching their own average, and how many did. It updates by itself after each week, and leaves the sportsbook's lines out.</p>
+      <div className={ui.formGrid}>
+        <label className={ui.field}>Weeks
+          <select value={week} onChange={(event) => setWeek(event.target.value)}><option value="all">All of {data.season} so far</option>{weeks.map((number) => <option key={number} value={number}>{weekLabel(weekFromNumber(data.season, number))}</option>)}</select>
+        </label>
+      </div>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- lets keyboards scroll it */}
+      <div className={ui.scroll} tabIndex={0} role="region" aria-label="How the model is doing this season">
+        <table>
+          <thead><tr><th scope="col">Prop</th><th scope="col">We said</th><th scope="col">Happened</th><th scope="col">Off by</th><th scope="col">Players</th></tr></thead>
+          <tbody>
+            {rows.map(({ market, games, said, happened }) => {
+              // Twice the usual spread from luck alone.
+              const isLuck = Math.abs(happened - said) < 2 * Math.sqrt((said * (1 - said)) / games)
+              return <tr key={market}><th scope="row">{MARKETS[market].label}</th><td>{formatPercent(said)}</td><td>{formatPercent(happened)}</td><td>{Math.round(Math.abs(happened - said) * 100)} points{isLuck ? '' : happened > said ? ', too low' : ', too high'}</td><td>{games.toLocaleString('en-US')}</td></tr>
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className={ui.muted}>"Too high" or "too low" only shows when the gap is bigger than luck explains.</p>
+    </section>
+  )
+}
+
 function ReportCard() {
   return (
     <section className={`${ui.card} ${ui.tight}`}>
       <ChartTitle lesson="trust">How far to trust the estimates</ChartTitle>
       <p>The model learned from 2022 to 2025, then was tested on {REPORT.season} through week {REPORT.throughWeek}. When it said {formatPercent(REPORT.calibration.at(-3)?.chance ?? null)}, it happened {formatPercent(REPORT.calibration.at(-3)?.happened ?? null)} of the time.</p>
       <p>
-        Suggested picks run slightly hopeful, because choosing the best-looking prop also favours our mistakes. Replaying {REPORT.season}, one pick per game:{' '}
-        {REPORT.suggestions.map(({ said, happened }) => `said ${formatPercent(said)}, hit ${formatPercent(happened)}`).join('; ')}.
+        Choosing the best-looking prop also favours our mistakes, so suggested overs are lowered by {REPORT.cautionTests.map(({ style, lowered }) => `${(lowered * 100).toFixed(1)} points for ${style}`).join(', ')}. That comes from every game before week 10. In later games, before lowering:{' '}
+        {REPORT.cautionTests.map(({ later: { said, happened } }) => `said ${formatPercent(said)}, hit ${formatPercent(happened)}`).join('; ')}.
+      </p>
+      <p>
+        Suggested unders needed no lowering. Replaying {REPORT.season}: {REPORT.unders.map(({ said, happened }) => `said ${formatPercent(said)}, hit ${formatPercent(happened)}`).join('; ')}.
       </p>
       <div className={propStyles.columns}>
         <CalibrationChart points={REPORT.calibration} />

@@ -13,7 +13,7 @@ import { botId, legFromPick, mergeBotPicks, pickText, type StyleLegs } from '../
 import type { LinesFile } from '../src/lib/linesFile.ts'
 import { BOT_STYLE_IDS, BOT_STYLES, botTicket, type BotStyle } from '../src/lib/model/bot.ts'
 import { propsForGame } from '../src/lib/model/candidates.ts'
-import { unpackNfl, type NflFile } from '../src/lib/model/nflFile.ts'
+import { loadSavedHistory } from './nfl/saved.ts'
 import { weekLabel, weekNumber } from '../src/lib/season.ts'
 import { DEFAULT_ALGORITHM, parseTicket } from '../src/lib/validate.ts'
 import type { Ticket } from '../src/types.ts'
@@ -31,7 +31,7 @@ async function publishedHistory(name: string): Promise<Ticket[]> {
   return parseHistory(await response.json())
 }
 
-const data = unpackNfl(JSON.parse(await readFile(new URL('../public/data/nfl.json', import.meta.url), 'utf8')) as NflFile)
+const data = await loadSavedHistory()
 const { current } = await fetchCurrentScoreboard()
 
 /** Null when something the picks depend on couldn't be loaded, so the earlier picks stay. */

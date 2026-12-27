@@ -1,5 +1,6 @@
 import { BotHowTo, CHANNELS } from '../components/BotHowTo.tsx'
 import { LastCheck } from '../components/LastCheck.tsx'
+import { ALERT_MARKS } from '../lib/alerts.ts'
 import { IDEA_MARKS } from '../lib/ideas.ts'
 import { LEG_MARKET_IDS, LEG_MARKETS } from '../lib/model/markets.ts'
 import styles from './ModelPage.module.css'
@@ -62,8 +63,19 @@ export default function BotPage({ section }: { section: string | undefined }) {
         </ul>
       </section>
       <section className={`${ui.card} ${ui.tight}`}>
+        <h3>While games are on</h3>
+        <p>The bot follows every ticket and replies to it once when something big happens:</p>
+        <ul className={ui.tight}>
+          <li><b>{ALERT_MARKS.close} One pick away.</b> Everything else on the ticket has hit.</li>
+          <li><b>{ALERT_MARKS.won} Won.</b> Every pick hit.</li>
+          <li><b>{ALERT_MARKS.lost} Lost.</b> A pick missed, so the ticket is done.</li>
+          <li><b>{ALERT_MARKS.out} Ruled out.</b> One of your players is on the inactive list, about 90 minutes before kickoff.</li>
+        </ul>
+      </section>
+      <section className={`${ui.card} ${ui.tight}`}>
         <h3>When a picture isn't enough</h3>
         <ul className={ui.tight}>
+          <li><b>It misread a pick:</b> reply with the pick's number and what it should be. Add the name if the player is wrong too, such as "pick 2 is Travis Kelce 5+ receptions". A ✅ on your reply means it's fixed.</li>
           <li><b>The date is cut off:</b> put the week on the first line beside the picture, such as "Week 17".</li>
           <li><b>A pick was refunded:</b> add a line such as "void: Travis Kelce".</li>
           <li><b>It can't read the picture:</b> type the ticket instead. Start with "Ticket week 17", then one pick per line, such as "Derrick Henry 80+ rushing yards".</li>

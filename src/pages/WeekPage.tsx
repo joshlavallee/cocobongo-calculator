@@ -10,6 +10,7 @@ import { GameStrip } from '../components/GameStrip.tsx'
 import { HeatGrid, HeatLegend } from '../components/HeatGrid.tsx'
 import { PlayerDialog } from '../components/PlayerDialog.tsx'
 import propStyles from '../components/props.module.css'
+import { Sweating } from '../components/Sweating.tsx'
 import { SuggestPanel } from '../components/SuggestPanel.tsx'
 import type { Prop } from '../lib/model/candidates.ts'
 import { MARKET_IDS, MARKETS, type MarketId } from '../lib/model/markets.ts'
@@ -70,7 +71,7 @@ export function WeekPage() {
       />
       {hasSide && <div className={styles.side}><BotTicket props={board.botProps} games={board.upcoming.length} started={botStarted} weekGames={games} startsOpen onOpen={openProp} /></div>}
       {open && (
-        <PlayerDialog key={open.prop.key} props={board.propsByGame.get(open.prop.game.id) ?? []} initial={open} onClose={() => setOpen(null)} />
+        <PlayerDialog key={open.prop.key} props={board.propsByGame.get(open.prop.game.id) ?? []} others={[...board.propsByGame.values()].flat()} initial={open} onClose={() => setOpen(null)} />
       )}
     </div>
   )
@@ -134,6 +135,7 @@ function WeekGames({ current, label, games, ticketWeek, board, botStarted, gameI
         <p className={ui.muted}>No sportsbook lines yet for {lines.missing} of {upcoming.length} games. Those estimates use player history only.</p>
       )}
       {games.length === 0 && <p>No games are scheduled for this week yet.</p>}
+      <Sweating />
       {ticketWeek && ticketWeek.status !== 'due' && (
         <section className={`${ui.card} ${ui.tight}`}>
           <h3>{ticketWeek.status === 'pending' ? 'Our ticket' : 'How our ticket did'}</h3>

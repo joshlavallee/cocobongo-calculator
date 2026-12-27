@@ -57,7 +57,7 @@
   --cyan: #11677a;
   --good: #14692f;
   --warn: #8a4b00;
-  --gold: #8f7000;
+  --gold: #725900;
   --bad: #b32020;
   --page: #eaf4fc;
   --card: #ffffff;
@@ -116,8 +116,9 @@ input:not([type='checkbox']), select, textarea {
   background-color: var(--page);
   border: 1px solid var(--border);
   border-radius: var(--radius-inner);
+  box-shadow: var(--well);
 }
-input[type='range'] { min-height: 28px; padding: 0; background: none; border: 0; }
+input[type='range'] { min-height: 28px; padding: 0; background: none; border: 0; box-shadow: none; }
 select {
   appearance: none;
   padding-right: 2.2rem;

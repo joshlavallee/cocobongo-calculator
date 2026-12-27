@@ -13,13 +13,15 @@
 .chance small { color: var(--muted); font-size: 0.78rem; }
 .meter { width: 4.2rem; height: 5px; border-radius: 3px; background: var(--raised); overflow: hidden; }
 .meter i { display: block; height: 100%; background: var(--primary); border-radius: 3px; }
-.segments { display: inline-flex; justify-self: start; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 20px; background: var(--raised); }
+.segments { display: inline-flex; justify-self: start; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 20px; background: var(--raised); box-shadow: var(--well); }
 .segments button { border: 0; background: none; min-height: 32px; padding: 0.2rem 0.9rem; border-radius: 99px; font-size: 0.875rem; font-weight: 500; cursor: pointer; color: var(--muted); }
 .segments button:hover { color: var(--text); }
 .segments button[aria-pressed='true'] { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / 25%); }
-.chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0.15rem 0.75rem; border-radius: 99px; border: 1px solid var(--line); background: none; font-size: 0.85rem; font-weight: 500; cursor: pointer; color: var(--muted); }
+.chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0.15rem 0.75rem; border-radius: 99px; border: 1px solid var(--line); background: none; box-shadow: var(--control-lift); font-size: 0.85rem; font-weight: 500; cursor: pointer; color: var(--muted); }
 .chip:hover { color: var(--text); background: var(--raised); }
-.chip[aria-pressed='true'] { border-color: transparent; color: var(--on-tint); background: var(--tint); }
+.chip[aria-pressed='true'] { border-color: transparent; color: var(--on-tint); background: var(--tint); box-shadow: var(--press); }
+.tab { text-decoration: none; }
+.tab[aria-current] { border-color: transparent; color: var(--on-tint); background: var(--tint); box-shadow: var(--press); }
 .suggest { composes: card from '../ui.module.css'; display: grid; gap: 1.1rem; }
 .controls { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: end; }
 .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 235px), 1fr)); gap: 0 1.25rem; }
