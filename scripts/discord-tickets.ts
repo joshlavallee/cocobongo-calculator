@@ -13,7 +13,7 @@ import { fetchCurrentScoreboard, fetchGameResult, fetchInactives, fetchWeek, fet
 import { ALERT_MARKS, alertsFor } from '../src/lib/alerts.ts'
 import { CHECK_EVERY, type Check } from '../src/lib/checks.ts'
 import { DONE, hasMark, isFromDiscord, keepPublished, mergePosts, newPosts, picturesOf, PROBLEM, sourceFrom, ticketId, type DiscordMessage, type ReadPost, type Reply } from '../src/lib/discordTickets.ts'
-import { canDonate, hasMoneyBag, isOutOfDate, mergePersonal, parsePersonal, readBackTo, saysDonation, type Member, type PersonalFile, type PersonalTicket } from '../src/lib/personalTickets.ts'
+import { canDonate, hasMoneyBag, isOutOfDate, mergePersonal, parsePersonal, readBackTo, saysDonation, type Member, type PersonalFile, type PersonalTicket, withParlayOdds } from '../src/lib/personalTickets.ts'
 import { isTurnCallTime, missingTicketMessage, nextTurnCall, turnCall } from '../src/lib/discord.ts'
 import { loadSavedHistory } from './nfl/saved.ts'
 import { DISCORD_ACCOUNTS } from '../src/lib/schedule.ts'
@@ -326,7 +326,8 @@ async function read() {
   own = { ...own, tickets: await withChances(own.tickets) }
   const settled = (await Promise.all(tickets.map((ticket) => (isFromDiscord(ticket) ? settle(ticket) : { ticket })))).map(({ ticket }) => ticket)
   await writeFile(target, `${JSON.stringify(settled, null, 1)}\n`)
-  const settledOwn = await Promise.all(own.tickets.map(async (ticket) => (await settle(ticket)).ticket))
+  const settledOwn = (await Promise.all(own.tickets.map(async (ticket) => (await settle(ticket)).ticket)))
+    .map((ticket) => withParlayOdds(ticket, ticket.sealedStake === null ? null : openWager(ticket.sealedStake, ticket.id)))
   await writeFile(personalTarget, `${JSON.stringify({ members: own.members, tickets: settledOwn } satisfies PersonalFile, null, 1)}\n`)
   console.log(`${counted(settledOwn.length, 'personal ticket')} from ${counted(own.members.length, 'person').replace('persons', 'people')}.`)
   console.log(`${counted([...settled, ...settledOwn].filter(({ boost }) => boost).length, 'ticket')} with a profit boost.`)

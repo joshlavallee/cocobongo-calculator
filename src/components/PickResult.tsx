@@ -1,10 +1,11 @@
 import { lineText } from '../lib/describe.ts'
 import { isWon, LEG_MARKETS } from '../lib/model/markets.ts'
-import { formatAmerican } from '../lib/odds.ts'
+import { formatOdds } from '../lib/odds.ts'
 import type { LivePick } from '../lib/tickets.ts'
 import { useIsRuledOut } from '../state/useAutoGrade.ts'
 import type { Leg, LegResult } from '../types.ts'
 import { BumTag, MissEvidence, RefundReason } from './Bums.tsx'
+import { useOddsFormat } from '../state/oddsFormat.ts'
 import { PriceTag } from './PriceTag.tsx'
 import styles from './PickResult.module.css'
 import ui from '../ui.module.css'
@@ -64,13 +65,14 @@ function Scale({ leg, actual, isLive }: { leg: Leg; actual: number; isLive: bool
 export function PickResult({ leg, live = null }: { leg: Leg; live?: LivePick | null }) {
   const actual = live ? live.actual : leg.actual
   const isOut = useIsRuledOut()(leg)
+  const oddsFormat = useOddsFormat()
   const showsActual = actual !== null && leg.result !== 'void'
   return (
     <div className={styles.pick}>
       {live ? <LiveMark live={live} /> : <ResultMark result={leg.result} />}
       <div className={styles.body}>
         <div>
-          <b>{leg.playerName}</b>{leg.result === 'pending' && <> <BumTag playerId={leg.playerId} /></>}{leg.odds !== null && ` ${formatAmerican(leg.odds)}`} <PriceTag leg={leg} />{' '}
+          <b>{leg.playerName}</b>{leg.result === 'pending' && <> <BumTag playerId={leg.playerId} /></>}{leg.odds !== null && ` ${formatOdds(leg.odds, oddsFormat)}`} <PriceTag leg={leg} />{' '}
           <span className={ui.muted}>
             {[leg.position, leg.teamAbbreviation && `${leg.teamAbbreviation} vs ${leg.opponentAbbreviation ?? '?'}`].filter(Boolean).join(' · ')}
           </span>

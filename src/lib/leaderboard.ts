@@ -26,7 +26,7 @@ export function standingsOf(placed: Placed[]): Row[] {
     const settled = legs.flatMap((leg) => { const chance = expectedChance(leg); return chance !== null && (leg.result === 'hit' || leg.result === 'miss') ? [{ leg, chance }] : [] })
     return {
       name, tickets: own.length, won: own.filter(({ ticket }) => ticketResult(ticket.legs) === 'win').length,
-      hits: settled.filter(({ leg }) => leg.result === 'hit').length, picks: settled.length, expected: settled.reduce((sum, { chance }) => sum + chance, 0), averageBack: tallyValue(legs).averageBack,
+      hits: settled.filter(({ leg }) => leg.result === 'hit').length, picks: settled.length, expected: settled.reduce((sum, { chance }) => sum + chance, 0), averageBack: tallyValue(own.map(({ ticket }) => ticket)).averageBack,
     }
   }).sort((first, second) => Number(second.picks >= RANKED_AFTER) - Number(first.picks >= RANKED_AFTER) || beyondExpected(second) - beyondExpected(first) || second.picks - first.picks)
 }

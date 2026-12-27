@@ -5,6 +5,7 @@ import { Entrance } from './components/Entrance.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import { HELP_PAGES, HelpTabs } from './components/HelpTabs.tsx'
 import { Offline } from './components/Offline.tsx'
+import { OddsToggle } from './components/OddsToggle.tsx'
 import { LookMenu, LookPicker } from './components/LookPicker.tsx'
 import { MenuDrawer } from './components/MenuDrawer.tsx'
 import { PeachToggle } from './components/PeachToggle.tsx'
@@ -55,6 +56,7 @@ export function App() {
             {links}
           </nav>
           <div className={styles.theme}>
+            <OddsToggle />
             <span className={styles.look}><LookMenu /></span>
             <ThemeToggle />
           </div>

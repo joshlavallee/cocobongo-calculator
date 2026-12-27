@@ -4,6 +4,7 @@ import type { PersonalTicket } from '../lib/personalTickets.ts'
 import { personalPayout, shortStatus, ticketResult } from '../lib/tickets.ts'
 import { useClock, useLivePick } from '../state/useAutoGrade.ts'
 import { Confetti } from './Confetti.tsx'
+import { TicketPrice } from './PriceTag.tsx'
 import { WinChance } from './WinChance.tsx'
 import { PickDots, PickList } from './SeasonWeeks.tsx'
 import styles from '../pages/TicketsPage.module.css'
@@ -23,7 +24,7 @@ export function PersonalTicketRow({ ticket, title, isOpen, onToggle }: { ticket:
         {payout !== null && <span className={styles.payout}>{result === 'win' ? 'Paid' : 'To win'} {formatMoney(payout)}</span>}
         <svg className={styles.arrow} viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
       </button>
-      <div id={panelId} hidden={!isOpen} className={styles.panel}>{isOpen && <>{result === 'win' && <Confetti ticketId={id} />}<WinChance ticket={ticket} /><PickList legs={legs} /></>}</div>
+      <div id={panelId} hidden={!isOpen} className={styles.panel}>{isOpen && <>{result === 'win' && <Confetti ticketId={id} />}<TicketPrice ticket={ticket} /><WinChance ticket={ticket} /><PickList legs={legs} /></>}</div>
     </li>
   )
 }

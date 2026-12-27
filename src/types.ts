@@ -123,6 +123,8 @@ export interface Leg {
 }
 
 export interface Ticket extends WeekRef {
+  /** One American price for every pick together, as in a Same Game Parlay. Only personal tickets have it. */
+  parlayOdds?: number | null
   id: string
   /** What the sportsbook says a win pays. */
   payout: number | null

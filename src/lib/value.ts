@@ -1,4 +1,5 @@
-import type { Leg } from '../types.ts'
+import type { Leg, Ticket } from '../types.ts'
+import { startingChance } from './live.ts'
 import { americanToDecimal, impliedProbability } from './odds.ts'
 
 /* Whether a price was any good, whatever the pick went on to do. */
@@ -22,9 +23,24 @@ export function valueOf({ odds, modelProbability, result }: Leg): Value | null {
   return { back, ours: modelProbability, theirs: impliedProbability(odds), price: back >= GOOD ? 'good' : back < BAD ? 'bad' : 'fair' }
 }
 
+/**
+ * The same for a ticket with one price for all its picks. The sportsbook takes its cut on every pick, so "bad" allows for that many.
+ * A refund changes the price, and the new one isn't known.
+ */
+export function valueOfTicket({ parlayOdds, legs }: Ticket): Value | null {
+  if (!parlayOdds || legs.some(({ result, modelProbability }) => result === 'void' || modelProbability === null)) return null
+  const ours = startingChance(legs)
+  const back = ours * americanToDecimal(parlayOdds)
+  return { back, ours, theirs: impliedProbability(parlayOdds), price: back >= GOOD ? 'good' : back < BAD ** legs.length ? 'bad' : 'fair' }
+}
+
 export interface ValueTally { picks: number; good: number; bad: number; averageBack: number | null }
-export function tallyValue(legs: Leg[]): ValueTally {
-  const values = legs.flatMap((leg) => valueOf(leg) ?? [])
+/** A ticket with one price counts once for each pick, at an even share of it, so it compares fairly with single prices. */
+export function tallyValue(tickets: Ticket[]): ValueTally {
+  const values = tickets.flatMap((ticket) => {
+    const whole = valueOfTicket(ticket)
+    return whole ? ticket.legs.map(() => ({ ...whole, back: whole.back ** (1 / ticket.legs.length) })) : ticket.legs.flatMap((leg) => valueOf(leg) ?? [])
+  })
   return {
     picks: values.length, good: values.filter(({ price }) => price === 'good').length, bad: values.filter(({ price }) => price === 'bad').length,
     averageBack: values.length === 0 ? null : values.reduce((sum, { back }) => sum + back, 0) / values.length,

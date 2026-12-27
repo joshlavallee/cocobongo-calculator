@@ -9,7 +9,8 @@ import { pickChance, shareLeft, ticketChance } from './live.ts'
 import { allHappen, bothHappen, type Part } from './model/links.ts'
 import { LINE_KEYS, NFL_FORMAT, packPlayers, unpackNfl, type NflFile } from './model/nflFile.ts'
 import { addSwing, parseSwings } from './swings.ts'
-import { valueOf } from './value.ts'
+import { parsePersonal, withParlayOdds } from './personalTickets.ts'
+import { valueOf, valueOfTicket } from './value.ts'
 
 const part = (changes: Partial<Part>): Part => ({ chance: 0.5, market: 'recYds', position: 'WR', playerId: '1', team: 'AAA', ...changes })
 const passer = part({ market: 'passYds', position: 'QB', playerId: '2' })
@@ -74,6 +75,18 @@ describe('prices and the leaderboard', () => {
     expect(valueOf(settled('miss', { odds: 200, modelProbability: 0.4 }))).toMatchObject({ price: 'good' })
     expect(valueOf(settled('hit', { odds: -200, modelProbability: 0.5 }))).toMatchObject({ price: 'bad' })
     expect(valueOf(settled('hit', { odds: null }))).toBeNull()
+  })
+  it('judges a parlay by its one price', () => {
+    const own = { ...ticket({ payout: 60, legs: ['a', 'b'].map((id) => leg({ id, playerId: id, eventId: id, odds: null, modelProbability: 0.5 })) }), owner: '1'.repeat(16), sealedStake: null, isDonation: false }
+    const priced = withParlayOdds(own, 10)
+    expect(priced.parlayOdds).toBe(500)
+    expect(valueOfTicket(priced)).toMatchObject({ price: 'good', back: 1.5 })
+    // Taking 10% on each of two picks is normal.
+    expect(valueOfTicket({ ...own, parlayOdds: 224 })).toMatchObject({ price: 'fair' })
+    expect(valueOfTicket({ ...own, parlayOdds: 150 })).toMatchObject({ price: 'bad' })
+    expect(parsePersonal({ members: [], tickets: [priced] }).tickets[0]!.parlayOdds).toBe(500)
+    expect(withParlayOdds(own, null).parlayOdds).toBeUndefined()
+    expect(withParlayOdds({ ...own, legs: own.legs.map((pick) => ({ ...pick, odds: 100 })) }, 10).parlayOdds).toBeUndefined()
   })
   it('ranks by beating the odds, not by playing safe', () => {
     const own = (name: string, hits: number, chance: number, personalPayout = 100) => ({ name, isGroup: false, ticket: ticket({ payout: personalPayout, legs: Array.from({ length: 6 }, (_, index) => settled(index < hits ? 'hit' : 'miss', { id: `${name}${index}`, modelProbability: chance })) }) })

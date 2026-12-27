@@ -6,6 +6,11 @@ What the group will notice, newest first. Every night at 10 PM Winnipeg time the
 - An entry is posted once. Editing it later doesn't post it again.
 - Keep an entry under 2,000 characters, Discord's limit. A test checks this.
 
+## 2026-12-27: Odds your way
+
+- 🔢 Tap the odds button at the top right to switch between American (+150), decimal (2.50) and fractional (6/4) odds. It remembers your choice
+- 💲 Same Game Parlays on Personal Plops now show their one price, and whether it was good, fair or bad
+
 ## 2026-12-27: Pick a look
 
 - 🎨 Four new themes: **Liquid glass**, **Clay**, **Neumorphic** and **Skeuomorphic**, all in dark and light

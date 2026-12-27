@@ -20,6 +20,7 @@
 .nav a[aria-current] { background: var(--tint); color: var(--on-tint); box-shadow: var(--press); }
 .theme { display: flex; gap: 0.4rem; margin-left: auto; }
 .theme > button, .look > button { width: 38px; padding: 0; }
+.theme > .odds { width: auto; min-width: 58px; padding-inline: 0.7rem; font-variant-numeric: tabular-nums; }
 .main { max-width: 1400px; margin: 0 auto; padding: 1.75rem 1rem 3rem; }
 .menu { display: none; }
 .menu > button { width: 38px; padding: 0; }

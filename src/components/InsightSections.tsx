@@ -8,7 +8,8 @@ import { CLOSE, MISS_REASON_IDS, MISS_REASONS, missReason } from '../lib/misses.
 import { expectedChance } from '../lib/model/groupRecord.ts'
 import { MARKETS } from '../lib/model/markets.ts'
 import type { NflData } from '../lib/model/nflFile.ts'
-import { formatPercent } from '../lib/odds.ts'
+import { formatPercent, withOddsFormat } from '../lib/odds.ts'
+import { useOddsFormat } from '../state/oddsFormat.ts'
 import { weekLabel } from '../lib/season.ts'
 import { ticketResult } from '../lib/tickets.ts'
 import { useBums } from '../state/bums.tsx'
@@ -124,6 +125,7 @@ export function Sizes({ tickets, legs, name }: { tickets: Ticket[]; legs: Settle
 }
 
 export function Standouts({ legs }: { legs: SettledLeg[] }) {
+  const oddsFormat = useOddsFormat()
   const patterns = standouts(legs)
   const groups = [
     { title: 'Lean into', rows: patterns.filter((row) => row.hitRate > row.expected) },
@@ -143,7 +145,7 @@ export function Standouts({ legs }: { legs: SettledLeg[] }) {
               <ul className={ui.tight}>
                 {rows.map((row) => (
                   <li key={`${row.dimension}-${row.label}`}>
-                    <b>{row.label}</b> <PlayerTag legs={legs} dimension={row.dimension} name={row.label} /> <span className={ui.muted}>({DIMENSIONS[row.dimension].label.toLowerCase()})</span>: {row.hits} of {row.picks} hit, {formatPercent(row.hitRate)} against {formatPercent(row.expected)} expected
+                    <b>{row.dimension === 'odds' ? withOddsFormat(row.label, oddsFormat) : row.label}</b> <PlayerTag legs={legs} dimension={row.dimension} name={row.label} /> <span className={ui.muted}>({DIMENSIONS[row.dimension].label.toLowerCase()})</span>: {row.hits} of {row.picks} hit, {formatPercent(row.hitRate)} against {formatPercent(row.expected)} expected
                   </li>
                 ))}
               </ul>
@@ -157,6 +159,7 @@ export function Standouts({ legs }: { legs: SettledLeg[] }) {
 }
 
 export function Breakdown({ legs }: { legs: SettledLeg[] }) {
+  const oddsFormat = useOddsFormat()
   const [dimension, setDimension] = useState<DimensionId>('market')
   return (
     <section className={`${ui.card} ${ui.tight}`}>
@@ -166,7 +169,7 @@ export function Breakdown({ legs }: { legs: SettledLeg[] }) {
           <button key={id} type="button" className={propStyles.chip} aria-pressed={id === dimension} onClick={() => setDimension(id)}>{DIMENSIONS[id].label}</button>
         ))}
       </div>
-      <RecordRanges key={dimension} rows={breakdown(legs, dimension)} limit={10} />
+      <RecordRanges key={dimension} rows={breakdown(legs, dimension).map((row) => (dimension === 'odds' ? { ...row, label: withOddsFormat(row.label, oddsFormat) } : row))} limit={10} />
     </section>
   )
 }

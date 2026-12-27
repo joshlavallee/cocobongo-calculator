@@ -46,6 +46,9 @@ export function pickChance(leg: Leg, live: LivePick | null): number {
   return leg.isUnder ? 1 - over : over
 }
 
+/** The chance the whole ticket had before any of it started, whatever happened since. */
+export const startingChance = (legs: Leg[]) => ticketChance(legs.map((leg) => (leg.result === 'void' ? leg : { ...leg, result: 'pending' })), () => null)
+
 /** The chance the whole ticket wins. Picks in one game are linked, and refunded ones drop out. */
 export function ticketChance(legs: Leg[], liveOf: (leg: Leg) => LivePick | null): number {
   const counted = legs.filter(({ result }) => result !== 'void')

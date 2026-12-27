@@ -2,6 +2,7 @@ import type { Leg, Ticket } from '../types.ts'
 import { amountOf, DONE, hasMark, HELP, isFromDiscord, isTicketPost, newestFirst, pickLines, postedAt, PREFIX, PROBLEM, SITE, ticketId, withNotedBoost, type DiscordMessage, type ReadPost, type Reply } from './discordTickets.ts'
 import { expectedChance } from './model/groupRecord.ts'
 import { propLabel } from './insights.ts'
+import { decimalToAmerican } from './odds.ts'
 import { weekLabel, weekNumber } from './season.ts'
 import { isSameTicket } from './slipTicket.ts'
 import { parseTicket } from './validate.ts'
@@ -19,14 +20,26 @@ export interface PersonalFile { members: Member[]; tickets: PersonalTicket[] }
 
 const isKey = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{16}$/.test(value)
 
+const isPrice = (value: unknown): value is number => Number.isInteger(value) && Math.abs(value as number) >= 100
+
 export function parsePersonal(value: unknown): PersonalFile & { isDamaged: boolean } {
   const { members, tickets } = (typeof value === 'object' && value !== null ? value : {}) as { members?: unknown; tickets?: unknown }
   const people = (Array.isArray(members) ? members : []).flatMap((entry: Partial<Member> | null) => (isKey(entry?.id) && typeof entry.name === 'string' && entry.name ? [{ id: entry.id, name: entry.name.slice(0, 40) }] : []))
   const own = (Array.isArray(tickets) ? tickets : []).flatMap((entry: Partial<PersonalTicket> | null) => {
     const ticket = parseTicket(entry)
-    return ticket && isKey(entry?.owner) ? [{ ...ticket, owner: entry.owner, sealedStake: typeof entry.sealedStake === 'string' && /^[\w-]{40,100}$/.test(entry.sealedStake) ? entry.sealedStake : null, isDonation: entry.isDonation === true }] : []
+    return ticket && isKey(entry?.owner) ? [{ ...ticket, owner: entry.owner, sealedStake: typeof entry.sealedStake === 'string' && /^[\w-]{40,100}$/.test(entry.sealedStake) ? entry.sealedStake : null, isDonation: entry.isDonation === true, ...(isPrice(entry.parlayOdds) && { parlayOdds: entry.parlayOdds }) }] : []
   })
   return { members: people, tickets: own, isDamaged: !Array.isArray(members) || !Array.isArray(tickets) || people.length < members.length || own.length < tickets.length }
+}
+
+/** Bet365 prints one price for a Same Game Parlay and none for its picks. The payout and the wager give it back, boost included. */
+export function withParlayOdds(ticket: PersonalTicket, stake: number | null): PersonalTicket {
+  const rest = { ...ticket }
+  delete rest.parlayOdds
+  const { legs, payout } = ticket
+  if (stake === null || !(stake > 0) || payout === null || payout <= stake || legs.length < 2 || legs.some(({ odds }) => odds !== null)) return rest
+  const price = decimalToAmerican(payout / stake)
+  return isPrice(price) ? { ...rest, parlayOdds: price } : rest
 }
 
 /* The shared $5 pool. */
