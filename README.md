@@ -62,9 +62,13 @@ Names players who blew a chance they should have taken: an end zone drop, two fa
 
 **Personal Plops** shows everyone's own tickets from Discord, one person at a time, with their stats and habits beside the group's. **Group** has the season's leaderboard and awards, and lists who places the bet each week. The next three are under **Help** in the menu. **Our Bot** explains how to post tickets on Discord. **Playbook** explains how to read every chart, using made-up examples. **Our Model** shows how the chances are made, how good they are and what was tested. The info button beside each chart opens the same explanation.
 
+### Price checker
+
+Each upcoming game lists the lowest price worth taking for its props: 1.05 divided by our chance. Type Bet365's price to see whether it's good, fair or bad. The rules are in `src/lib/value.ts`, the same ones that tag tickets, and typed prices stay in the browser. The Help page's pictures are in `src/assets/prices`.
+
 ### Themes
 
-Seven themes, each in dark and light with its own list of colours: glass, liquid glass, clay, neumorphic, skeuomorphic, paper and classic. Shapes and shadows are in `src/themes.css`, colours in `src/palettes.css`, and which goes with which in `src/state/look.ts`. The four newest follow setproduct.com's design guides, with darker text where the guides' own colours were too faint to read.
+Seven themes, each in dark and light with its own list of colours: glass, liquid glass, clay, neumorphic, skeuomorphic, paper and classic. Shapes and shadows are in `src/themes.css`, with the materials of clay, neumorphic and skeuomorphic in `src/looks`, colours in `src/palettes.css`, and which goes with which in `src/state/look.ts`. The four newest follow setproduct.com's design guides, with darker text where the guides' own colours were too faint to read.
 
 ### On a phone
 

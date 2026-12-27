@@ -16,11 +16,19 @@ export interface Value {
 const GOOD = 1.05
 const BAD = 0.85
 
+/** Compares our chance with a price, given as decimal odds. The tiny allowance is for rounding. */
+export function judgePrice(ours: number, decimal: number): Value {
+  const back = ours * decimal
+  return { back, ours, theirs: 1 / decimal, price: back >= GOOD - 1e-9 ? 'good' : back < BAD ? 'bad' : 'fair' }
+}
+
+/** The smallest decimal odds worth taking at this chance. */
+export const goodFrom = (ours: number) => GOOD / ours
+
 /** Null without a price of its own, as in a Same Game Parlay, or without our chance. */
 export function valueOf({ odds, modelProbability, result }: Leg): Value | null {
   if (odds === null || modelProbability === null || result === 'void') return null
-  const back = modelProbability * americanToDecimal(odds)
-  return { back, ours: modelProbability, theirs: impliedProbability(odds), price: back >= GOOD ? 'good' : back < BAD ? 'bad' : 'fair' }
+  return judgePrice(modelProbability, americanToDecimal(odds))
 }
 
 /**

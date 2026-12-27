@@ -1,0 +1,18 @@
+.filters { display: flex; flex-wrap: wrap; gap: 0.6rem 1.25rem; padding: 0.35rem 0; }
+.choice { display: grid; gap: 0.25rem; min-width: 0; font-size: 0.85rem; color: var(--muted); }
+.rows { display: grid; }
+.rows > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem 1rem; align-items: center; padding: 0.6rem 0; border-top: 1px solid var(--line); }
+.field { display: grid; grid-template-columns: 5rem 6.2rem 5.6rem; gap: 0.15rem 0.7rem; align-items: center; }
+.target { display: grid; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.target small { color: var(--muted); font-size: 0.78rem; }
+.field input { min-height: 38px; text-align: center; font-variant-numeric: tabular-nums; }
+.field input::placeholder { color: var(--muted); opacity: 0.6; }
+.field input[aria-invalid='true'] { border-color: var(--bad); }
+.problem { grid-column: 1 / -1; color: var(--bad); }
+.verdict { white-space: nowrap; }
+@media (max-width: 620px) {
+  .rows > li { grid-template-columns: minmax(0, 1fr); }
+  .field { grid-template-columns: 5rem 7rem minmax(0, 1fr); }
+  /* Anything smaller makes an iPhone zoom in. */
+  .field input { font-size: 1rem; }
+}

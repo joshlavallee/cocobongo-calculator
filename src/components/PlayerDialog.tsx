@@ -5,12 +5,14 @@ import { chanceAt, type Prop } from '../lib/model/candidates.ts'
 import { MARKET_IDS, MARKETS, type MarketId } from '../lib/model/markets.ts'
 import type { PlayerHistory, PlayerLog } from '../lib/model/nflFile.ts'
 import { formatPercent } from '../lib/odds.ts'
+import { priceKey } from '../state/prices.ts'
 import { useFullHistory } from '../state/useFullHistory.ts'
 import { Compare } from './Compare.tsx'
 import { BumReason } from './Bums.tsx'
 import { DueReason } from './Due.tsx'
 import { FactorBars, GameBars } from './charts.tsx'
 import { HeatGrid, HeatLegend } from './HeatGrid.tsx'
+import { PriceField } from './PriceField.tsx'
 import { InjuryTag } from './InjuryTag.tsx'
 import styles from './props.module.css'
 import ui from '../ui.module.css'
@@ -102,6 +104,11 @@ export function PlayerDialog({ props, others, initial, onClose }: { props: Prop[
         <section className={ui.tight}>
           <h3>{lineText(prop.market, line)}: {formatPercent(chance)}</h3>
           <PlayerGames player={player} market={prop.market} line={line} count={15} />
+        </section>
+        <section className={ui.tight}>
+          <h3>Price checker</h3>
+          <p className={ui.muted}>Type what Bet365 pays for this pick. <a href="#/prices" onClick={onClose}>How it works</a></p>
+          <PriceField key={priceKey(prop, line)} id={priceKey(prop, line)} chance={chance} label={`${player.name}, ${lineText(prop.market, line)}`} />
         </section>
         <div className={styles.columns}>
           <section className={ui.tight}>

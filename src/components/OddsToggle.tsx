@@ -1,13 +1,14 @@
 import { formatOdds } from '../lib/odds.ts'
 import { nextFormat, switchOddsFormat, useOddsFormat } from '../state/oddsFormat.ts'
-import styles from '../App.module.css'
+import { Icon } from './icons.tsx'
 import ui from '../ui.module.css'
 
 const NAMES = { american: 'American', decimal: 'decimal', fractional: 'fractional' }
 
-/** Shows the same price in the current style, and moves to the next style when pressed. */
+/** Its icon is the style in use. Pressing it moves to the next one. */
 export function OddsToggle() {
   const format = useOddsFormat()
-  const action = `Odds are ${NAMES[format]}. Switch to ${NAMES[nextFormat(format)]}`
-  return <button type="button" className={`${ui.button} ${styles.odds}`} aria-label={action} title={action} onClick={switchOddsFormat}>{formatOdds(150, format)}</button>
+  const next = nextFormat(format)
+  const action = `Odds are ${NAMES[format]} (${formatOdds(150, format)}). Switch to ${NAMES[next]} (${formatOdds(150, next)})`
+  return <button type="button" className={ui.button} aria-label={action} title={action} onClick={switchOddsFormat}><Icon name={format} /></button>
 }

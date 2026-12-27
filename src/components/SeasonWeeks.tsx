@@ -71,7 +71,7 @@ export function WeekTicket({ entry, showsPayout = true, highlighted = [] }: { en
         <p>
           {recap || (entry.status === 'win' ? <b>Won.</b> : <Standing legs={ticket.legs} />)}{' '}
           <span className={ui.muted}>
-            {showsPayout && payout !== null && `${entry.status === 'win' ? 'Paid' : entry.status === 'loss' ? 'Would have paid' : 'Pays'} ${formatMoney(payout)}.`}
+            {showsPayout && payout !== null && `${entry.status === 'win' ? 'Won' : entry.status === 'loss' ? 'Would have won' : 'Pays'} ${formatMoney(payout)}.`}
           </span>{' '}
           <BoostTag boost={ticket.boost} />
         </p>

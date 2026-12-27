@@ -9,7 +9,7 @@ import ui from '../ui.module.css'
 const LABELS: Record<Price, string> = { good: 'Good price', fair: 'Fair price', bad: 'Bad price' }
 
 /** Whether Bet365 paid enough for the risk. It says nothing about whether the pick hits. */
-function Verdict({ value: { price, ours, theirs, back }, what }: { value: Value; what: string }) {
+export function Verdict({ value: { price, ours, theirs, back }, what }: { value: Value; what: string }) {
   return (
     <Tip className={styles.tag} data-price={price} text={<span>Bet365's price needs {what} to hit <b>{formatPercent(theirs)}</b> of the time. We say <b>{formatPercent(ours)}</b>, so each dollar is worth about <b>{formatMoney(back)}</b>. A good price can still miss, and a bad one can still hit.</span>}>
       {LABELS[price]}

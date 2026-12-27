@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
-import { formatMoney } from '../lib/odds.ts'
 import type { PersonalTicket } from '../lib/personalTickets.ts'
 import { personalPayout, shortStatus, ticketResult } from '../lib/tickets.ts'
 import { useClock, useLivePick } from '../state/useAutoGrade.ts'
 import { Confetti } from './Confetti.tsx'
 import { TicketPrice } from './PriceTag.tsx'
+import { RowPayout } from './RowPayout.tsx'
 import { WinChance } from './WinChance.tsx'
 import { PickDots, PickList } from './SeasonWeeks.tsx'
 import styles from '../pages/TicketsPage.module.css'
@@ -13,7 +13,6 @@ import styles from '../pages/TicketsPage.module.css'
 export function PersonalTicketRow({ ticket, title, isOpen, onToggle }: { ticket: PersonalTicket; title: ReactNode; isOpen: boolean; onToggle: () => void }) {
   const { id, legs } = ticket
   const result = ticketResult(legs)
-  const payout = personalPayout(ticket)
   const panelId = `personal-${id}`
   return (
     <li className={styles.week} data-status={result}>
@@ -21,7 +20,7 @@ export function PersonalTicketRow({ ticket, title, isOpen, onToggle }: { ticket:
         <span className={styles.title}>{title}</span>
         <PickDots legs={legs} />
         <span className={styles.status}>{shortStatus(legs, useLivePick(), useClock())}</span>
-        {payout !== null && <span className={styles.payout}>{result === 'win' ? 'Paid' : 'To win'} {formatMoney(payout)}</span>}
+        <RowPayout ticket={ticket} payout={personalPayout(ticket)} />
         <svg className={styles.arrow} viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
       </button>
       <div id={panelId} hidden={!isOpen} className={styles.panel}>{isOpen && <>{result === 'win' && <Confetti ticketId={id} />}<TicketPrice ticket={ticket} /><WinChance ticket={ticket} /><PickList legs={legs} /></>}</div>

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-const PAGES = ['week', 'research', 'stats', 'tickets', 'personal', 'bums', 'group', 'playbook', 'bot', 'model'] as const
+const PAGES = ['week', 'research', 'stats', 'tickets', 'personal', 'bums', 'group', 'playbook', 'prices', 'bot', 'model'] as const
 export interface Route {
   page: (typeof PAGES)[number]
   /** A part of the page to go to, such as one Playbook lesson or one person. */

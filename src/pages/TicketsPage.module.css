@@ -8,7 +8,10 @@ button.head { cursor: pointer; }
 button.head:hover { background: var(--raised); }
 .title small { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
 .status { grid-column: 3; font-weight: 500; }
-.payout { grid-column: 4; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.payout { grid-column: 4; display: grid; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.chance { font-size: 0.85rem; }
+.chance b { color: var(--text); font-weight: 600; }
+.week[data-status='win'] > .head .payout { color: var(--good); font-weight: 600; }
 .arrow { grid-column: 5; width: 24px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .head[aria-expanded='true'] .arrow { transform: rotate(180deg); }
 .panel { display: grid; gap: 1rem; padding: 0 1.25rem 1.25rem; }

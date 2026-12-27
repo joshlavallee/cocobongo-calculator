@@ -12,6 +12,7 @@ import { GameFacts } from './Conditions.tsx'
 import { HeatGrid, HeatLegend } from './HeatGrid.tsx'
 import { matchColours } from './teamColours.ts'
 import { LineMoves, Pairs } from './Pairs.tsx'
+import { PriceChecker } from './PriceChecker.tsx'
 import { InjuryTag } from './InjuryTag.tsx'
 import { shortStatus } from '../lib/describe.ts'
 import { smallLogo } from './logo.ts'
@@ -75,6 +76,7 @@ export function GameBoard({ game, props, isShown, isLoading, weather, weatherLoa
           <HeatLegend />
         </section>
       )}
+      {upcoming && props.length > 0 && <PriceChecker game={game} props={props.filter(isShown)} onOpen={onOpen} />}
       {upcoming && <Pairs props={props.filter(isShown)} onOpen={onOpen} />}
       {upcoming && <LineMoves props={props} onOpen={onOpen} />}
       <section className={styles.section}>

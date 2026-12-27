@@ -6,6 +6,25 @@ What the group will notice, newest first. Every night at 10 PM Winnipeg time the
 - An entry is posted once. Editing it later doesn't post it again.
 - Keep an entry under 2,000 characters, Discord's limit. A test checks this.
 
+## 2026-12-27: Price checker
+
+- 💲 Open a game on This Week and scroll to **Price checker** to see the lowest price worth taking on each pick
+- 🔎 Type in Bet365's price and it's tagged good, fair or bad. Filter by prop, team, chance or price
+- 🔢 The odds button at the top is now an icon: plus and minus for American, 0.0 for decimal and ½ for fractional
+- 🙋 Choose a player's name to check any other line. Pictures and steps are under Help, then Price Checker
+
+## 2026-12-27: Your chances at a glance
+
+- 🎯 Closed tickets now show their chance of winning, and it moves live during games
+- 🤑 When every pick hits, "To win" changes to "Won". A ticket that missed says "Would have won"
+
+## 2026-12-27: Themes you can feel
+
+- 🧸 **Clay**: every card is its own puffy pastel, with chunky sliders and coral buttons
+- 🫧 **Neumorphic**: everything rises out of or sinks into one soft sheet
+- 👜 **Skeuomorphic**: a stitched leather header, tickets on yellow legal pads, calculator keys for heat maps and LCD numbers
+- 🎚️ In all three, the sliders, bars, charts, tabs, menus and cards now match the theme
+
 ## 2026-12-27: Odds your way
 
 - 🔢 Tap the odds button at the top right to switch between American (+150), decimal (2.50) and fractional (6/4) odds. It remembers your choice

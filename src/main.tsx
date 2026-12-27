@@ -5,6 +5,10 @@ import { App } from './App.tsx'
 import './index.css'
 import './themes.css'
 import './palettes.css'
+import './looks/parts.css'
+import './looks/clay.css'
+import './looks/neu.css'
+import './looks/skeuo.css'
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } })
 

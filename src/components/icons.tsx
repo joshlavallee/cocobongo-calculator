@@ -26,6 +26,10 @@ const PATHS = {
   pin: <><path d="M12 21c4.6-4.7 6.8-8 6.8-11.2a6.8 6.8 0 0 0-13.6 0C5.2 13 7.4 16.3 12 21Z" /><circle cx="12" cy="9.8" r="2.4" /></>,
   info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5M12 7.4v.2" /></>,
   people: <><circle cx="9" cy="8" r="3.2" /><path d="M3 19.5c.5-3.8 2.7-5.7 6-5.7s5.5 1.9 6 5.7M16 5.2a3 3 0 0 1 0 5.7M17.5 14c2 .6 3.2 2.4 3.5 5.5" /></>,
+  /* Odds styles: a plus and a minus, 0.0, and a half. */
+  american: <path d="M8 4v9M3.5 8.5h9M12.5 17.5h8" />,
+  decimal: <><rect x="3" y="6.5" width="6" height="11" rx="3" /><path d="M12 17.4v.01" strokeWidth="2.6" /><rect x="15" y="6.5" width="6" height="11" rx="3" /></>,
+  fractional: <path d="M4.6 5.6 7 4v7.4M18 4 6 20M14.3 15a2.4 2.4 0 1 1 4.2 1.6L14.2 20.5h5" />,
 } satisfies Record<string, ReactNode>
 export type IconName = keyof typeof PATHS
 

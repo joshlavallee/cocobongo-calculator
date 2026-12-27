@@ -1,0 +1,79 @@
+/*
+ * Neumorphic: one soft sheet. Plates rise out of it, grooves sink into it, and only what's on or filled in has colour.
+ * Words stay dark and chosen things stay solid, which is where the guide says this style usually fails.
+ */
+:root[data-look='neu'] {
+  --card: var(--page);
+  --surface: var(--page);
+  --radius: 24px;
+  --radius-inner: 16px;
+  --backdrop: none;
+  --inset: var(--page);
+  --card-edge: transparent;
+  --raised: color-mix(in oklab, var(--page), var(--dark) 22%);
+  --light: var(--soft-light, color-mix(in oklab, var(--page), #fff 9%));
+  --dark: var(--soft-dark, color-mix(in oklab, var(--page), #000 48%));
+  --edge: inset 1px 1px 1px var(--light), inset -1px -1px 1px color-mix(in srgb, var(--dark) 45%, transparent);
+  --lift: -9px -9px 20px var(--light), 9px 9px 20px var(--dark), var(--edge);
+  --plate: -4px -4px 9px var(--light), 4px 4px 9px var(--dark), var(--edge);
+  --key: -2px -2px 5px var(--light), 3px 3px 6px var(--dark), var(--edge);
+  --sunk: inset 4px 4px 8px var(--dark), inset -4px -4px 8px var(--light);
+  --control: var(--page);
+  --control-lift: var(--key);
+  --press: var(--sunk);
+  --well: var(--sunk);
+  --groove: var(--page);
+  --groove-shadow: inset 3px 3px 6px var(--dark), inset -2px -2px 5px var(--light), 0 0 0 1px color-mix(in srgb, var(--dark) 35%, transparent);
+  --fill-sheen: linear-gradient(rgb(0 0 0 / 0.18), transparent 45%);
+  --fill-shadow: inset 2px 2px 4px rgb(0 0 0 / 0.3);
+  /* A knob on a ring, as in the guide's sliders. */
+  --knob: radial-gradient(circle, transparent 52%, color-mix(in srgb, var(--dark) 45%, transparent) 55%, transparent 62%), linear-gradient(135deg, var(--light), var(--page) 60%), var(--page);
+  --knob-shadow: -2px -2px 5px var(--light), 3px 3px 7px var(--dark), 0 0 0 1px color-mix(in srgb, var(--dark) 40%, transparent);
+  --chosen: var(--action);
+  --on-chosen: var(--on-primary);
+  --chosen-shadow: inset 3px 3px 6px rgb(0 0 0 / 0.32), inset -2px -2px 5px rgb(255 255 255 / 0.18), -2px -2px 5px var(--light), 2px 2px 5px var(--dark);
+  --shape-shadow: drop-shadow(2px 2px 2px var(--dark));
+}
+:root[data-look='neu'][data-theme='light'] { --light: var(--soft-light, #fff); --dark: var(--soft-dark, color-mix(in oklab, var(--page), #40507a 34%)); --good-mark: #218c4a; }
+:root[data-look='neu'][data-palette='soft'] { --action: #4f63d2; --on-primary: #fff; }
+
+:root[data-look='neu'] {
+  & :is(.TicketsPage_week, .GameBoard_facts > div, .ModelPage_steps li, .GroupPage_weeks li, .GameBoard_pastGame, .props_tune, .PlaybookPage_takeaway, .PlaybookPage_example) { border-color: transparent; background: var(--page); box-shadow: var(--plate); }
+  & .TicketsPage_week { border-radius: 20px; }
+  & .TicketsPage_week[data-status='missing'] { border: 1px dashed var(--warn); box-shadow: var(--sunk); }
+  & .PickResult_marker { background: var(--text); box-shadow: 0 0 0 2px var(--page), var(--key); }
+  & .WeekPage_side { margin: -16px; padding: 16px; }
+  & .TicketsPage_list { gap: 1rem; }
+  & .Sweating_sweat { box-shadow: var(--lift), inset 0 0 0 1.5px color-mix(in oklab, var(--warn) 60%, transparent); }
+  & .GroupPage_weeks { gap: 0.9rem; }
+  & .GroupPage_weeks li[aria-current] { background: var(--chosen); --muted: var(--on-chosen); color: var(--on-chosen); box-shadow: var(--chosen-shadow); }
+  & .GameBoard_facts { gap: 0.9rem; }
+  /* Numbers sit in little wells, like the guide's watch face. */
+  & .ui_tile dd:first-of-type { justify-self: start; margin: 0.35rem 0; padding: 0.1rem 1rem; border-radius: 99px; box-shadow: var(--sunk); }
+  & .WinChance_number { display: inline-block; padding: 0.05rem 0.9rem; border-radius: 99px; box-shadow: var(--sunk); }
+  & .WinChance_figure svg { border-radius: 16px; box-shadow: var(--sunk); }
+
+  & h3, & .ui_tile dt, & .App_nav a { letter-spacing: 0.055em; text-transform: uppercase; }
+  & h3 { font-size: 0.95rem; }
+  & .App_nav a, & .ui_tile dt { font-size: 0.76rem; }
+  & .App_header { border: 0; background: var(--page); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 6px 14px var(--dark); }
+  & .App_header::after { display: none; }
+  & main h2:not(summary h2, dialog h2)::after { height: 8px; width: 3.2rem; border-radius: 99px; background: linear-gradient(90deg, var(--action) 62%, transparent 62%), var(--groove); box-shadow: var(--groove-shadow); }
+
+  & :is(.ui_button, .props_chip) { border-color: color-mix(in srgb, var(--dark) 40%, transparent); background: var(--page); color: var(--text); }
+  & .ui_button:active:not(:disabled) { background: var(--page); box-shadow: var(--sunk); }
+  & .ui_primary { background: var(--chosen); color: var(--on-chosen); }
+  & .props_chip:is([aria-pressed='true'], [aria-current]) { background: var(--chosen); color: var(--on-chosen); }
+  & .props_segments { border-radius: 99px; background: var(--page); }
+  & :is(input:not([type='range'], [type='checkbox']), select) { border-color: color-mix(in srgb, var(--dark) 55%, transparent); }
+  & .HeatGrid_cell, & .charts_heat td { border-radius: 10px; box-shadow: -2px -2px 4px var(--light), 2px 2px 5px var(--dark), inset 1px 1px 1px rgb(255 255 255 / 0.3); }
+  & .HeatGrid_cell[data-heat='1'] { background: var(--page); }
+  & .HeatGrid_cell[aria-pressed='true'] { box-shadow: inset 3px 3px 6px rgb(0 0 0 / 0.35), 0 0 0 2px var(--page), 0 0 0 4px var(--action); }
+  & .GameBoard_chip { border-color: transparent; background-color: var(--page); box-shadow: var(--key); }
+  & .GameBoard_chip[aria-pressed='true'] { box-shadow: var(--sunk), 0 0 0 2px var(--action); }
+  & .GameBoard_cards { gap: 0.8rem; }
+  & .Fold_head:hover, & button.TicketsPage_head:hover { background: none; box-shadow: var(--sunk); }
+  & .SeasonWeeks_dots i:not([data-result='miss'], [data-result='live']) { box-shadow: inset 1px 1px 2px rgb(0 0 0 / 0.35), 1px 1px 2px var(--dark), -1px -1px 2px var(--light); }
+  & :is(.props_dialog, .MenuDrawer_drawer, .LookPicker_menu) { background: var(--page); }
+}
+@media (max-width: 600px) { :root[data-look='neu'] { --lift: -6px -6px 13px var(--light), 6px 6px 13px var(--dark), var(--edge); } }

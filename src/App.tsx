@@ -25,6 +25,7 @@ const BumsPage = lazy(() => import('./pages/BumsPage.tsx'))
 const GroupPage = lazy(() => import('./pages/GroupPage.tsx'))
 const BotPage = lazy(() => import('./pages/BotPage.tsx'))
 const ModelPage = lazy(() => import('./pages/ModelPage.tsx'))
+const PricesPage = lazy(() => import('./pages/PricesPage.tsx'))
 const PlaybookPage = lazy(() => import('./pages/PlaybookPage.tsx'))
 
 const NAVIGATION = [
@@ -101,6 +102,8 @@ function Page({ route }: { route: Route }) {
       return <ResearchPage />
     case 'group':
       return <GroupPage />
+    case 'prices':
+      return <><HelpTabs page="prices" /><PricesPage /></>
     case 'bot':
       return <><HelpTabs page="bot" /><BotPage section={route.section} /></>
     case 'model':

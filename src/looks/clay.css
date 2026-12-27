@@ -1,0 +1,120 @@
+/*
+ * Clay: puffy pastel shapes on a pale page, each card its own colour, with coral for whatever is chosen.
+ * The chosen colour leads and the guide's others follow. With our own palettes, their colours take turns.
+ */
+:root[data-look='clay'] {
+  --t1: oklch(from var(--primary) 0.84 0.085 h); --t2: oklch(from var(--water) 0.86 0.08 h); --t3: oklch(from var(--peach) 0.87 0.075 h); --t4: oklch(from var(--pink) 0.85 0.08 h); --t5: var(--t2); --t6: var(--t3);
+  --radius: 30px;
+  --radius-inner: 20px;
+  --backdrop: none;
+  --card-edge: transparent;
+  --shade: rgb(0 0 0 / 0.42);
+  --shine: rgb(255 255 255 / 0.2);
+  --puff: 0 10px 20px -4px var(--shade), inset 0 -7px 12px -2px var(--under), inset 0 6px 9px -2px var(--shine), inset 3px 0 6px -3px var(--shine);
+  --puff-small: 0 4px 9px -2px var(--shade), inset 0 -4px 6px -1px var(--under), inset 0 3px 5px -1px var(--shine);
+  --under: rgb(0 0 0 / 0.3);
+  --dent: inset 0 3px 7px rgb(0 0 0 / 0.42), inset 0 -2px 4px rgb(255 255 255 / 0.1);
+  --lift: var(--puff);
+  --control: var(--raised);
+  --control-lift: var(--puff-small);
+  --press: var(--dent);
+  --well: var(--dent);
+  --groove: color-mix(in oklab, var(--card), #000 30%);
+  --groove-shadow: var(--dent);
+  --fill-sheen: linear-gradient(rgb(255 255 255 / 0.38), transparent 55%);
+  --fill-shadow: inset 0 -3px 4px rgb(0 0 0 / 0.2), 0 2px 4px rgb(0 0 0 / 0.2);
+  --knob: radial-gradient(circle at 35% 28%, #fff, #e9e4f5 70%);
+  --knob-shadow: 0 4px 8px rgb(0 0 0 / 0.35), inset 0 -3px 5px rgb(90 70 150 / 0.3);
+  --chosen: #ff8b7c;
+  --on-chosen: #1f2350;
+  --chosen-shadow: 0 5px 10px -2px rgb(190 60 45 / 0.45), inset 0 -4px 6px -1px rgb(200 50 40 / 0.45), inset 0 3px 5px -1px rgb(255 255 255 / 0.6);
+  --shape-shadow: drop-shadow(0 3px 3px rgb(0 0 0 / 0.28));
+  --action: var(--chosen);
+  font-family: ui-rounded, 'SF Pro Rounded', Nunito, Quicksand, system-ui, sans-serif;
+}
+:root[data-look='clay'][data-palette='clay-lavender'] { --t1: #c9b5ff; --t2: #9fe3c1; --t3: #ffcbb0; --t4: #a9d5fb; --t5: #fae08f; --t6: #fac4d9; }
+:root[data-look='clay'][data-palette='clay-sky'] { --t1: #a9d5fb; --t2: #ffcbb0; --t3: #c9b5ff; --t4: #9fe3c1; --t5: #fac4d9; --t6: #fae08f; }
+:root[data-look='clay'][data-palette='clay-mint'] { --t1: #9fe3c1; --t2: #c9b5ff; --t3: #fae08f; --t4: #ffcbb0; --t5: #a9d5fb; --t6: #fac4d9; }
+:root[data-look='clay'][data-palette='clay-peach'] { --t1: #ffcbb0; --t2: #a9d5fb; --t3: #9fe3c1; --t4: #fae08f; --t5: #c9b5ff; --t6: #fac4d9; }
+:root[data-look='clay'][data-palette='clay-pink'] { --t1: #fac4d9; --t2: #9fe3c1; --t3: #a9d5fb; --t4: #c9b5ff; --t5: #ffcbb0; --t6: #fae08f; }
+:root[data-look='clay'][data-palette='clay-lemon'] { --t1: #fae08f; --t2: #a9d5fb; --t3: #fac4d9; --t4: #9fe3c1; --t5: #ffcbb0; --t6: #c9b5ff; }
+/* Coloured cards need brighter reds in the dark. */
+:root[data-look='clay'][data-theme='dark'] { --bad: #ffbcb4; }
+:root[data-look='clay'][data-theme='light'] .ModelPage_new { color: var(--text); }
+/* Pastel cards need darker words than white ones. */
+:root[data-look='clay'][data-theme='light'] {
+  --text: #1f2350; --muted: #3a3b62; --good: #0b4a25; --bad: #8c1515; --warn: #663500; --gold: #554000; --cyan: #123c70; --pink: #7a1850;
+  --good-mark: #1f9d5c;
+  --shade: oklch(from var(--t1) 0.55 0.13 h / 0.4);
+  --shine: rgb(255 255 255 / 0.85);
+  --under: oklch(from var(--tone, var(--t1)) 0.58 0.13 h / 0.42);
+  --dent: inset 0 3px 6px oklch(from var(--tone, var(--t1)) 0.45 0.12 h / 0.4), inset 0 -2px 3px rgb(255 255 255 / 0.75);
+  --groove: color-mix(in oklab, var(--card), #fff 48%);
+  --shape-shadow: drop-shadow(0 3px 3px rgb(60 50 120 / 0.28));
+}
+
+:root[data-look='clay'] {
+  & :is(.ui_card, .TicketsPage_week, .GameBoard_facts > div, .ModelPage_steps li, .GroupPage_weeks li, .GameBoard_pastGame, .props_tune, .PlaybookPage_takeaway, .Bums_callout, .GameBoard_goalLine, .Due_callout, .App_header, .props_dialog, .MenuDrawer_drawer, .LookPicker_menu) {
+    --tone: var(--t1);
+    --card: oklch(from var(--tone) 0.36 0.07 h);
+    --raised: oklch(from var(--tone) 0.45 0.08 h);
+    --line: oklch(from var(--tone) 0.6 0.08 h / 0.5);
+    --surface: var(--card);
+    --inset: var(--card);
+    --muted: oklch(from var(--tone) 0.88 0.04 h);
+    --under: rgb(0 0 0 / 0.3);
+    --puff: 0 10px 20px -4px var(--shade), inset 0 -7px 12px -2px var(--under), inset 0 6px 9px -2px var(--shine), inset 3px 0 6px -3px var(--shine);
+    --puff-small: 0 4px 9px -2px var(--shade), inset 0 -4px 6px -1px var(--under), inset 0 3px 5px -1px var(--shine);
+    --groove: color-mix(in oklab, var(--card), #000 32%);
+    --control: var(--raised);
+    border-color: transparent; background: var(--card); box-shadow: var(--puff);
+  }
+  &[data-theme='light'] :is(.ui_card, .TicketsPage_week, .GameBoard_facts > div, .ModelPage_steps li, .GroupPage_weeks li, .GameBoard_pastGame, .props_tune, .PlaybookPage_takeaway, .Bums_callout, .GameBoard_goalLine, .Due_callout, .App_header, .props_dialog, .MenuDrawer_drawer, .LookPicker_menu) {
+    --card: var(--tone);
+    --raised: color-mix(in oklab, var(--tone), #fff 58%);
+    --line: oklch(from var(--tone) 0.55 0.1 h / 0.35);
+    --muted: #3a3b62;
+    --under: oklch(from var(--tone) 0.58 0.13 h / 0.42);
+    --shade: oklch(from var(--tone) 0.5 0.12 h / 0.42);
+    --dent: inset 0 3px 6px oklch(from var(--tone) 0.45 0.12 h / 0.4), inset 0 -2px 3px rgb(255 255 255 / 0.75);
+    --groove: color-mix(in oklab, var(--tone), #fff 48%);
+    --groove-shadow: var(--dent);
+  }
+  & :is(.ui_card, .TicketsPage_week, .GameBoard_facts > div, .ModelPage_steps li, .GroupPage_weeks li) {
+    &:nth-child(6n + 2) { --tone: var(--t2); }
+    &:nth-child(6n + 3) { --tone: var(--t3); }
+    &:nth-child(6n + 4) { --tone: var(--t4); }
+    &:nth-child(6n + 5) { --tone: var(--t5); }
+    &:nth-child(6n + 6) { --tone: var(--t6); }
+  }
+  & .Sweating_sweat { --tone: var(--t3) !important; }
+  & :is(.GameBoard_facts > div, .ModelPage_steps li, .GroupPage_weeks li, .TicketsPage_week .TicketsPage_week, .props_tune, .PlaybookPage_takeaway, .Bums_callout, .GameBoard_goalLine, .Due_callout) { box-shadow: var(--puff-small); }
+  & :is(.Bums_callout, .GameBoard_goalLine, .Due_callout) { --tone: var(--t5); border-left-width: 0; border-radius: var(--radius-inner); }
+  & .GroupPage_weeks li[aria-current] { background: var(--chosen); --muted: var(--on-chosen); color: var(--on-chosen); }
+  & .TicketsPage_week[data-status='missing'] { border: 3px dashed var(--warn); }
+
+  /* The header is a slab of its own, floating at the top. */
+  & .App_header { inset-inline: 0; top: 8px; width: calc(100% - 16px); max-width: 1400px; margin: 8px auto 0; border: 0; border-radius: 28px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  & .App_header::after { display: none; }
+  & .App_nav a { color: var(--text); font-weight: 700; }
+  & .App_nav a[aria-current] { color: var(--on-chosen); }
+
+  & :is(h1, h2, h3, h4, b, .GameBoard_score) { font-weight: 800; }
+  & main h2:not(summary h2, dialog h2)::after { height: 8px; width: 3.4rem; border-radius: 99px; box-shadow: var(--puff-small); }
+  & .ui_tile dd:first-of-type { font-size: 2rem; font-weight: 800; }
+  & :is(.ui_button, .props_chip) { border-color: transparent; font-weight: 700; }
+  & .props_chip:not([aria-pressed='true'], [aria-current]) { background: var(--raised); color: var(--text); }
+  & .props_segments { border-radius: 99px; background: var(--groove); }
+  & .props_segments button { color: var(--text); font-weight: 700; }
+  & :is(input:not([type='range'], [type='checkbox']), select) { border-color: transparent; border-radius: 99px; background-color: var(--raised); }
+  & .HeatGrid_cell, & .charts_heat td { border-radius: 13px; font-weight: 800; box-shadow: inset 0 -4px 5px -1px rgb(20 10 70 / 0.24), inset 0 3px 4px -1px rgb(255 255 255 / 0.5), 0 3px 5px -1px rgb(20 10 70 / 0.25); }
+  & .HeatGrid_cell[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--card), 0 0 0 6px var(--text); }
+  & .HeatGrid_chip { box-shadow: inset 0 -3px 4px -1px rgb(20 10 70 / 0.24), inset 0 2px 3px rgb(255 255 255 / 0.45); }
+  & .GameStrip_none, & .GameBoard_chip { border-color: transparent; border-radius: 20px; background-color: var(--raised); box-shadow: var(--puff-small); }
+  & .GameBoard_chip::after { inset: auto 14px 7px; height: 5px; border-radius: 99px; }
+  & .GameBoard_chip { padding-bottom: 1rem; }
+  & .GameBoard_chip[aria-pressed='true'] { background-color: var(--chosen); color: var(--on-chosen); --muted: var(--on-chosen); box-shadow: var(--chosen-shadow); }
+  & .SeasonWeeks_dots i:not([data-result='miss'], [data-result='live']) { box-shadow: inset 0 -2px 3px rgb(0 0 0 / 0.25), inset 0 1px 2px rgb(255 255 255 / 0.7); }
+  & .PickResult_mark { width: 24px; height: 24px; margin-left: -2px; filter: drop-shadow(0 2px 2px rgb(40 30 90 / 0.3)); }
+}
+:root[data-look='clay'][data-theme='light'] .ModelPage_steps li::before { color: #fff; }

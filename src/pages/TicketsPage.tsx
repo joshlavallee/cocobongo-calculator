@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { currentScoreboardQuery } from '../api/queries.ts'
 import { BoostTag, DonationCount } from '../components/BoostTag.tsx'
+import { RowPayout } from '../components/RowPayout.tsx'
 import { WeekRecap } from '../components/WeekRecap.tsx'
 import { Sweating } from '../components/Sweating.tsx'
 import { PickDots, sundayOf, WeekStatus } from '../components/SeasonWeeks.tsx'
-import { formatMoney } from '../lib/odds.ts'
 import { isSameWeek, ticketWeeks, type TicketWeek } from '../lib/season.ts'
 import type { PersonalTicket } from '../lib/personalTickets.ts'
 import { ticketPayout } from '../lib/tickets.ts'
@@ -85,7 +85,6 @@ function Season({ season, weeks, donationsIn, open, onToggle }: { season: number
 
 function Week({ entry, donations, isOpen, onToggle }: { entry: TicketWeek; donations: PersonalTicket[]; isOpen: boolean; onToggle: () => void }) {
   const [ticket] = entry.tickets
-  const payout = ticket ? ticketPayout(ticket) : null
   const title = <span className={styles.title}><b>{entry.label}</b> <small>{sundayOf(entry)}</small> <BoostTag boost={ticket?.boost} /> <DonationCount count={donations.length} /></span>
   if (!canOpen(entry, donations)) {
     return <li className={styles.week} data-status={entry.status}><div className={styles.head}>{title}<span className={styles.status}><WeekStatus entry={entry} /></span></div></li>
@@ -97,7 +96,7 @@ function Week({ entry, donations, isOpen, onToggle }: { entry: TicketWeek; donat
         {title}
         <PickDots legs={entry.tickets.flatMap(({ legs }) => legs)} />
         <span className={styles.status}><WeekStatus entry={entry} /></span>
-        {payout !== null && <span className={styles.payout}>{entry.status === 'win' ? 'Paid' : 'To win'} {formatMoney(payout)}</span>}
+        {ticket && <RowPayout ticket={ticket} payout={ticketPayout(ticket)} />}
         <svg className={styles.arrow} viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
       </button>
       <div id={panelId} hidden={!isOpen} className={styles.panel}>{isOpen && <WeekRecap entry={entry} donations={donations} />}</div>

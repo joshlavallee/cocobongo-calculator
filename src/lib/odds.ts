@@ -49,6 +49,29 @@ function toFraction(american: number): string {
   return value > 1 && Math.abs(twentieths - Math.round(twentieths)) < 0.001 ? `${Math.round(twentieths)}/20` : nearest.text
 }
 
+/** Rounded up to a price a sportsbook could show, so typing it back in is never a hair short. */
+export function formatAtLeast(decimal: number, format: OddsFormat): string {
+  const winnings = decimal - 1
+  const up = (value: number) => Math.ceil(value - 1e-9)
+  if (format === 'decimal') return (up(decimal * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  if (format === 'fractional') return FRACTIONS.find(({ value }) => value >= winnings - 1e-9)?.text ?? `${up(winnings).toLocaleString('en-US')}/1`
+  return formatAmerican(winnings > 100 / 101 ? up(Math.max(1, winnings) * 100) : up(-100 / winnings))
+}
+
+/** Decimal odds from a price typed in any style: "+150", "-120", "2.50", "6/4" or "evens". Null if it isn't a price. */
+export function parsePrice(text: string, format: OddsFormat): number | null {
+  const typed = text.trim().replace(/[\u2212\u2013]/g, '-').replace(/,/g, '')
+  if (/^ev(en|ens)?$/i.test(typed)) return 2
+  const [, won, staked] = /^(\d{1,4})\s*\/\s*(\d{1,4})$/.exec(typed) ?? []
+  if (won && staked) return Number(won) > 0 && Number(staked) > 0 ? 1 + Number(won) / Number(staked) : null
+  if (!/^[+-]?\d{1,6}(\.\d{1,3})?$/.test(typed)) return null
+  const value = Number(typed)
+  // Without a sign, 2.5 can only be decimal, and 150 is American unless the site is showing decimals.
+  const isDecimal = /^\d/.test(typed) && (typed.includes('.') || Math.abs(value) < 100 || format === 'decimal')
+  if (isDecimal) return value >= 1.01 ? value : null
+  return Math.abs(value) >= 100 ? americanToDecimal(value) : null
+}
+
 export function formatOdds(american: number | null, format: OddsFormat): string {
   if (american === null || format === 'american') return formatAmerican(american)
   return format === 'decimal' ? americanToDecimal(american).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : toFraction(american)

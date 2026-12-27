@@ -3,11 +3,12 @@ import ui from '../ui.module.css'
 
 export const HELP_PAGES = [
   { page: 'playbook', label: 'Playbook', href: '#/playbook' },
+  { page: 'prices', label: 'Price Checker', href: '#/prices' },
   { page: 'bot', label: 'Our Bot', href: '#/bot' },
   { page: 'model', label: 'Our Model', href: '#/model' },
 ] as const
 
-/** The three pages under Help. */
+/** The pages under Help. */
 export function HelpTabs({ page }: { page: (typeof HELP_PAGES)[number]['page'] }) {
   return (
     <nav className={ui.row} aria-label="Help" style={{ marginBottom: '1.1rem' }}>

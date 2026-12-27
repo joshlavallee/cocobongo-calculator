@@ -1,0 +1,46 @@
+/*
+ * What clay, neumorphic and skeuomorphic share: bars, meters and sliders are thick grooves with something solid inside.
+ * Each theme says what they're made of:
+ *   --groove, --groove-shadow   the empty track      --fill-sheen, --fill-shadow   what's laid over the coloured part
+ *   --knob, --knob-shadow       the slider's handle  --chosen, --on-chosen, --chosen-shadow   the pressed tab or button
+ */
+:root:is([data-look='clay'], [data-look='neu'], [data-look='skeuo']) {
+  & :is(.charts_barTrack, .PickResult_track, .props_meter) { height: 14px; border-radius: 99px; background: var(--groove); box-shadow: var(--groove-shadow); }
+  & .props_meter { height: 10px; overflow: visible; }
+  & :is(.charts_barFill, .PickResult_fill, .props_meter i) { height: 100%; border-radius: 99px !important; background-image: var(--fill-sheen) !important; box-shadow: var(--fill-shadow); }
+  & .charts_barMiddle { top: -4px; bottom: -4px; width: 2px; }
+  & .PickResult_marker { top: -4px; width: 6px; height: 22px; margin-left: -3px; border-radius: 4px; background: var(--knob); box-shadow: var(--knob-shadow); }
+  & .PickResult_needed { top: 20px; }
+  & .PickResult_scale { padding-bottom: 1.35rem; }
+  & .charts_track { background: none; }
+  & .charts_track::before { content: ''; position: absolute; inset: 5px 0; border-radius: 99px; background: var(--groove); box-shadow: var(--groove-shadow); }
+  & .charts_span { top: 7px; height: 8px; background-image: var(--fill-sheen); }
+  & .charts_mark { top: 2px; width: 18px; height: 18px; margin-left: -9px; background: radial-gradient(circle, var(--primary) 0 34%, transparent 36%), var(--knob); box-shadow: var(--knob-shadow); }
+  & .charts_svg rect:is(.charts_reached, .charts_short) { rx: 6px; }
+  & .charts_svg rect.charts_reached { filter: var(--shape-shadow); }
+  & :is(.charts_line, .WinChance_line) { stroke-width: 3.5; filter: var(--shape-shadow); }
+
+  & .props_sliders input[type='range'] {
+    appearance: none; min-height: 40px; margin: 0;
+    &::-webkit-slider-runnable-track { height: 16px; border-radius: 99px; background: var(--fill-sheen), linear-gradient(90deg, var(--primary) var(--at), transparent var(--at)), var(--groove); box-shadow: var(--groove-shadow); }
+    &::-moz-range-track { height: 16px; border-radius: 99px; background: var(--fill-sheen), linear-gradient(90deg, var(--primary) var(--at), transparent var(--at)), var(--groove); box-shadow: var(--groove-shadow); }
+    &::-webkit-slider-thumb { appearance: none; width: 30px; height: 30px; margin-top: -7px; border: 0; border-radius: 50%; background: var(--knob); box-shadow: var(--knob-shadow); }
+    &::-moz-range-thumb { width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--knob); box-shadow: var(--knob-shadow); }
+  }
+
+  & .BotTicket_time { color: color-mix(in oklab, var(--primary), var(--text) 55%); }
+
+  /* Whatever is chosen is a solid block of the theme's main colour. */
+  & :is(.App_nav a[aria-current], .MenuDrawer_panel nav a[aria-current], .props_chip[aria-pressed='true'], .props_tab[aria-current], .TicketsPage_person[aria-current], .props_segments button[aria-pressed='true'], .ui_primary) {
+    border-color: transparent; background: var(--chosen); color: var(--on-chosen); box-shadow: var(--chosen-shadow);
+  }
+  & .props_segments { padding: 4px; gap: 2px; }
+  & .WeekPage_side .props_segments { display: flex; justify-self: stretch; flex-wrap: nowrap; }
+  & .WeekPage_side .props_segments button { flex: auto; padding-inline: 0.25rem; font-size: 0.8rem; letter-spacing: -0.01em; }
+  & .HeatGrid_grid { border-spacing: 6px; }
+  & .SeasonWeeks_dots { gap: 5px; }
+  & .SeasonWeeks_dots i { width: 11px; height: 11px; }
+}
+
+/* Darker, so the white numbers on these squares stay easy to read. */
+:root:is([data-look='clay'], [data-look='skeuo'])[data-theme='dark'] { --below: #2676a3; --above: #ad5f1c; }
