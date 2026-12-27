@@ -34,6 +34,20 @@ export const checkQuery = queryOptions({
   staleTime: MINUTE / 2,
 })
 
+/** Looks for newly added tickets every minute, and when someone comes back to the page. */
+export const newTicketsQuery = queryOptions({
+  queryKey: ['new-tickets'],
+  queryFn: async () => {
+    await Promise.all([groupTickets, botTickets, botStyleTickets, personalTickets].map((store) => store.refresh()))
+    return Date.now()
+  },
+  // The files were just loaded with the page.
+  initialData: () => Date.now(),
+  refetchInterval: MINUTE,
+  staleTime: MINUTE / 2,
+  refetchOnWindowFocus: true,
+})
+
 export const currentScoreboardQuery = queryOptions({
   queryKey: ['scoreboard'],
   queryFn: ({ signal }) => fetchCurrentScoreboard(signal),
@@ -62,7 +76,7 @@ const scoresQuery = queryOptions({
   gcTime: Infinity,
 })
 
-/** A week on Past Tickets. Finished ones come with the site, and only the rest are asked of ESPN. */
+/** A week on Our Tickets. Finished ones come with the site, and only the rest are asked of ESPN. */
 export const pastWeekQuery = (ref: WeekRef) =>
   queryOptions({
     queryKey: ['past-week', ref.season, ref.seasonType, ref.week],

@@ -4,7 +4,7 @@ import { leg, ticket } from '../test/fixtures.ts'
 import type { GameResult } from '../types.ts'
 import { breakdown, settledLegs } from './insights.ts'
 import { combineOdds, decimalToAmerican, parseAmericanOdds } from './odds.ts'
-import { eventsToGrade, eventsToReview, gradeLeg, personalPayout, refundEarlyExits, settleByRoster, ticketPayout, ticketResult } from './tickets.ts'
+import { eventsToGrade, eventsToReview, gradeLeg, keepResults, personalPayout, refundEarlyExits, settleByRoster, ticketPayout, ticketResult } from './tickets.ts'
 
 const game = (changes: Partial<GameResult> = {}): GameResult => ({
   eventId: '100',
@@ -128,5 +128,13 @@ describe('players without a stat', () => {
     const after = (changes: Partial<typeof exit>, result: 'miss' | 'hit' = 'miss') =>
       refundEarlyExits(ticket({ legs: [leg({ playerId: '1', result, resultSource: 'auto', actual: 0 })] }), () => ({ ...exit, ...changes })).legs[0]!.result
     expect([after({}), after({ quarter: 3 }), after({ isNoted: false }), after({ snaps: 0.9 }), after({}, 'hit')]).toEqual(['void', 'miss', 'miss', 'miss', 'hit'])
+  })
+})
+
+describe('a newer copy of the tickets', () => {
+  it('keeps results the page already worked out, unless the pick changed', () => {
+    const shown = [ticket({ legs: [leg({ result: 'hit', actual: 80, resultSource: 'auto' })] })]
+    const after = (changes: Parameters<typeof leg>[0]) => keepResults([ticket({ legs: [leg({ result: 'pending', actual: null, resultSource: null, ...changes })] })], shown)[0]!.legs[0]!.result
+    expect([after({}), after({ line: 99 }), after({ id: 'other' }), after({ result: 'void' })]).toEqual(['hit', 'pending', 'pending', 'void'])
   })
 })

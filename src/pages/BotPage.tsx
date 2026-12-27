@@ -21,7 +21,7 @@ export default function BotPage() {
           <table className={styles.channels}>
             <thead><tr><th scope="col">Channel</th><th scope="col">For</th><th scope="col">Shows up on</th></tr></thead>
             <tbody>
-              <tr><th scope="row">{CHANNELS.group}</th><td>The group's ticket, one a week</td><td><a href="#/tickets">Past Tickets</a> and <a href="#/stats">Insight</a></td></tr>
+              <tr><th scope="row">{CHANNELS.group}</th><td>The group's ticket, one a week</td><td><a href="#/tickets">Our Tickets</a> and <a href="#/stats">Insight</a></td></tr>
               <tr><th scope="row">{CHANNELS.personal}</th><td>Your own tickets, any size and any number</td><td><a href="#/personal">Personal Plops</a>, under your name</td></tr>
             </tbody>
           </table>
@@ -32,7 +32,7 @@ export default function BotPage() {
       <section className={`${ui.card} ${ui.tight}`}>
         <h3>💰 Enter the shared $5 pool</h3>
         <p>Post your $5 ticket in <b>{CHANNELS.personal}</b> and react to it with 💰. Anyone in the channel can add the 💰. Or write "donation" or 💰 in the message with the picture, and the bot adds the 💰 for you. If one of the entries wins, everyone who entered splits it.</p>
-        <p className={ui.muted}>It then shows as a <b>Shared donation</b> under your name, and with that week in <a href="#/tickets">Past Tickets</a>. Only $5 tickets count, so on any other ticket the 💰 or the word does nothing. To take it back, remove every 💰 and any mention from the message. Around games, the bot notices within about 10 minutes.</p>
+        <p className={ui.muted}>It then shows as a <b>Shared donation</b> under your name, and with that week in <a href="#/tickets">Our Tickets</a>. Only $5 tickets count, so on any other ticket the 💰 or the word does nothing. To take it back, remove every 💰 and any mention from the message. Around games, the bot notices within about 10 minutes.</p>
       </section>
       <section className={`${ui.card} ${ui.tight}`}><h3>Share the group's ticket</h3><p>On Sundays at 10 AM Winnipeg time, the bot tags whoever's turn it is to place the ticket. If it's already in, nobody gets tagged.</p><BotHowTo channel="group" /></section>
       <section className={`${ui.card} ${ui.tight}`}>

@@ -36,7 +36,7 @@ Once games start, **our ticket updates live**: how far each pick has got, how fa
 
 <img src="docs/screenshots/algorithm.webp" alt="Nine sliders for tuning the algorithm, above the best pick in each game" width="900">
 
-### Past Tickets
+### Our Tickets
 
 Every week's ticket, with what hit, what missed and what it would have paid. Open a week for every final score. Hover a game to highlight our picks in it, in green or red. Each week also gets a short recap, and a replay that swaps our touchdowns for the same players' catches or yards.
 
@@ -171,7 +171,7 @@ A pick must be at least 40% likely this week, above the player's average, and le
 
 On 225 games of 2026 it said 55% and hit 59%, for lines those players normally reach 30% of the time. On 2025 it said 52% and hit 51%, but the model was fitted on that season. `src/lib/model/bot.ts` holds the rule.
 
-That is **Best Bet**, the default, and the only one scored against us (`public/data/bot.json`). The other styles are saved before each kickoff too, in `public/data/bot-styles.json`, so they can be reviewed on This Week and Past Tickets. On the same games:
+That is **Best Bet**, the default, and the only one scored against us (`public/data/bot.json`). The other styles are saved before each kickoff too, in `public/data/bot-styles.json`, so they can be reviewed on This Week and Our Tickets. On the same games:
 
 | Style | Picks | 2026 said / hit | 2025 said / hit |
 |---|---|---|---|

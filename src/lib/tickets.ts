@@ -90,6 +90,20 @@ export function gradeTicket<Kind extends Ticket>(ticket: Kind, games: GameResult
   }
 }
 
+/** Results worked out on the page stay when a newer copy of the tickets doesn't have them yet. */
+export function keepResults<Kind extends Ticket>(next: Kind[], shown: Kind[]): Kind[] {
+  const known = new Map(shown.flatMap(({ legs }) => legs).map((leg) => [leg.id, leg]))
+  return next.map((ticket) => ({
+    ...ticket,
+    legs: ticket.legs.map((leg): Leg => {
+      const before = known.get(leg.id)
+      const isSame = before?.playerName === leg.playerName && before.market === leg.market && before.line === leg.line
+      return before && isSame && leg.result === 'pending' && before.result !== 'pending'
+        ? { ...leg, result: before.result, actual: before.actual, resultSource: before.resultSource, needsReview: before.needsReview } : leg
+    }),
+  }))
+}
+
 /** Finished games with a pick on someone the box score doesn't mention. */
 export const eventsToReview = (tickets: Ticket[]): string[] =>
   [...new Set(tickets.flatMap(({ legs }) => legs.flatMap(({ needsReview, eventId, playerId }) => (needsReview && playerId !== null && eventId !== null ? [eventId] : []))))].sort()

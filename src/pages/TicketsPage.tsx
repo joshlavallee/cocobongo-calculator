@@ -47,7 +47,7 @@ export default function TicketsPage() {
     <div className={ui.stack}>
       <div className={ui.between}>
         <div>
-          <h2>Past Tickets</h2>
+          <h2>Our Tickets</h2>
           <p className={ui.muted} role="status">
             {waiting === 0 ? 'Choose a week to see its picks and scores.' : isFetching ? 'Checking results…' : `Waiting on ${waiting} ${waiting === 1 ? 'game' : 'games'}.`}
           </p>

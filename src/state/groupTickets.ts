@@ -1,5 +1,6 @@
 import { fetchJson } from '../api/http.ts'
 import { parsePersonal, type Member, type PersonalTicket } from '../lib/personalTickets.ts'
+import { keepResults } from '../lib/tickets.ts'
 import { parseTicket } from '../lib/validate.ts'
 import type { Ticket } from '../types.ts'
 
@@ -19,14 +20,26 @@ const parsePeople = (file: unknown): PersonalTickets => {
 
 function ticketStore<Kind extends Ticket, State extends { tickets: Kind[]; failed: boolean }>(name: string, empty: State, parse: (file: unknown) => State) {
   let state = empty
+  let saved = ''
   const listeners = new Set<() => void>()
   const show = (next: State) => {
     state = next
     listeners.forEach((listener) => listener())
   }
+  // GitHub lets browsers reuse a file for 10 minutes, which would hide a ticket that was just added. This asks if it changed first.
+  const load = async () => {
+    const file = await fetchJson(`${import.meta.env.BASE_URL}data/${name}.json`, undefined, 'no-cache')
+    const text = JSON.stringify(file)
+    if (text === saved) return
+    saved = text
+    const next = parse(file)
+    show({ ...next, tickets: keepResults(next.tickets, state.tickets) })
+  }
   return {
     /** Never rejects: without the file, the rest of the site still works. */
-    ready: fetchJson(`${import.meta.env.BASE_URL}data/${name}.json`).then(parse).catch(() => ({ ...empty, failed: true })).then(show),
+    ready: load().catch(() => show({ ...empty, failed: true })),
+    /** Picks up new tickets while the page is open. When it can't, what is showing stays. */
+    refresh: () => load().catch(() => undefined),
     getSnapshot: () => state,
     subscribe(listener: () => void) {
       listeners.add(listener)

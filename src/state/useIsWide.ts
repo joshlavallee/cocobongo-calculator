@@ -11,5 +11,5 @@ function mediaHook(query: string) {
 
 /** Matches the width where the page gains its side column. */
 export const useIsWide = mediaHook('(min-width: 1100px)')
-/** Matches the width where the games on Past Tickets become a carousel. */
+/** Matches the width where the games on Our Tickets become a carousel. */
 export const useIsPhone = mediaHook('(max-width: 760px)')

@@ -38,7 +38,7 @@ const hasStarted = (picks: StyleLegs) => BOT_STYLE_IDS.some((style) => picks[sty
 
 type OpenProp = { prop: Prop; line: number }
 
-/** This week only. Finished weeks are on Past Tickets, and the next one takes over on Tuesday. */
+/** This week only. Finished weeks are on Our Tickets, and the next one takes over on Tuesday. */
 export function WeekPage() {
   const { data: scoreboard, dataUpdatedAt } = useSuspenseQuery(currentScoreboardQuery)
   const { calendar, current } = scoreboard

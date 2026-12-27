@@ -1,5 +1,5 @@
 /**
- * Saves every finished week to public/data, so Past Tickets doesn't need ESPN: the scores in scores.json,
+ * Saves every finished week to public/data, so Our Tickets doesn't need ESPN: the scores in scores.json,
  * and who scored in scoring/, one file a week.
  *   npm run scores      (part of npm run data)
  */

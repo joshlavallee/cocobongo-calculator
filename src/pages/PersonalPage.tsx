@@ -142,7 +142,7 @@ function HabitTable({ name, own, group }: { name: string; own: Habits | null; gr
   )
 }
 
-/** Newest first. This week's start open, until someone opens or closes one. */
+/** By week, newest first. This week's start open, until someone opens or closes one. */
 function Tickets({ name, tickets }: { name: string; tickets: PersonalTicket[] }) {
   const newest = tickets.toReversed()
   const { data: scoreboard } = useQuery(currentScoreboardQuery)
@@ -156,15 +156,20 @@ function Tickets({ name, tickets }: { name: string; tickets: PersonalTicket[] })
   return (
     <section className={ui.tight} aria-label={`${name}'s tickets`}>
       <h3>{name}'s tickets</h3>
-      <ul className={styles.list}>
-        {newest.map((ticket) => (
-          <PersonalTicketRow
-            key={ticket.id} ticket={ticket}
-            title={<><b>{weekLabel(ticket)}</b> <small>{ticket.season}</small> <BoostTag boost={ticket.boost} /> <DonationTag isDonation={ticket.isDonation} /></>}
-            isOpen={open.has(ticket.id)} onToggle={() => toggle(ticket.id)}
-          />
-        ))}
-      </ul>
+      {[...Map.groupBy(newest, ({ season, seasonType, week }) => `${season}-${seasonType}-${week}`)].map(([week, placed]) => (
+        <section key={week} className={ui.tight} aria-labelledby={`week-${week}`}>
+          <h4 id={`week-${week}`}>{weekLabel(placed[0]!)} <small className={ui.muted}>{placed[0]!.season} · {placed.length} {placed.length === 1 ? 'ticket' : 'tickets'}</small></h4>
+          <ul className={styles.list}>
+            {placed.map((ticket) => (
+              <PersonalTicketRow
+                key={ticket.id} ticket={ticket}
+                title={<><b>{ticket.legs.length} {ticket.legs.length === 1 ? 'pick' : 'picks'}</b> <BoostTag boost={ticket.boost} /> <DonationTag isDonation={ticket.isDonation} /></>}
+                isOpen={open.has(ticket.id)} onToggle={() => toggle(ticket.id)}
+              />
+            ))}
+          </ul>
+        </section>
+      ))}
     </section>
   )
 }

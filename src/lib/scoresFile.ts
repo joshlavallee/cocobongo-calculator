@@ -1,7 +1,7 @@
 import type { Game, GameResult, ScoringPlay, WeekRef } from '../types.ts'
 import { weekNumber } from './season.ts'
 
-/** Finished weeks, written by scripts/save-scores.ts, so Past Tickets doesn't depend on reaching ESPN. */
+/** Finished weeks, written by scripts/save-scores.ts, so Our Tickets doesn't depend on reaching ESPN. */
 export interface ScoresFile { updatedAt: string; games: Game[] }
 
 /** Null unless the file has the whole week. */

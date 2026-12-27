@@ -1,4 +1,6 @@
 import { Suspense, lazy } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { newTicketsQuery } from './api/queries.ts'
 import { Entrance } from './components/Entrance.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import { LookMenu, LookPicker } from './components/LookPicker.tsx'
@@ -26,7 +28,7 @@ const NAVIGATION = [
   { page: 'week', label: 'This Week', href: '#/' },
   { page: 'research', label: 'Research', href: '#/research' },
   { page: 'stats', label: 'Insight', href: '#/stats' },
-  { page: 'tickets', label: 'Past Tickets', href: '#/tickets' },
+  { page: 'tickets', label: 'Our Tickets', href: '#/tickets' },
   { page: 'personal', label: 'Personal Plops', href: '#/personal' },
   { page: 'bums', label: 'Bums & Bans', href: '#/bums' },
   { page: 'group', label: 'Group', href: '#/group' },
@@ -73,9 +75,10 @@ export function App() {
   )
 }
 
-/** Keeps results up to date on every page. */
+/** Keeps tickets and results up to date on every page. */
 function AutoGrade() {
   useAutoGrade()
+  useQuery(newTicketsQuery)
   return null
 }
 

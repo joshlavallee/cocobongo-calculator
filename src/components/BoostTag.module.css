@@ -1,2 +1,2 @@
 .tag { display: inline-block; padding: 0 0.45rem; border: 1px solid var(--pink); border-radius: 6px; background: color-mix(in oklab, var(--pink) 14%, transparent); font-size: 0.72rem; font-weight: 700; line-height: 1.6; white-space: nowrap; }
-.donation { border-color: var(--good); background: color-mix(in oklab, var(--good) 14%, transparent); }
+.donation { border-color: var(--gold); background: color-mix(in oklab, var(--gold) 18%, transparent); }
