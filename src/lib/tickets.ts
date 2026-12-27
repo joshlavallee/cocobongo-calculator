@@ -97,7 +97,7 @@ export function keepResults<Kind extends Ticket>(next: Kind[], shown: Kind[]): K
     ...ticket,
     legs: ticket.legs.map((leg): Leg => {
       const before = known.get(leg.id)
-      const isSame = before?.playerName === leg.playerName && before.market === leg.market && before.line === leg.line
+      const isSame = before?.playerName === leg.playerName && before.eventId === leg.eventId && before.market === leg.market && before.line === leg.line
       return before && isSame && leg.result === 'pending' && before.result !== 'pending'
         ? { ...leg, result: before.result, actual: before.actual, resultSource: before.resultSource, needsReview: before.needsReview } : leg
     }),

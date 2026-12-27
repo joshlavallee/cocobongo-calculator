@@ -135,6 +135,6 @@ describe('a newer copy of the tickets', () => {
   it('keeps results the page already worked out, unless the pick changed', () => {
     const shown = [ticket({ legs: [leg({ result: 'hit', actual: 80, resultSource: 'auto' })] })]
     const after = (changes: Parameters<typeof leg>[0]) => keepResults([ticket({ legs: [leg({ result: 'pending', actual: null, resultSource: null, ...changes })] })], shown)[0]!.legs[0]!.result
-    expect([after({}), after({ line: 99 }), after({ id: 'other' }), after({ result: 'void' })]).toEqual(['hit', 'pending', 'pending', 'void'])
+    expect([after({}), after({ line: 99 }), after({ id: 'other' }), after({ eventId: 'moved' }), after({ result: 'void' })]).toEqual(['hit', 'pending', 'pending', 'pending', 'void'])
   })
 })

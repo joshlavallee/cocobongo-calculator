@@ -108,6 +108,31 @@ export function buildTicket(plan: PlannedTicket, data: NflData, games: Game[] | 
   }
 }
 
+/** Picks on someone who changed teams, saved with the old team's game. Only this week's can still be moved. */
+const isMisplaced = (leg: Leg, ticket: Ticket, data: NflData) => {
+  if (leg.playerId === null || leg.actual !== null || leg.resultSource === 'manual' || ticket.season !== data.season || weekNumber(ticket) < data.throughWeek) return false
+  const player = data.players.find(({ id }) => id === leg.playerId)
+  return player !== undefined && player.team !== leg.teamAbbreviation && !player.logs.some(({ season, week }) => season === ticket.season && week === weekNumber(ticket))
+}
+export const hasMisplaced = (ticket: Ticket, data: NflData) => ticket.legs.some((leg) => isMisplaced(leg, ticket, data))
+
+/** Moves those picks to the new team's game and opens them again, unless that game is over too. */
+export function followMoves<Kind extends Ticket>(ticket: Kind, data: NflData, games: Game[]): Kind {
+  return {
+    ...ticket,
+    legs: ticket.legs.map((leg): Leg => {
+      if (!isMisplaced(leg, ticket, data)) return leg
+      const team = data.players.find(({ id }) => id === leg.playerId)!.team
+      const game = games.find(({ home, away, completed }) => !completed && [home.abbreviation, away.abbreviation].includes(team))
+      if (!game) return leg
+      return {
+        ...leg, teamAbbreviation: team, opponentAbbreviation: (game.home.abbreviation === team ? game.away : game.home).abbreviation,
+        eventId: game.id, kickoff: game.kickoff, result: 'pending', resultSource: null, needsReview: false,
+      }
+    }),
+  }
+}
+
 /** Players without stats either sat out, which refunds the bet, or played and did nothing. Any snap counts, special teams too. */
 export function settleBySnaps<Kind extends Ticket>(ticket: Kind, snapsFor: (leg: Leg) => number | null): { ticket: Kind; warnings: string[] } {
   const warnings: string[] = []

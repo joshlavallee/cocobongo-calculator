@@ -39,7 +39,7 @@ describe('weather signs', () => {
 
 describe('who places the bet', () => {
   it('follows the list, then hands over to everyone', () => {
-    expect([1, 8, 9, 16].map((week) => placerFor(2026, 2, week))).toEqual(['Josh', 'Matty', 'Josh', 'Matty'])
+    expect([1, 8, 9, 16].map((week) => placerFor(2026, 2, week))).toEqual(['Justin', 'James', 'Justin', 'James'])
     expect([placerFor(2026, 2, 17), placerFor(2026, 3, 1), placerFor(1999, 2, 1)]).toEqual([null, null, null])
     expect([isSharedWeek(2026, 2, 16), isSharedWeek(2026, 2, 17), isSharedWeek(2026, 3, 1), isSharedWeek(2026, 1, 1), isSharedWeek(1999, 2, 17)]).toEqual([false, true, true, false, false])
   })

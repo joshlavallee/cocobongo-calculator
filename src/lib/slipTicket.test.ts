@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Game } from '../types.ts'
 import type { NflData, PlayerHistory } from './model/nflFile.ts'
-import { buildTicket, isSameTicket, parseNotes, planTicket } from './slipTicket.ts'
+import { buildTicket, isSameTicket, parseNotes, planTicket, followMoves } from './slipTicket.ts'
 import { parseTicket } from './validate.ts'
 
 const line = { py: 0, pa: 0, cmp: 0, ptd: 0, ry: 85, ra: 20, rtd: 1, rec: 0, tg: 0, recy: 0, rectd: 0, otd: 0 }
@@ -75,5 +75,20 @@ describe('tickets from the folder', () => {
     const { ticket } = build(plan(slip()), [game(false)])
     expect(isSameTicket(ticket, { ...ticket, id: 'other', legs: ticket.legs.toReversed() })).toBe(true)
     expect(isSameTicket(ticket, { ...ticket, week: 14 })).toBe(false)
+  })
+})
+
+describe('someone who changed teams', () => {
+  const moved = { ...data, players: data.players.map((player) => (player.id === '2' ? { ...player, team: 'EEE' } : player)) } as NflData
+  const newGame = (completed: boolean) => ({ id: '200', kickoff: '2026-12-27T18:00Z', completed, home: { abbreviation: 'EEE' }, away: { abbreviation: 'FFF' } }) as unknown as Game
+  const leg = { id: 'a', playerId: '2', playerName: 'Sam Other', position: 'RB', teamAbbreviation: 'BBB', opponentAbbreviation: 'DDD', eventId: '100', kickoff: '2026-12-26T18:00Z', market: 'td', line: 1, actual: null, odds: 750, modelProbability: null, result: 'void', resultSource: 'auto', needsReview: false } as const
+  const ticket = { id: 't', season: 2026, seasonType: 2 as const, week: 16, payout: 100, boost: null, legs: [leg] }
+  it("moves a pick refunded on the old team's game to the new one, and opens it again", () => {
+    expect(followMoves(ticket, moved, [game(true), newGame(false)]).legs[0]).toMatchObject({ teamAbbreviation: 'EEE', opponentAbbreviation: 'FFF', eventId: '200', result: 'pending', resultSource: null })
+  })
+  it('leaves finished games, earlier weeks, manual refunds and everyone else alone', () => {
+    const manual = { ...ticket, legs: [{ ...leg, resultSource: 'manual' as const }] }
+    expect([followMoves(ticket, moved, [newGame(true)]), followMoves({ ...ticket, week: 14 }, moved, [newGame(false)]), followMoves(manual, moved, [newGame(false)]), followMoves(ticket, data, [newGame(false)])]
+      .map(({ legs }) => legs[0]!.result)).toEqual(['void', 'void', 'void', 'void'])
   })
 })

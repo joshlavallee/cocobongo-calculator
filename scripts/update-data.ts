@@ -12,7 +12,7 @@ import modelFile from '../src/lib/model/fit.json' with { type: 'json' }
 import { fitKey, loadHistory, rateDefence, replay, roleKey, type Priors } from './nfl/history.ts'
 
 const KEEP_SEASONS = 3
-const { appearances, lastSeason, regulars, plays } = await loadHistory(new Date().getFullYear() - 4)
+const { appearances, lastSeason, regulars, currentTeams, plays } = await loadHistory(new Date().getFullYear() - 4)
 const priors: Priors = Object.fromEntries(Object.entries(modelFile.fit).map(([key, fit]) => [key, fit.prior]))
 const { samples, defences } = replay(appearances, priors)
 const throughWeek = Math.max(...appearances.filter(({ season }) => season === lastSeason).map(({ week }) => week))
@@ -26,7 +26,7 @@ for (const [id, played] of Map.groupBy(appearances, ({ playerId }) => playerId))
   const kept = played.filter(({ season }) => season > lastSeason - KEEP_SEASONS)
   if (kept.length === 0 || kept.every(({ line }) => line.pa + line.ra + line.tg === 0)) continue
   players.push([
-    id, latest.name, latest.position, latest.team,
+    id, latest.name, latest.position, currentTeams.get(id) ?? latest.team,
     kept.map(({ season, week, team, opponent, home, conditions, line }) => [
       season, week, team, opponent, home ? 1 : 0,
       conditions.roof ? null : conditions.weather ? [Math.round(conditions.weather.temperatureF), Math.round(conditions.weather.windMph), tidy(conditions.weather.precipitationMm), conditions.weather.snow ? 1 : 0] : 0,

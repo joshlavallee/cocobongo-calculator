@@ -8,7 +8,7 @@
 import { readFile, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { fetchCurrentScoreboard } from '../src/api/espn.ts'
+import { fetchCurrentScoreboard, fetchWeek } from '../src/api/espn.ts'
 import { CHECK_EVERY, type Check } from '../src/lib/checks.ts'
 import { DONE, isFromDiscord, keepPublished, mergePosts, newPosts, picturesOf, sourceFrom, ticketId, type DiscordMessage, type ReadPost, type Reply } from '../src/lib/discordTickets.ts'
 import { canDonate, hasMoneyBag, isOutOfDate, mergePersonal, parsePersonal, readBackTo, saysDonation, type Member, type PersonalFile, type PersonalTicket } from '../src/lib/personalTickets.ts'
@@ -16,7 +16,7 @@ import { isTurnCallTime, missingTicketMessage, nextTurnCall, turnCall } from '..
 import { unpackNfl, type NflFile } from '../src/lib/model/nflFile.ts'
 import { DISCORD_ACCOUNTS } from '../src/lib/schedule.ts'
 import { PAGE_BREAK, pricesMatchPayout } from '../src/lib/readSlip.ts'
-import { buildTicket, planTicket, type PlannedTicket } from '../src/lib/slipTicket.ts'
+import { buildTicket, followMoves, hasMisplaced, planTicket, type PlannedTicket } from '../src/lib/slipTicket.ts'
 import { parseTicket } from '../src/lib/validate.ts'
 import { watchOpensAt } from '../src/lib/watchTimes.ts'
 import type { Ticket } from '../src/types.ts'
@@ -244,9 +244,13 @@ async function read() {
   if (isComplete && (ticketsChannel || personalChannel)) await writeFile(checkTarget, `${JSON.stringify(check)}\n`)
   console.log(`${counted(replies.length, 'new post')} to answer.`)
   await closeReader()
-  const settled = (await Promise.all(tickets.map((ticket) => (isFromDiscord(ticket) ? settleTicket(ticket, data.season) : { ticket })))).map(({ ticket }) => ticket)
+  const settle = async <Kind extends Ticket>(ticket: Kind) => {
+    const games = hasMisplaced(ticket, data) ? await fetchWeek(ticket).catch(() => []) : []
+    return settleTicket(followMoves(ticket, data, games), data.season)
+  }
+  const settled = (await Promise.all(tickets.map((ticket) => (isFromDiscord(ticket) ? settle(ticket) : { ticket })))).map(({ ticket }) => ticket)
   await writeFile(target, `${JSON.stringify(settled, null, 1)}\n`)
-  const settledOwn = await Promise.all(own.tickets.map(async (ticket) => (await settleTicket(ticket, data.season)).ticket))
+  const settledOwn = await Promise.all(own.tickets.map(async (ticket) => (await settle(ticket)).ticket))
   await writeFile(personalTarget, `${JSON.stringify({ members: own.members, tickets: settledOwn } satisfies PersonalFile, null, 1)}\n`)
   console.log(`${counted(settledOwn.length, 'personal ticket')} from ${counted(own.members.length, 'person').replace('persons', 'people')}.`)
   console.log(`${counted([...settled, ...settledOwn].filter(({ boost }) => boost).length, 'ticket')} with a profit boost.`)

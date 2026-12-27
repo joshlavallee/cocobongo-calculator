@@ -1,3 +1,4 @@
+import { realNameOf } from '../lib/schedule.ts'
 import { fetchJson } from '../api/http.ts'
 import { parsePersonal, type Member, type PersonalTicket } from '../lib/personalTickets.ts'
 import { keepResults } from '../lib/tickets.ts'
@@ -15,7 +16,8 @@ const parseTickets = (file: unknown): GroupTickets => {
 }
 const parsePeople = (file: unknown): PersonalTickets => {
   const { tickets, members, isDamaged } = parsePersonal(file)
-  return { tickets, members, failed: isDamaged }
+  const people = members.map((member) => ({ ...member, name: realNameOf(member) })).sort((first, second) => first.name.localeCompare(second.name))
+  return { tickets, members: people, failed: isDamaged }
 }
 
 function ticketStore<Kind extends Ticket, State extends { tickets: Kind[]; failed: boolean }>(name: string, empty: State, parse: (file: unknown) => State) {

@@ -89,7 +89,10 @@ export async function loadHistory(firstSeason: number) {
     const before = (team: string) => paceOf([...plays.get(`${appearance.season}|${team}`) ?? []].filter(([week]) => week < appearance.week).map(([, count]) => count))
     appearance.conditions.pace = { own: before(appearance.team), opponent: before(appearance.opponent) }
   }
-  return { appearances, lastSeason, regulars, plays }
+  // Someone who changed teams hasn't played for the new one yet, so their last game has the wrong team.
+  const currentTeams = new Map(players.filter((player) => player.espn_id && player.latest_team && Number(player.last_season) === lastSeason)
+    .map((player) => [player.espn_id!.replace('.0', ''), espnTeam(player.latest_team)]))
+  return { appearances, lastSeason, regulars, currentTeams, plays }
 }
 
 /** Passes and carries by "season|team", then week, in order. */

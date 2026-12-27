@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { ticket } from '../test/fixtures.ts'
 import { isTurnCallTime, missingTicketMessage, nextTurnCall, turnCall } from './discord.ts'
-import { DISCORD_ACCOUNTS, PLACING } from './schedule.ts'
+import { DISCORD_ACCOUNTS, PLACING, realNameOf } from './schedule.ts'
 
 const at = (time: string) => Date.parse(time)
 
 describe('asking for a missing ticket', () => {
   it('waits until the early games have started, in October and in December', () => {
     expect(missingTicketMessage([], at('2026-12-27T18:14:00Z'))).toBeNull()
-    expect(missingTicketMessage([], at('2026-12-27T18:15:00Z'))).toContain("Week 16 ticket isn't on the site yet.** It was Matty's turn")
+    expect(missingTicketMessage([], at('2026-12-27T18:15:00Z'))).toContain("Week 16 ticket isn't on the site yet.** It was James's turn")
     expect(missingTicketMessage([], at('2026-10-04T18:14:00Z'))).toBeNull()
     expect(missingTicketMessage([], at('2026-10-04T18:15:00Z'))).toContain('Week 4')
   })
@@ -29,7 +29,7 @@ describe('tagging whoever places the ticket', () => {
   it('calls on Sunday from 10 AM in Winnipeg until the late nudge takes over', () => {
     expect(['2026-12-27T14:59:00Z', '2026-12-27T15:00:00Z', '2026-12-27T18:14:00Z', '2026-12-27T18:15:00Z', '2026-12-26T15:00:00Z'].map((time) => isTurnCallTime(at(time)))).toEqual([false, true, true, false, false])
     const call = turnCall([], at('2026-12-27T15:00:00Z'))
-    expect(call?.placer).toBe('Matty')
+    expect(call?.placer).toBe('James')
     expect(call?.write('<@1>')).toContain("**🎟️ Week 16 ticket:** <@1>, you're up!")
   })
   it('stays quiet once the ticket is in, and when the whole group places it', () => {
@@ -40,6 +40,9 @@ describe('tagging whoever places the ticket', () => {
     expect(nextTurnCall(at('2026-12-26T18:00:00Z'))).toBe(at('2026-12-27T15:00:00Z'))
     expect(nextTurnCall(at('2026-12-27T14:59:00Z'))).toBe(at('2026-12-27T15:00:00Z'))
     expect(nextTurnCall(at('2026-12-27T15:00:00Z'))).toBe(at('2027-01-03T15:00:00Z'))
+  })
+  it('knows everyone by their real name, even after they change their Discord name', () => {
+    expect([realNameOf({ id: DISCORD_ACCOUNTS.Justin!.key, name: 'Something new' }), realNameOf({ id: 'other', name: 'desh' }), realNameOf({ id: 'other', name: 'Guest' })]).toEqual(['Justin', 'Eric', 'Guest'])
   })
   it('has a different account for everyone on the list', () => {
     const names = [...new Set(Object.values(PLACING).flat())]

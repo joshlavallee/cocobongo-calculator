@@ -28,7 +28,7 @@ Choose a game for its kickoff, weather, betting line and who is missing, and who
 
 **CogoBongo Bot Ticket** picks one prop per game that is likely this week but would be out of the ordinary for that player, and says why. Switch it to Safest, TD Only, Multi TD or Mongo (long shots) for other kinds of ticket. Every style's picks are saved before each kickoff, so its record can't be improved with hindsight. Best Bet is the one scored against us.
 
-Once games start, **our ticket updates live**: how far each pick has got, how far it has to go, and the time left in the game.
+Once games start, **our ticket updates live**: how far each pick has got, how far it has to go, and the time left in the game. It checks every 30 seconds while the page is open.
 
 **Best pick in each game** finds the strongest prop at the risk you choose. **Tune the algorithm** sets how much each factor counts.
 

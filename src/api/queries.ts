@@ -21,6 +21,8 @@ import { fetchJson } from './http.ts'
 import { fetchWeekWeather, needsForecast } from './weather.ts'
 
 const MINUTE = 60_000
+/** How often games being played are checked. Each check loads every such game, so much faster would burn through phone data. */
+const LIVE = MINUTE / 2
 
 /** Checks that found nothing don't publish the site, so the bot notes those on a branch of their own. */
 const CHECK_NOTES = 'https://raw.githubusercontent.com/joshlavallee/cocobongo-calculator/bot-status/check.json'
@@ -66,7 +68,7 @@ export const weekQuery = (ref: WeekRef, initial?: { games: Game[]; updatedAt: nu
     // Final scores don't change.
     staleTime: ({ state }) => (state.data?.length && state.data.every(({ completed }) => completed) ? Infinity : 5 * MINUTE),
     // Slower before kickoff, so a page left open still notices when a game starts.
-    refetchInterval: ({ state }) => (isLive(state.data) ? MINUTE : state.data?.some(({ state: progress }) => progress === 'pre') ? 5 * MINUTE : false),
+    refetchInterval: ({ state }) => (isLive(state.data) ? LIVE : state.data?.some(({ state: progress }) => progress === 'pre') ? 5 * MINUTE : false),
   })
 
 const scoresQuery = queryOptions({
@@ -82,7 +84,7 @@ export const pastWeekQuery = (ref: WeekRef) =>
     queryKey: ['past-week', ref.season, ref.seasonType, ref.week],
     queryFn: async ({ signal, client }) => savedWeek(await client.fetchQuery(scoresQuery).catch(() => null), ref) ?? fetchWeek(ref, signal),
     staleTime: ({ state }) => (state.data && isFinished(state.data) ? Infinity : 5 * MINUTE),
-    refetchInterval: ({ state }) => (isLive(state.data) ? MINUTE : false),
+    refetchInterval: ({ state }) => (isLive(state.data) ? LIVE : false),
   })
 
 export const nflQuery = queryOptions({
@@ -196,8 +198,8 @@ export const gradingQuery = (eventIds: string[]) =>
       return { failed, live: games.filter(({ state }) => state === 'in') }
     },
     enabled: eventIds.length > 0,
-    refetchInterval: MINUTE,
-    staleTime: MINUTE / 2,
+    refetchInterval: LIVE,
+    staleTime: LIVE / 2,
   })
 
 export { eventsToGrade }
