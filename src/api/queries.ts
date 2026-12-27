@@ -3,7 +3,7 @@ import type { Game, GameResult, WeekRef } from '../types.ts'
 import { unpackBums, type BumFile } from '../lib/bums.ts'
 import { NFL_FORMAT, unpackNfl, type NflFile } from '../lib/model/nflFile.ts'
 import { eventsToGrade, gradeTicket } from '../lib/tickets.ts'
-import { botTickets, groupTickets, personalTickets } from '../state/groupTickets.ts'
+import { botStyleTickets, botTickets, groupTickets, personalTickets } from '../state/groupTickets.ts'
 import {
   fetchBookLines,
   fetchCurrentScoreboard,
@@ -155,7 +155,7 @@ export const gradingQuery = (eventIds: string[]) =>
       )
       const games = checks.flatMap((check) => (check.status === 'fulfilled' ? check.value : []))
       if (games.some((game) => game.completed)) {
-        for (const store of [groupTickets, botTickets, personalTickets]) store.update((ticket) => gradeTicket(ticket, games))
+        for (const store of [groupTickets, botTickets, botStyleTickets, personalTickets]) store.update((ticket) => gradeTicket(ticket, games))
       }
       const failed = checks.length - games.length
       if (failed === checks.length) throw new Error("Couldn't check any scores.")

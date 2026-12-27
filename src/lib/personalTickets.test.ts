@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { leg, ticket } from '../test/fixtures.ts'
 import { DONE, PROBLEM, ticketId, type DiscordMessage } from './discordTickets.ts'
-import { habitsOf, isInChannel, mergePersonal, parsePersonal, readBackTo, type ChannelRule, type PersonalTicket } from './personalTickets.ts'
+import { canDonate, habitsOf, hasMoneyBag, isInChannel, isOutOfDate, mergePersonal, MONEY_BAG, parsePersonal, readBackTo, saysDonation, type ChannelRule, type PersonalTicket } from './personalTickets.ts'
 
 const idAt = (time: string) => String(BigInt(Date.parse(time) - 1_420_070_400_000) << 22n)
 const picture = { url: 'https://cdn.discordapp.com/attachments/1/2/slip.png', filename: 'slip.png', size: 1000 }
@@ -10,7 +10,7 @@ const marked = (emoji: string) => [{ me: true, emoji: { name: emoji } }]
 const KEYS: Record<string, string> = { '1': 'a'.repeat(16), '2': 'b'.repeat(16) }
 const names: Record<string, string> = { '1': 'Ann', '2': 'Bob' }
 const ownerOf = ({ author }: DiscordMessage) => ({ id: KEYS[author.id!]!, name: names[author.id!]! })
-const from = (message: DiscordMessage, playerId = '1'): PersonalTicket => ({ ...ticket({ id: ticketId(message.id), week: 16, legs: [leg({ playerId })] }), owner: ownerOf(message).id, sealedStake: null })
+const from = (message: DiscordMessage, playerId = '1'): PersonalTicket => ({ ...ticket({ id: ticketId(message.id), week: 16, legs: [leg({ playerId })] }), owner: ownerOf(message).id, sealedStake: null, isDonation: false })
 const since = Date.parse('2026-08-01')
 const merge = (published: PersonalTicket[], messages: DiscordMessage[], playerOf: (message: DiscordMessage) => string = ({ id }) => id) =>
   mergePersonal(published, messages, since, async (message) => ({ ticket: from(message, playerOf(message)), warnings: [] }), ownerOf)
@@ -42,6 +42,28 @@ describe("people's own tickets", () => {
     expect([tickets[0]?.boost, replies]).toEqual([50, []])
     expect(readBackTo(ownerOf(message), { ...tickets[0]!, payout: 102.5 }, [])).toContain('to win $102.50 with a 50% profit boost')
   })
+  it('knows a donation from its words or a money bag, at $5 only', () => {
+    const says = (content: string) => saysDonation(post('2026-12-27T18:00Z', '1', { content }))
+    expect(['donation', 'My shared Donation!', '💰', 'not a donation', 'lock of the week', ''].map(says)).toEqual([true, true, true, false, false, false])
+    const bag = (me: boolean, count: number) => hasMoneyBag(post('2026-12-27T18:00Z', '1', { reactions: [{ me, count, emoji: { name: MONEY_BAG } }] }))
+    expect([bag(false, 1), bag(true, 1), bag(true, 2)]).toEqual([true, false, true])
+    expect([5, 4.99, 5.01, 10, null].map(canDonate)).toEqual([true, false, false, false, false])
+  })
+  it('tags a donation once, still answers it, and takes the tag back when the words go', async () => {
+    const give = (messages: DiscordMessage[], isDonation: boolean, published: PersonalTicket[] = []) =>
+      mergePersonal(published, messages, since, async (message) => ({ ticket: { ...from(message), isDonation }, warnings: [] }), ownerOf)
+    const said = post('2026-12-27T18:00Z', '1', { content: 'donation' })
+    const first = await give([said], true)
+    expect(first.replies.map(({ emoji }) => emoji)).toEqual([MONEY_BAG, DONE])
+    expect(first.replies[1]!.content).toContain('shared donation')
+    // A money bag of its own must not look like an answer.
+    expect((await give([{ ...said, reactions: marked(MONEY_BAG) }], true)).replies.map(({ emoji }) => emoji)).toEqual([DONE])
+    const answered = [...marked(DONE), ...marked(MONEY_BAG)]
+    const saved = { ...from(said), isDonation: true }
+    expect((await give([{ ...said, reactions: answered }], true, [saved])).replies).toEqual([])
+    expect((await give([{ ...said, content: '', reactions: answered }], false, [{ ...saved, isDonation: false }])).replies).toEqual([{ messageId: said.id, emoji: MONEY_BAG, content: null, isRemoved: true }])
+    expect([isOutOfDate(saved, said, true), isOutOfDate(saved, said, false), isOutOfDate(saved, { ...said, content: 'boost: 50%' }, true)]).toEqual([false, true, true])
+  })
   it('explains a post it cannot use once', async () => {
     const problem = async () => 'no picks could be read.'
     const first = await mergePersonal([], [post('2026-12-26T18:00Z', '1')], since, problem, ownerOf)
@@ -49,7 +71,7 @@ describe("people's own tickets", () => {
     expect((await mergePersonal([], [post('2026-12-26T18:00Z', '1', { reactions: marked(PROBLEM) })], since, problem, ownerOf)).replies).toEqual([])
   })
   it('does not let a name change how a message looks', () => {
-    expect(readBackTo({ id: KEYS['1']!, name: '**@everyone**' }, ticket(), [])).toContain('**\\*\\*\\@everyone\\*\\*, your')
+    expect(readBackTo({ id: KEYS['1']!, name: '**@everyone**' }, from(post('2026-12-26T18:00Z', '1')), [])).toContain('**\\*\\*\\@everyone\\*\\*, your')
   })
   it('reads the file back as it was written, and says when part of it is damaged', () => {
     const file = { members: [{ id: KEYS['1']!, name: 'Ann' }], tickets: [from(post('2026-12-26T18:00Z', '1'))] }

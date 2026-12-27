@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { pastWeekQuery } from '../api/queries.ts'
 import type { TicketWeek } from '../lib/season.ts'
 import type { Game } from '../types.ts'
+import { BotReview } from './BotReview.tsx'
 import { PastGame } from './GameBoard.tsx'
 import { GameStrip } from './GameStrip.tsx'
 import { PickDots, PickList, WeekTicket } from './SeasonWeeks.tsx'
@@ -27,6 +28,7 @@ export function WeekRecap({ entry }: { entry: TicketWeek }) {
     <>
       <WeekTicket entry={entry} showsPayout={false} highlighted={pointedAt && picksIn(pointedAt)} />
       {tickets.map((ticket) => <Replay key={ticket.id} ticket={ticket} />)}
+      <BotReview week={entry} />
       <section className={`${styles.section} ${ui.tight}`}>
         <div>
           <h4>Games</h4>

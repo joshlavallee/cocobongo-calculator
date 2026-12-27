@@ -3,7 +3,7 @@ import { parseGameResult, type RawSummary } from '../api/espn.ts'
 import { teamColour } from '../components/teamColours.ts'
 import { leg, ticket } from '../test/fixtures.ts'
 import type { GameResult, Leg } from '../types.ts'
-import { mergeBotPicks, splitByProgress } from './botHistory.ts'
+import { botId, legsByStyle, mergeBotPicks, splitByProgress } from './botHistory.ts'
 import { shortStatus } from './describe.ts'
 import { messageFor } from './discord.ts'
 import { botScoreboard, repeatOffenders, replayTicket, settledLegs, ticketSizes } from './insights.ts'
@@ -78,6 +78,13 @@ describe('bot history', () => {
     const next = mergeBotPicks([saved, stale], { ...week, week: 17 }, [], at('2026-12-30T13:00Z'))
     expect(next).toHaveLength(1)
     expect(next[0]!.legs.map(({ playerName }) => playerName)).toEqual(['Early', 'Late'])
+  })
+  it('keeps each style apart, and locks its picks too', () => {
+    const td = mergeBotPicks([], week, [early], at('2026-12-25T06:00Z'), 'td')
+    expect([botId(week), td[0]!.id]).toEqual(['bot-2026-2-16', 'bot-td-2026-2-16'])
+    const [after] = mergeBotPicks([td], week, [{ ...early, playerName: 'Hindsight' }, late], at('2026-12-26T13:00Z'), 'td')
+    const picks = legsByStyle([...saved, after!], week)
+    expect([picks.best.length, picks.td.map(({ playerName }) => playerName), picks.mongo]).toEqual([2, ['Early', 'Late'], []])
   })
   it('scores only the weeks both of us have', () => {
     const board = botScoreboard([ticket({ week: 16, legs: [hit(), miss()] }), ticket({ week: 15, legs: [hit()] })], [ticket({ id: 'bot', week: 16, legs: [hit({ modelProbability: 0.6 }), leg()] })])

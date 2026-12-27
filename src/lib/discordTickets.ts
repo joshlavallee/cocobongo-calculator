@@ -17,10 +17,11 @@ export interface DiscordMessage {
   content: string
   author: { id?: string; username?: string; global_name?: string | null; bot?: boolean }
   attachments: { url: string; filename: string; size: number }[]
-  reactions?: { me: boolean; emoji: { name: string | null } }[]
+  reactions?: { me: boolean; count?: number; emoji: { name: string | null } }[]
 }
 
-export interface Reply { messageId: string; emoji: string; content: string | null }
+/** `isRemoved` takes the bot's own mark off again. */
+export interface Reply { messageId: string; emoji: string; content: string | null; isRemoved?: boolean }
 
 /** Only files Discord itself hosts, so a post can't send the job anywhere else. */
 export const picturesOf = ({ attachments }: DiscordMessage) => attachments.filter(({ url, filename, size }) =>
@@ -30,8 +31,10 @@ export const picturesOf = ({ attachments }: DiscordMessage) => attachments.filte
 /** Typed picks start with a line such as "Ticket" or "Ticket week 17", so ordinary chat is left alone. */
 const isTyped = ({ content }: DiscordMessage) => /^\W*ticket\b[^\n]*\n\s*\S/i.test(content)
 export const isTicketPost = (message: DiscordMessage) => !message.author.bot && (picturesOf(message).length > 0 || isTyped(message))
-export const hasMark = ({ reactions = [] }: DiscordMessage, emoji?: string) =>
-  reactions.some((reaction) => reaction.me && (!emoji || reaction.emoji.name?.replace('\uFE0F', '') === emoji.replace('\uFE0F', '')))
+const plainEmoji = (emoji: string | null) => emoji?.replace('\uFE0F', '')
+/** Without an emoji, whether the bot has answered. Its money bag alone isn't an answer. */
+export const hasMark = ({ reactions = [] }: DiscordMessage, ...emojis: string[]) =>
+  reactions.some((reaction) => reaction.me && (emojis.length > 0 ? emojis : [DONE, PROBLEM]).some((emoji) => plainEmoji(reaction.emoji.name) === plainEmoji(emoji)))
 
 /** Posts the bot hasn't answered yet. */
 export const newPosts = (messages: DiscordMessage[]) => messages.filter((message) => isTicketPost(message) && !hasMark(message))

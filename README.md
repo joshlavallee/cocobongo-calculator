@@ -26,7 +26,7 @@ Choose a game for its kickoff, weather, betting line and who is missing, and who
 
 <img src="docs/screenshots/game.webp" alt="A game page for Packers at Bears with weather, betting line and missing players" width="900">
 
-**CogoBongo Bot Ticket** picks one prop per game that is likely this week but would be out of the ordinary for that player, and says why. Switch it to Safest, TD Only, Multi TD or Mongo (long shots) for other kinds of ticket. The Best Bet picks are saved before each kickoff, so its record can't be improved with hindsight.
+**CogoBongo Bot Ticket** picks one prop per game that is likely this week but would be out of the ordinary for that player, and says why. Switch it to Safest, TD Only, Multi TD or Mongo (long shots) for other kinds of ticket. Every style's picks are saved before each kickoff, so its record can't be improved with hindsight. Best Bet is the one scored against us.
 
 Once games start, **our ticket updates live**: how far each pick has got, how far it has to go, and the time left in the game.
 
@@ -110,7 +110,7 @@ One bot does five jobs. None runs until it is set up.
 
 - **Collects ideas.** Messages in the updates channel that start with `Idea:` become GitHub issues with the `idea` label, every night before the update goes out. Open ones are the queue. Add the `planned` label to accept one. Close it as completed once it ships, or as not planned to discard it. The bot shows each step on the Discord message (💡 🛠️ ✅ ❌) the next time it runs.
 - **Posts what's new.** Add an entry to `CHANGELOG.md` with each change people will notice. At 10 PM Winnipeg time, `.github/workflows/updates.yml` posts the entries that aren't in the updates channel yet (`DISCORD_UPDATES_CHANNEL`). Run that workflow by hand to post sooner.
-- **Reads the group's ticket.** In Bet365, open the ticket under My Bets, tap Share and send it to the tickets channel. From an hour before a game until it ends, on any day, `.github/workflows/watch.yml` looks for new posts every 10 minutes. The daily publish catches the rest. GitHub's timers can be hours late, so the watcher wakes every half hour, waits when a game is less than about 4 hours away, and then does its own timing. Once the site is updated, the bot marks the post ✅ and replies with every pick it read, or marks it ⚠️ and says why it couldn't. On Sunday at 10 AM Winnipeg time it tags whoever's turn it is to place the ticket, unless it is already in. If there is still no ticket by 1:15 PM, it asks once more. Who gets tagged is in `DISCORD_ACCOUNTS` in `src/lib/schedule.ts`. Those keys are made with the bot's token, so after a token reset it goes by display name until they are updated.
+- **Reads the group's ticket.** In Bet365, open the ticket under My Bets, tap Share and send it to the tickets channel. From an hour before a game until it ends, on any day, `.github/workflows/watch.yml` looks for new posts every 10 minutes. The daily publish catches the rest. GitHub's timers can be hours late, so the watcher wakes every half hour, waits when a game or the Sunday call is less than 12 hours away, does its own timing, and starts its own next run. Once the site is updated, the bot marks the post ✅ and replies with every pick it read, or marks it ⚠️ and says why it couldn't. On Sunday at 10 AM Winnipeg time it tags whoever's turn it is to place the ticket, unless it is already in. If there is still no ticket by 1:15 PM, it asks once more. Who gets tagged is in `DISCORD_ACCOUNTS` in `src/lib/schedule.ts`. Those keys are made with the bot's token, so after a token reset it goes by display name until they are updated.
 - **Reads everyone's own tickets** from a second channel, on the same schedule. See [Personal tickets](#personal-tickets).
 - **Posts messages.** The bot ticket on Sunday mornings, and the week's results on Tuesdays.
 
@@ -130,6 +130,7 @@ How tickets in the channel work:
 - Tickets belong to the Discord account that posted them, so they survive a change of name. The site shows the server's display name.
 - `public/data/personal.json` is made at each publish and never committed, because it holds people's names. It has a scrambled key for each account, made with the bot's token, instead of the Discord ID. Resetting the token changes the keys: tickets from the last 200 days move to the new ones by themselves, and older ones don't.
 - Everyone the private channel was shared with is listed, by name or through a role, even without a ticket. The server's owner and administrators can open every channel, so they are only listed if they were added too, or once they have a ticket. Discord only allows that when **Server Members Intent** is on. Without it, people appear once they have written something there.
+- A 💰 reaction from whoever posted a $5 ticket enters it in the shared $5 pool, and so does "donation" or 💰 in its message, which the bot then marks with its own 💰. At any other wager, or one that couldn't be read, neither does anything. The site labels it **Shared donation**.
 - They never count in the group's record or the model.
 - What someone bet is saved encrypted with the bot's token, because the file is public, and nothing on the site shows it. It is kept for a future where people can sign in and see their own. After a token reset, posts from the last 200 days are read again; older wagers are lost.
 
@@ -167,7 +168,7 @@ A pick must be at least 40% likely this week, above the player's average, and le
 
 On 225 games of 2026 it said 55% and hit 59%, for lines those players normally reach 30% of the time. On 2025 it said 52% and hit 51%, but the model was fitted on that season. `src/lib/model/bot.ts` holds the rule.
 
-That is **Best Bet**, the default, and the only one saved and scored against us. The other styles, on the same games:
+That is **Best Bet**, the default, and the only one scored against us (`public/data/bot.json`). The other styles are saved before each kickoff too, in `public/data/bot-styles.json`, so they can be reviewed on This Week and Past Tickets. On the same games:
 
 | Style | Picks | 2026 said / hit | 2025 said / hit |
 |---|---|---|---|

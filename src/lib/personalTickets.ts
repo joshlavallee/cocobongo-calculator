@@ -11,6 +11,8 @@ export interface PersonalTicket extends Ticket {
   owner: string
   /** The wager, encrypted: this file is public. Only the bot can open it. Null when it couldn't be read. */
   sealedStake: string | null
+  /** Entered in the shared $5 pool: if one wins, everyone who entered splits it. */
+  isDonation: boolean
 }
 export interface Member { id: string; name: string }
 export interface PersonalFile { members: Member[]; tickets: PersonalTicket[] }
@@ -22,10 +24,25 @@ export function parsePersonal(value: unknown): PersonalFile & { isDamaged: boole
   const people = (Array.isArray(members) ? members : []).flatMap((entry: Partial<Member> | null) => (isKey(entry?.id) && typeof entry.name === 'string' && entry.name ? [{ id: entry.id, name: entry.name.slice(0, 40) }] : []))
   const own = (Array.isArray(tickets) ? tickets : []).flatMap((entry: Partial<PersonalTicket> | null) => {
     const ticket = parseTicket(entry)
-    return ticket && isKey(entry?.owner) ? [{ ...ticket, owner: entry.owner, sealedStake: typeof entry.sealedStake === 'string' && /^[\w-]{40,100}$/.test(entry.sealedStake) ? entry.sealedStake : null }] : []
+    return ticket && isKey(entry?.owner) ? [{ ...ticket, owner: entry.owner, sealedStake: typeof entry.sealedStake === 'string' && /^[\w-]{40,100}$/.test(entry.sealedStake) ? entry.sealedStake : null, isDonation: entry.isDonation === true }] : []
   })
   return { members: people, tickets: own, isDamaged: !Array.isArray(members) || !Array.isArray(tickets) || people.length < members.length || own.length < tickets.length }
 }
+
+/* The shared $5 pool. */
+
+export const MONEY_BAG = '💰'
+const POOL_STAKE = 5
+/** "donation" or a money bag beside the picture, but not "not a donation". */
+export const saysDonation = ({ content }: DiscordMessage) => content.includes(MONEY_BAG) || /(?<!\b(?:no|not|not an?|isn'?t an?)\s+(?:shared\s+)?)\bdonations?\b/i.test(content)
+/** Someone other than the bot put a money bag on it, though maybe not whoever posted it. */
+export const hasMoneyBag = ({ reactions = [] }: DiscordMessage) => reactions.some(({ me, count = 0, emoji }) => emoji.name === MONEY_BAG && count > (me ? 1 : 0))
+/** Only a ticket known to be $5 can enter. At any other wager, a money bag or the word means nothing. */
+export const canDonate = (stake: number | null) => stake === POOL_STAKE
+
+/** Whether a saved ticket should change because its post was edited or got a money bag since. */
+export const isOutOfDate = (ticket: PersonalTicket, message: DiscordMessage, isDonation: boolean) =>
+  ticket.isDonation !== isDonation || withNotedBoost(ticket, message).boost !== ticket.boost
 
 /* Who is in the channel. */
 
@@ -70,6 +87,10 @@ export async function mergePersonal(
     const ticket = { ...result.ticket, owner: owner.id }
     const isCopy = kept.some((other) => other.owner === ticket.owner && isSameTicket(other, ticket))
     if (!isCopy) kept.push(ticket)
+    // The bot's own money bag follows the words in the post. Whoever adds one by hand doesn't need a second.
+    const isTagged = hasMark(message, MONEY_BAG)
+    const shouldTag = ticket.isDonation && !isCopy && saysDonation(message)
+    if (shouldTag !== isTagged) replies.push({ messageId: message.id, emoji: MONEY_BAG, content: null, ...(isTagged && { isRemoved: true }) })
     if (isNew) replies.push({ messageId: message.id, emoji: DONE, content: isCopy ? `${plain(owner.name)}, this one is already on the site.` : readBackTo(owner, ticket, result.warnings) })
   }
   const unlisted = published.filter((ticket) => isFromDiscord(ticket) && postedAt(ticket.id.slice(PREFIX.length)) < since)
@@ -79,9 +100,10 @@ export async function mergePersonal(
 /** Names are free text, so nothing in one may change how the message looks. */
 const plain = (name: string) => name.replace(/[\\*_~`|>#[\]()<@:-]/g, '\\$&')
 
-export const readBackTo = ({ id, name }: Member, ticket: Ticket, warnings: string[]) => [
+export const readBackTo = ({ id, name }: Member, ticket: PersonalTicket, warnings: string[]) => [
   `**${plain(name)}, your ${weekLabel(ticket)} ticket is uploaded.** ${amountOf(ticket)}:`,
   ...pickLines(ticket),
+  ...(ticket.isDonation ? [`${MONEY_BAG} It counts as your shared donation.`] : []),
   ...warnings.map((warning) => `${PROBLEM} ${warning}`),
   `If a pick is wrong, delete your post and post a clearer picture. Your tickets and stats: ${SITE}#/personal/${id}`,
 ].join('\n')

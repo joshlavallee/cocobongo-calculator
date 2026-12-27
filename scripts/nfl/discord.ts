@@ -44,6 +44,13 @@ export async function listMessages(channel: string, since: number, pages = 20): 
 export const addReaction = (channel: string, messageId: string, emoji: string) =>
   call(`/channels/${channel}/messages/${messageId}/reactions/${encodeURIComponent(emoji)}/@me`, 'PUT')
 
+export const removeReaction = (channel: string, messageId: string, emoji: string) =>
+  call(`/channels/${channel}/messages/${messageId}/reactions/${encodeURIComponent(emoji)}/@me`, 'DELETE')
+
+/** The accounts that put this emoji on a message. */
+export const whoReacted = async (channel: string, messageId: string, emoji: string): Promise<string[]> =>
+  (await get<{ id: string }[]>(`/channels/${channel}/messages/${messageId}/reactions/${encodeURIComponent(emoji)}?limit=100`)).map(({ id }) => id)
+
 /** Nobody is ever pinged by accident: only the one account passed as `ping`. */
 export const postMessage = (channel: string, content: string, { replyTo, ping }: { replyTo?: string; ping?: string } = {}) => call(`/channels/${channel}/messages`, 'POST', {
   content: content.slice(0, 2000), allowed_mentions: { parse: [], ...(ping && { users: [ping] }) },
@@ -54,7 +61,7 @@ export const postMessage = (channel: string, content: string, { replyTo, ping }:
 export const memberKey = (userId: string) => createHmac('sha256', token!).update(userId).digest('hex').slice(0, 16)
 
 export const sealWager = (stake: number, ticketId: string) => sealStake(stake, ticketId, token!)
-export const canOpenWager = (sealed: string, ticketId: string) => openStake(sealed, ticketId, token!) !== null
+export const openWager = (sealed: string, ticketId: string) => openStake(sealed, ticketId, token!)
 
 interface GuildMember { user: { id: string; username: string; global_name?: string | null; bot?: boolean }; nick?: string | null; roles: string[] }
 const nameOf = ({ nick, user }: GuildMember) => nick || user.global_name || user.username

@@ -2,7 +2,7 @@ import { useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BOT_STYLE_IDS, BOT_STYLES, botTicket, type BotPick, type BotStyle } from '../lib/model/bot.ts'
 import type { Prop } from '../lib/model/candidates.ts'
 import type { Game, Leg } from '../types.ts'
-import { splitByProgress } from '../lib/botHistory.ts'
+import { splitByProgress, type StyleLegs } from '../lib/botHistory.ts'
 import { lineText } from '../lib/describe.ts'
 import { heatOf } from '../lib/explain.ts'
 import { groupByKickoff, kickoffLabel } from '../lib/kickoffs.ts'
@@ -24,15 +24,15 @@ interface BotTicketProps {
   /** What each game offers. Null while that is being worked out. */
   props: Prop[][] | null
   games: number
-  /** Best Bet picks saved before kickoff, for games that have started. They can't change any more. */
-  started: Leg[]
+  /** Picks saved before kickoff in each style, for games that have started. They can't change any more. */
+  started: StyleLegs
   /** This week's games, to tell which of those are over. */
   weekGames: Game[]
   startsOpen: boolean
   onOpen: (prop: Prop, line: number) => void
 }
 
-/** The bot's ticket, in the style of your choice. Only Best Bet is saved and scored against us. */
+/** The bot's ticket, in the style of your choice. Every style is saved, and Best Bet is scored against us. */
 export function BotTicket({ props, games, started, weekGames, startsOpen, onOpen }: BotTicketProps) {
   const [style, setStyle] = useState<BotStyle>('best')
   const picks = useMemo(() => props && botTicket(props, style), [props, style])
@@ -40,8 +40,7 @@ export function BotTicket({ props, games, started, weekGames, startsOpen, onOpen
   const usedTouch = useRef(false)
   const tipId = useId()
   const hide = () => setFocus((current) => (current?.pinned ? current : null))
-  const isBest = style === 'best'
-  const { playing, complete } = splitByProgress(started, weekGames)
+  const { playing, complete } = splitByProgress(started[style], weekGames)
   const expected = picks?.reduce((sum, { chance }) => sum + chance, 0) ?? 0
 
   const ahead = picks === null ? <p role="status" className={ui.muted}>Working out the picks…</p> : picks.length === 0 ? <p>Nothing stands out in the games left this week.</p> : (
@@ -89,9 +88,9 @@ export function BotTicket({ props, games, started, weekGames, startsOpen, onOpen
             {BOT_STYLE_IDS.map((id) => <button key={id} type="button" aria-pressed={style === id} onClick={() => { setStyle(id); setFocus(null) }}>{BOT_STYLES[id].label}</button>)}
           </div>
           <p className={ui.muted}>{BOT_STYLES[style].description} Hover a pick to see why, or tap it on a phone.</p>
-          {isBest && <StartedPicks title="In progress" legs={playing} />}
-          {games > 0 && (isBest && started.length > 0 ? <PickFold title="Yet to kick off">{ahead}</PickFold> : ahead)}
-          {isBest && <StartedPicks title="Complete" legs={complete} />}
+          <StartedPicks title="In progress" legs={playing} />
+          {games > 0 && (started[style].length > 0 ? <PickFold title="Yet to kick off">{ahead}</PickFold> : ahead)}
+          <StartedPicks title="Complete" legs={complete} />
         </div>
       </details>
       {focus && (

@@ -1,9 +1,15 @@
 import type { Game, Leg, Ticket, WeekRef } from '../types.ts'
 import { lineText } from './describe.ts'
-import type { BotPick } from './model/bot.ts'
+import { BOT_STYLE_IDS, type BotPick, type BotStyle } from './model/bot.ts'
 
 const hasStarted = ({ kickoff }: Leg, now: number) => kickoff !== null && Date.parse(kickoff) <= now
-const botId = ({ season, seasonType, week }: WeekRef) => `bot-${season}-${seasonType}-${week}`
+/** Best Bet came first, so its ids don't name a style. */
+export const botId = ({ season, seasonType, week }: WeekRef, style: BotStyle = 'best') => `bot-${style === 'best' ? '' : `${style}-`}${season}-${seasonType}-${week}`
+
+export type StyleLegs = Record<BotStyle, Leg[]>
+/** One week's saved picks for every style. */
+export const legsByStyle = (tickets: Ticket[], ref: WeekRef): StyleLegs =>
+  Object.fromEntries(BOT_STYLE_IDS.map((style) => [style, tickets.find(({ id }) => id === botId(ref, style))?.legs ?? []])) as unknown as StyleLegs
 
 export const legFromPick = ({ prop, line, chance }: BotPick): Leg => ({
   id: `bot-${prop.game.id}`, playerId: prop.player.id, playerName: prop.player.name, position: prop.player.position,
@@ -16,14 +22,14 @@ export const legFromPick = ({ prop, line, chance }: BotPick): Leg => ({
  * Adds this week's picks to the saved ones. A pick can change until its game kicks off, and never after,
  * so the bot can't pick with hindsight. Where two histories disagree about a started game, the first one wins.
  */
-export function mergeBotPicks(histories: Ticket[][], current: WeekRef, fresh: Leg[], now: number): Ticket[] {
+export function mergeBotPicks(histories: Ticket[][], current: WeekRef, fresh: Leg[], now: number, style: BotStyle = 'best'): Ticket[] {
   const merged = new Map<string, Ticket>()
   for (const ticket of histories.flat()) {
     const known = merged.get(ticket.id)
     const added = ticket.legs.filter(({ eventId }) => !known?.legs.some((leg) => leg.eventId === eventId))
     merged.set(ticket.id, { ...ticket, legs: [...(known?.legs ?? []), ...added] })
   }
-  const id = botId(current)
+  const id = botId(current, style)
   const locked = (merged.get(id)?.legs ?? []).filter((leg) => hasStarted(leg, now))
   const open = fresh.filter((leg) => !hasStarted(leg, now) && !locked.some(({ eventId }) => eventId === leg.eventId))
   const legs = [...locked, ...open].sort((first, second) => (first.kickoff ?? '').localeCompare(second.kickoff ?? ''))

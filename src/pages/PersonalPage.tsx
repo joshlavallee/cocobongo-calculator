@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { currentScoreboardQuery, nflQuery } from '../api/queries.ts'
-import { BoostTag } from '../components/BoostTag.tsx'
+import { BoostTag, DonationTag } from '../components/BoostTag.tsx'
 import { BotHowTo } from '../components/BotHowTo.tsx'
 import { Confetti } from '../components/Confetti.tsx'
 import { Breakdown, Misses, Repeats, Safer, Sizes, Standouts, SunkTickets, Tiles } from '../components/InsightSections.tsx'
@@ -175,7 +175,7 @@ function TicketRow({ ticket, isOpen, onToggle }: { ticket: PersonalTicket; isOpe
   return (
     <li className={styles.week} data-status={result}>
       <button type="button" className={styles.head} aria-expanded={isOpen} aria-controls={panelId} onClick={onToggle}>
-        <span className={styles.title}><b>{weekLabel(ticket)}</b> <small>{season}</small> <BoostTag boost={ticket.boost} /></span>
+        <span className={styles.title}><b>{weekLabel(ticket)}</b> <small>{season}</small> <BoostTag boost={ticket.boost} /> <DonationTag isDonation={ticket.isDonation} /></span>
         <PickDots legs={legs} />
         <span className={styles.status}>{statusOf(ticket)}</span>
         {payout !== null && <span className={styles.payout}>{result === 'win' ? 'Paid' : 'To win'} {formatMoney(payout)}</span>}

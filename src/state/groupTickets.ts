@@ -41,4 +41,6 @@ function ticketStore<Kind extends Ticket, State extends { tickets: Kind[]; faile
 export const groupTickets = ticketStore('tickets', { tickets: [], failed: false } as GroupTickets, parseTickets)
 /** The bot's picks, saved before each kickoff by scripts/save-bot.ts. */
 export const botTickets = ticketStore('bot', { tickets: [], failed: false } as GroupTickets, parseTickets)
+/** The same for the bot's other styles, which aren't scored against us. */
+export const botStyleTickets = ticketStore('bot-styles', { tickets: [], failed: false } as GroupTickets, parseTickets)
 export const personalTickets = ticketStore('personal', { tickets: [], members: [], failed: false } as PersonalTickets, parsePeople)

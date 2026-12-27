@@ -18,9 +18,11 @@ import { BotTicket } from '../components/BotTicket.tsx'
 import { useBums } from '../state/bums.tsx'
 import { useIsPhone, useIsWide } from '../state/useIsWide.ts'
 import { useWeekProps, type WeekProps } from '../state/useWeekProps.ts'
+import type { StyleLegs } from '../lib/botHistory.ts'
+import { BOT_STYLE_IDS } from '../lib/model/bot.ts'
 import { isSharedWeek, placerFor } from '../lib/schedule.ts'
-import { useBotTickets, useGroupTickets } from '../state/tickets.ts'
-import type { Game, KickoffWeather, Leg, WeekRef } from '../types.ts'
+import { useBotWeek, useGroupTickets } from '../state/tickets.ts'
+import type { Game, KickoffWeather, WeekRef } from '../types.ts'
 import { WeekTicket } from '../components/SeasonWeeks.tsx'
 import { matchColours } from '../components/teamColours.ts'
 import { ticketWeeks, type TicketWeek } from '../lib/season.ts'
@@ -31,6 +33,8 @@ const sameWeek = (first: WeekRef, second: WeekRef) =>
   first.season === second.season &&
   first.seasonType === second.seasonType &&
   first.week === second.week
+
+const hasStarted = (picks: StyleLegs) => BOT_STYLE_IDS.some((style) => picks[style].length > 0)
 
 type OpenProp = { prop: Prop; line: number }
 
@@ -48,10 +52,10 @@ export function WeekPage() {
   const board = useWeekProps(games, [gameId ?? undefined, open?.prop.game.id])
   const isWide = useIsWide()
   const openProp = (prop: Prop, line: number) => setOpen({ prop, line })
-  const { tickets: botTickets } = useBotTickets()
+  const botWeek = useBotWeek(current)
   const upcomingIds = new Set(board.upcoming.map(({ id }) => id))
-  const botStarted = (botTickets.find((ticket) => sameWeek(ticket, current))?.legs ?? []).filter(({ eventId }) => !upcomingIds.has(eventId ?? ''))
-  const hasSide = isWide && (board.hasUpcoming || botStarted.length > 0)
+  const botStarted = Object.fromEntries(BOT_STYLE_IDS.map((style) => [style, botWeek[style].filter(({ eventId }) => !upcomingIds.has(eventId ?? ''))])) as unknown as StyleLegs
+  const hasSide = isWide && (board.hasUpcoming || hasStarted(botStarted))
   const { tickets } = useGroupTickets()
   const ticketWeek = useMemo(
     () => ticketWeeks(tickets, current, dataUpdatedAt).find((entry) => sameWeek(entry, current)),
@@ -78,7 +82,7 @@ interface WeekGamesProps {
   games: Game[]
   ticketWeek: TicketWeek | undefined
   board: WeekProps
-  botStarted: Leg[]
+  botStarted: StyleLegs
   gameId: string | null
   onGame: (gameId: string | null) => void
   onOpen: (prop: Prop, line: number) => void
@@ -136,7 +140,7 @@ function WeekGames({ current, label, games, ticketWeek, board, botStarted, gameI
           <WeekTicket entry={ticketWeek} />
         </section>
       )}
-      {!isWide && (hasUpcoming || botStarted.length > 0) && <BotTicket props={botProps} games={upcoming.length} started={botStarted} weekGames={games} startsOpen={false} onOpen={onOpen} />}
+      {!isWide && (hasUpcoming || hasStarted(botStarted)) && <BotTicket props={botProps} games={upcoming.length} started={botStarted} weekGames={games} startsOpen={false} onOpen={onOpen} />}
       {games.length > 0 && <WeekStrip games={games} chosen={gameId} onChoose={onGame} weather={weather.data} />}
       {hasUpcoming && nfl.isSuccess && (!game || game.state === 'pre') && <HideFilters hidden={hidden} onHidden={setHidden} />}
       <div className={ui.stack}>

@@ -10,7 +10,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fetchCurrentScoreboard } from '../src/api/espn.ts'
 import { isFromDiscord, keepPublished, mergePosts, newPosts, picturesOf, sourceFrom, ticketId, type DiscordMessage, type ReadPost, type Reply } from '../src/lib/discordTickets.ts'
-import { mergePersonal, parsePersonal, type Member, type PersonalFile, type PersonalTicket } from '../src/lib/personalTickets.ts'
+import { canDonate, hasMoneyBag, isOutOfDate, mergePersonal, MONEY_BAG, parsePersonal, saysDonation, type Member, type PersonalFile, type PersonalTicket } from '../src/lib/personalTickets.ts'
 import { isTurnCallTime, missingTicketMessage, nextTurnCall, turnCall } from '../src/lib/discord.ts'
 import { unpackNfl, type NflFile } from '../src/lib/model/nflFile.ts'
 import { PAGE_BREAK } from '../src/lib/readSlip.ts'
@@ -19,7 +19,7 @@ import { buildTicket, planTicket } from '../src/lib/slipTicket.ts'
 import { parseTicket } from '../src/lib/validate.ts'
 import { watchOpensAt } from '../src/lib/watchTimes.ts'
 import type { Ticket } from '../src/types.ts'
-import { addReaction, canOpenWager, findAccount, listMessages, memberKey, peopleIn, personalChannel, postMessage, sealWager, SEASON_MS, ticketsChannel } from './nfl/discord.ts'
+import { addReaction, findAccount, listMessages, memberKey, openWager, peopleIn, personalChannel, postMessage, removeReaction, sealWager, SEASON_MS, ticketsChannel, whoReacted } from './nfl/discord.ts'
 
 const PUBLISHED = 'https://joshlavallee.github.io/cocobongo-calculator/data'
 const personalTarget = new URL('../public/data/personal.json', import.meta.url)
@@ -45,6 +45,17 @@ const publishedPersonal = async (): Promise<PersonalFile> => {
   return parsePersonal(await response.json())
 }
 
+/** Posts meant for the shared $5 pool: they say so, or whoever posted them added a money bag. */
+async function donationsIn(channel: string, messages: DiscordMessage[]): Promise<Set<string>> {
+  const found = new Set<string>()
+  for (const message of messages) {
+    if (saysDonation(message) || (hasMoneyBag(message) && (await whoReacted(channel, message.id, MONEY_BAG)).includes(message.author.id ?? ''))) found.add(message.id)
+  }
+  return found
+}
+const isPoolTicket = ({ id, sealedStake }: PersonalTicket, message: DiscordMessage, donations: Set<string>) =>
+  donations.has(message.id) && canDonate(sealedStake === null ? null : openWager(sealedStake, id))
+
 /** Tags whoever's turn it is on Sunday at 10 AM, and asks once more if the early games start without a ticket. Each goes out once a week. */
 async function askForTicket(channel: string, messages: DiscordMessage[]) {
   const now = Date.now()
@@ -67,13 +78,13 @@ async function askForTicket(channel: string, messages: DiscordMessage[]) {
 
 const MINUTE = 60_000
 const PAUSE = 10 * MINUTE
-/** GitHub's timers can be hours late, so a run that starts early waits for the games instead of trusting the next one. */
-const WAIT_AHEAD = 180 * MINUTE
-/** GitHub ends a job at 6 hours. The next run is already queued by then. */
+/** GitHub's timers can be hours late or skipped, so a run that starts early waits for the games instead of trusting the next one. */
+const WAIT_AHEAD = 720 * MINUTE
+/** GitHub ends a job at 6 hours, so each run starts the next one before that. */
 const SHIFT = 330 * MINUTE
 const sleep = (time: number) => new Promise((resolve) => setTimeout(resolve, time))
 
-/** New posts in both channels. Trouble in one never hides a post in the other. */
+/** New posts in both channels, and saved ones that changed since. Trouble in one never hides a post in the other. */
 async function countNew(): Promise<number> {
   const recent = Date.now() - 7 * 86_400_000
   let count = 0
@@ -86,20 +97,26 @@ async function countNew(): Promise<number> {
     }
   } catch (error) { console.warn(reasonOf(error)) }
   try {
-    if (personalChannel) count += newPosts(await listMessages(personalChannel, recent)).length
+    if (personalChannel) {
+      const messages = await listMessages(personalChannel, recent)
+      const { tickets } = await publishedPersonal()
+      const saved = messages.flatMap((message) => tickets.filter(({ id }) => id === ticketId(message.id)).map((ticket) => ({ ticket, message })))
+      const donations = await donationsIn(personalChannel, saved.map(({ message }) => message))
+      count += newPosts(messages).length + saved.filter(({ ticket, message }) => isOutOfDate(ticket, message, isPoolTicket(ticket, message, donations))).length
+    }
   } catch (error) { console.warn(reasonOf(error)) }
   return count
 }
 
-/** Starts the publish, which reads the posts and answers them. */
-async function publish() {
+/** Starts another workflow: the publish, which reads the posts and answers them, or the next watch. */
+async function start(workflow: 'site' | 'watch') {
   const { GITHUB_TOKEN: key, GITHUB_REPOSITORY: repository } = process.env
-  if (!key || !repository) return console.log('Not on GitHub, so nothing was published.')
-  const response = await fetch(`https://api.github.com/repos/${repository}/actions/workflows/site.yml/dispatches`, {
+  if (!key || !repository) return console.log('Not on GitHub, so nothing was started.')
+  const response = await fetch(`https://api.github.com/repos/${repository}/actions/workflows/${workflow}.yml/dispatches`, {
     method: 'POST', signal: AbortSignal.timeout(20_000), body: JSON.stringify({ ref: 'main' }),
     headers: { Authorization: `Bearer ${key}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
   })
-  console.log(response.ok ? 'Started a publish.' : `The publish couldn't be started (${response.status}).`)
+  console.log(response.ok ? `Started ${workflow}.` : `Couldn't start ${workflow} (${response.status}).`)
 }
 
 /** From an hour before a game until it ends, looks for tickets every 10 minutes. Also looks on Sunday at 10 AM, to tag whoever's turn it is. */
@@ -115,25 +132,27 @@ async function watch() {
     // One last look after the final whistle.
     if (isOpen || wasOpen || isTurnCallTime(now)) {
       const count = await countNew()
-      console.log(`${new Date(now).toISOString().slice(11, 16)} UTC: ${counted(count, 'new post')}.`)
-      if (count > 0) await publish().catch((error: unknown) => console.warn(reasonOf(error)))
+      console.log(`${new Date(now).toISOString().slice(11, 16)} UTC: ${counted(count, 'new or changed post')}.`)
+      if (count > 0) await start('site').catch((error: unknown) => console.warn(reasonOf(error)))
     }
     wasOpen = isOpen
     const next = Math.min(opensAt ?? Infinity, nextTurnCall(now))
     if (isOpen) await sleep(PAUSE)
     else if (next - now <= WAIT_AHEAD) {
       console.log(`Waiting for ${new Date(next).toISOString().slice(11, 16)} UTC.`)
-      await sleep(Math.min(next, end) - now)
+      await sleep(Math.max(0, Math.min(next, end) - now))
     } else return console.log(`Nothing until ${new Date(next).toISOString().slice(0, 16).replace('T', ' ')} UTC.`)
   }
   console.log('Handing over to the next run.')
+  await start('watch').catch((error: unknown) => console.warn(reasonOf(error)))
 }
 
 async function reply() {
   const replies = await readFile(waiting, 'utf8').then((text) => JSON.parse(text) as WaitingReply[], () => [])
-  for (const { messageId, emoji, content, isPersonal } of replies) {
+  for (const { messageId, emoji, content, isPersonal, isRemoved } of replies) {
     const channel = isPersonal ? personalChannel : ticketsChannel
     if (!channel) continue
+    if (isRemoved) { await removeReaction(channel, messageId, emoji); continue }
     // The mark comes first: without it, the same post would be answered on every run.
     await addReaction(channel, messageId, emoji)
     if (content) await postMessage(channel, content, { replyTo: messageId })
@@ -225,10 +244,20 @@ async function readPersonal(
   if (!isComplete) console.log('Only people who have posted are listed. Turn on "Server Members Intent" for the bot to list everyone.')
   const ownerOf = ({ author }: DiscordMessage): Member => ({ id: memberKey(author.id!), name: names.get(author.id!) ?? author.global_name ?? author.username ?? 'Someone' })
   // After the token changes, old wagers can't be opened, so posts that are still listed are read again.
-  const usable = published.tickets.filter(({ id, sealedStake }) => sealedStake === null || canOpenWager(sealedStake, id) || !messages.some((message) => ticketId(message.id) === id))
-  const merged = await mergePersonal(await checkBoosts(usable, messages), messages, since, async (message) => {
+  const usable = published.tickets.filter(({ id, sealedStake }) => sealedStake === null || openWager(sealedStake, id) !== null || !messages.some((message) => ticketId(message.id) === id))
+  const donations = await donationsIn(channel, messages)
+  const messageOf = new Map(messages.map((message) => [ticketId(message.id), message]))
+  const saved = (await checkBoosts(usable, messages)).map((ticket) => {
+    const message = messageOf.get(ticket.id)
+    return message ? { ...ticket, isDonation: isPoolTicket(ticket, message, donations) } : ticket
+  })
+  const merged = await mergePersonal(saved, messages, since, async (message) => {
     const bet = await readBet(message)
-    return typeof bet === 'string' ? bet : { warnings: bet.warnings, ticket: { ...bet.ticket, sealedStake: bet.stake === null ? null : sealWager(bet.stake, bet.ticket.id), owner: memberKey(message.author.id!) } satisfies PersonalTicket }
+    if (typeof bet === 'string') return bet
+    const isWanted = donations.has(message.id)
+    const isDonation = isWanted && canDonate(bet.stake)
+    const warnings = [...bet.warnings, ...(isWanted && bet.stake === null ? ["The wager couldn't be read, so this isn't tagged as a shared donation. Post a picture that shows it."] : [])]
+    return { warnings, ticket: { ...bet.ticket, isDonation, sealedStake: bet.stake === null ? null : sealWager(bet.stake, bet.ticket.id), owner: memberKey(message.author.id!) } satisfies PersonalTicket }
   }, ownerOf)
   replies.push(...merged.replies.map((answer) => ({ ...answer, isPersonal: true })))
   const known = new Map<string, string>()

@@ -8,6 +8,7 @@ Each week, anyone can place their own $5 parlay and post it. If one wins, it is 
 
 Still to do:
 
+- Splitting a winning donation. Entries are labelled 💰 since December 27, 2026, but nothing adds up who gets what.
 - A combined view of the group's ticket and everyone's own, counting the same pick once per week.
 - Which picks overlap each week, to help decide which ones to share.
 - **Old tickets:** the bot can read back 200 days through a channel. From a group chat, someone has to post the pictures again.
