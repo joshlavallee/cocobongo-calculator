@@ -68,7 +68,7 @@ Each upcoming game lists the lowest price worth taking for its props: 1.05 divid
 
 ### Themes
 
-Seven themes, each in dark and light with its own list of colours: glass, liquid glass, clay, neumorphic, skeuomorphic, paper and classic. Shapes and shadows are in `src/themes.css`, with the materials of clay, neumorphic and skeuomorphic in `src/looks`, colours in `src/palettes.css`, and which goes with which in `src/state/look.ts`. The four newest follow setproduct.com's design guides, with darker text where the guides' own colours were too faint to read.
+Seven themes, each in dark and light with its own list of colours: glass, liquid glass, clay, neumorphic, skeuomorphic, paper and classic. Shapes and shadows are in `src/themes.css`, with the materials of liquid glass, clay, neumorphic and skeuomorphic in `src/looks`, colours in `src/palettes.css`, and which goes with which in `src/state/look.ts`. The four newest follow setproduct.com's design guides, with darker text where the guides' own colours were too faint to read.
 
 ### On a phone
 

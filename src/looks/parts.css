@@ -1,10 +1,10 @@
 /*
- * What clay, neumorphic and skeuomorphic share: bars, meters and sliders are thick grooves with something solid inside.
+ * What liquid glass, clay, neumorphic and skeuomorphic share: bars, meters and sliders are thick grooves with something solid inside.
  * Each theme says what they're made of:
  *   --groove, --groove-shadow   the empty track      --fill-sheen, --fill-shadow   what's laid over the coloured part
  *   --knob, --knob-shadow       the slider's handle  --chosen, --on-chosen, --chosen-shadow   the pressed tab or button
  */
-:root:is([data-look='clay'], [data-look='neu'], [data-look='skeuo']) {
+:root:is([data-look='liquid'], [data-look='clay'], [data-look='neu'], [data-look='skeuo']) {
   & :is(.charts_barTrack, .PickResult_track, .props_meter) { height: 14px; border-radius: 99px; background: var(--groove); box-shadow: var(--groove-shadow); }
   & .props_meter { height: 10px; overflow: visible; }
   & :is(.charts_barFill, .PickResult_fill, .props_meter i) { height: 100%; border-radius: 99px !important; background-image: var(--fill-sheen) !important; box-shadow: var(--fill-shadow); }
@@ -40,6 +40,7 @@
   & .HeatGrid_grid { border-spacing: 6px; }
   & .SeasonWeeks_dots { gap: 5px; }
   & .SeasonWeeks_dots i { width: 11px; height: 11px; }
+  @media (max-width: 600px) { & .SeasonWeeks_dots { gap: 3px; } & .SeasonWeeks_dots i { width: 9px; height: 9px; } }
 }
 
 /* Darker, so the white numbers on these squares stay easy to read. */

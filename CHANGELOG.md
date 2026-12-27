@@ -23,7 +23,8 @@ What the group will notice, newest first. Every night at 10 PM Winnipeg time the
 - 🧸 **Clay**: every card is its own puffy pastel, with chunky sliders and coral buttons
 - 🫧 **Neumorphic**: everything rises out of or sinks into one soft sheet
 - 👜 **Skeuomorphic**: a stitched leather header, tickets on yellow legal pads, calculator keys for heat maps and LCD numbers
-- 🎚️ In all three, the sliders, bars, charts, tabs, menus and cards now match the theme
+- 💧 **Liquid glass**: thick clear cards with a rainbow edge, a floating header, liquid-filled bars and lens sliders
+- 🎚️ In all four, the sliders, bars, charts, tabs, menus and cards now match the theme
 
 ## 2026-12-27: Odds your way
 

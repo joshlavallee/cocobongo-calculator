@@ -12,3 +12,5 @@ dist
 public/data/personal.json
 # When the bot last read Discord. Every publish makes its own.
 public/data/check.json
+# Left behind by the type check.
+*.tsbuildinfo
