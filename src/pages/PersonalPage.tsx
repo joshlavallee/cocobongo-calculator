@@ -12,7 +12,7 @@ import { formatPercent } from '../lib/odds.ts'
 import { habitsOf, type Habits, type Member, type PersonalTicket } from '../lib/personalTickets.ts'
 import { ticketDeadline, weekLabel, weekNumber } from '../lib/season.ts'
 import { shortStatus, ticketResult } from '../lib/tickets.ts'
-import { useClock, useLivePick } from '../state/useAutoGrade.ts'
+import { useAutoGrade, useClock, useLivePick } from '../state/useAutoGrade.ts'
 import { useGroupTickets, usePersonalTickets } from '../state/tickets.ts'
 import styles from './TicketsPage.module.css'
 import { LastCheck } from '../components/LastCheck.tsx'
@@ -21,6 +21,7 @@ import ui from '../ui.module.css'
 /** Everyone's own tickets, one person at a time. */
 export default function PersonalPage({ memberId }: { memberId: string | undefined }) {
   const { tickets, members, failed } = usePersonalTickets()
+  const { error } = useAutoGrade()
   const ticketsOf = ({ id }: Member) => tickets.filter(({ owner }) => owner === id)
   // Whoever has tickets comes first. The file is already in name order.
   const people = members.toSorted((first, second) => Number(ticketsOf(second).length > 0) - Number(ticketsOf(first).length > 0))
@@ -32,6 +33,7 @@ export default function PersonalPage({ memberId }: { memberId: string | undefine
         <p className={ui.muted}>Everyone's own tickets from Discord, with their stats and habits. None of it counts in the group's record.</p>
         <LastCheck />
       </div>
+      {error && <p role="alert" className={ui.warn}>{error.message} Will try again shortly.</p>}
       {failed && <p role="alert" className={ui.warn}>Some personal tickets couldn't be loaded. Reload to try again.</p>}
       {people.length > 0 && (
         <nav className={ui.row} aria-label="Whose tickets">

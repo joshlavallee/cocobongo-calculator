@@ -6,6 +6,12 @@ What the group will notice, newest first. Every night at 10 PM Winnipeg time the
 - An entry is posted once. Editing it later doesn't post it again.
 - Keep an entry under 2,000 characters, Discord's limit. A test checks this.
 
+## 2026-12-31: Home screen app fixes
+
+- 📱 The home screen app no longer stops checking scores after your phone loses its connection for a moment, which left every pick on the clock icon
+- 🔄 It also loads new versions of the site by itself when you come back to it. Close it fully and reopen it once to get this one
+- ⚠️ Personal Plops now says so when live scores can't be loaded
+
 ## 2026-12-31: Fresher pages and live touchdown counts
 
 - 📅 A page left open now moves to the new week by itself on Tuesday, within five minutes of the switch. Before, it stayed on the old week until you reloaded
