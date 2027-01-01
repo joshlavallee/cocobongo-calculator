@@ -87,6 +87,10 @@ export function livePick(leg: Leg, games: GameResult[]): LivePick | null {
   return { actual, reached: isPast && !leg.isUnder, isLost: isPast && leg.isUnder === true, statusText: game.statusText }
 }
 
+/** The games being played. One that couldn't be checked this time stays as it last was, or its picks would look like they hadn't started. */
+export const gamesInPlay = (checked: GameResult[], before: GameResult[]): GameResult[] =>
+  [...checked, ...before.filter(({ eventId }) => !checked.some((game) => game.eventId === eventId))].filter(({ state }) => state === 'in')
+
 /** Where a ticket stands right now. A pick that is already there counts as hit, and an under already passed as missed, even while the game is on. */
 export function progressOf(legs: Leg[], liveOf: (leg: Leg) => LivePick | null, now: number) {
   const isHit = (leg: Leg) => leg.result === 'hit' || liveOf(leg)?.reached === true

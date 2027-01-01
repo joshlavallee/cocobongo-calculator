@@ -7,13 +7,15 @@ import type {
   WeekRef,
 } from '../types.ts'
 import { emptyLine, type MarketId, type StatLine } from '../lib/model/markets.ts'
-import { fetchJson } from './http.ts'
+import { fetchJson, giveUpAfter } from './http.ts'
 
 /*
  * ESPN's public but undocumented JSON. Shapes below cover only the fields used.
  * Parsing is separate from fetching so tests and the back-test can reuse it.
  */
 const SITE = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl'
+/** Scores are small and asked for again and again, so a slow answer isn't worth waiting for. */
+const SCORES_LIMIT = 15_000
 const CORE = 'https://sports.core.api.espn.com/v2/sports/football/leagues/nfl'
 
 interface RawTeam {
@@ -156,12 +158,12 @@ export function parseScoreboard(raw: RawScoreboard, now = Date.now()): Scoreboar
 }
 
 export async function fetchCurrentScoreboard(signal?: AbortSignal): Promise<Scoreboard> {
-  return parseScoreboard((await fetchJson(`${SITE}/scoreboard`, signal)) as RawScoreboard)
+  return parseScoreboard((await fetchJson(`${SITE}/scoreboard`, giveUpAfter(SCORES_LIMIT, signal))) as RawScoreboard)
 }
 
 export async function fetchWeek(ref: WeekRef, signal?: AbortSignal): Promise<Game[]> {
   const query = `dates=${ref.season}&seasontype=${ref.seasonType}&week=${ref.week}`
-  const raw = (await fetchJson(`${SITE}/scoreboard?${query}`, signal)) as RawScoreboard
+  const raw = (await fetchJson(`${SITE}/scoreboard?${query}`, giveUpAfter(SCORES_LIMIT, signal))) as RawScoreboard
   return parseGames(raw.events)
 }
 
@@ -269,7 +271,7 @@ export function parseGameResult(raw: RawSummary): GameResult {
 }
 
 export async function fetchGameResult(eventId: string, signal?: AbortSignal): Promise<GameResult> {
-  return parseGameResult((await fetchJson(`${SITE}/summary?event=${eventId}`, signal)) as RawSummary)
+  return parseGameResult((await fetchJson(`${SITE}/summary?event=${eventId}`, giveUpAfter(SCORES_LIMIT, signal))) as RawSummary)
 }
 
 export interface RawRoster { entries?: { playerId: number | string; valid?: boolean; didNotPlay?: boolean }[] }

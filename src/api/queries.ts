@@ -4,7 +4,7 @@ import { latestCheck, parseCheck } from '../lib/checks.ts'
 import { unpackBums, type BumFile } from '../lib/bums.ts'
 import { parseSwings } from '../lib/swings.ts'
 import { NFL_FORMAT, unpackNfl, type NflFile, type OlderFile } from '../lib/model/nflFile.ts'
-import { eventsToGrade, eventsToReview, gradeTicket, settleByRoster } from '../lib/tickets.ts'
+import { eventsToGrade, eventsToReview, gamesInPlay, gradeTicket, settleByRoster } from '../lib/tickets.ts'
 import { botStyleTickets, botTickets, groupTickets, personalTickets } from '../state/groupTickets.ts'
 import {
   fetchBookLines,
@@ -56,6 +56,8 @@ export const currentScoreboardQuery = queryOptions({
   queryKey: ['scoreboard'],
   queryFn: ({ signal }) => fetchCurrentScoreboard(signal),
   staleTime: 5 * MINUTE,
+  // A page left open has to notice when the week changes.
+  refetchInterval: 5 * MINUTE,
 })
 
 const isLive = (games: Game[] | undefined) =>
@@ -210,7 +212,7 @@ export const inactivesQuery = (eventIds: string[]) =>
 export const gradingQuery = (eventIds: string[]) =>
   queryOptions({
     queryKey: ['grading', eventIds],
-    queryFn: async ({ signal }) => {
+    queryFn: async ({ signal, client, queryKey }): Promise<{ failed: number; live: GameResult[] }> => {
       const checks = await Promise.allSettled(
         eventIds.map((eventId) => fetchGameResult(eventId, signal)),
       )
@@ -226,7 +228,7 @@ export const gradingQuery = (eventIds: string[]) =>
       }
       const failed = checks.length - games.length
       if (failed === checks.length) throw new Error("Couldn't check any scores.")
-      return { failed, live: games.filter(({ state }) => state === 'in') }
+      return { failed, live: gamesInPlay(games, client.getQueryData<{ live: GameResult[] }>(queryKey)?.live ?? []) }
     },
     enabled: eventIds.length > 0,
     refetchInterval: LIVE,

@@ -36,7 +36,7 @@ function LiveMark({ live: { reached, isLost } }: { live: LivePick }) {
   )
 }
 
-/** Touchdowns and sacks either happen or don't, so the icon says it all. Everything else is a distance to a marker. */
+/** Touchdowns and sacks either happen or don't, so a count while the game is on is enough. Everything else is a distance to a marker. */
 const isYesOrNo = (leg: Leg) => leg.market === 'sacks' || (leg.market === 'td' && leg.line === 1)
 
 /** How far the player got against the number we needed. */
@@ -66,6 +66,7 @@ export function PickResult({ leg, live = null }: { leg: Leg; live?: LivePick | n
   const actual = live ? live.actual : leg.actual
   const isOut = useIsRuledOut()(leg)
   const oddsFormat = useOddsFormat()
+  const { unit } = LEG_MARKETS[leg.market]
   const showsActual = actual !== null && leg.result !== 'void'
   return (
     <div className={styles.pick}>
@@ -81,7 +82,7 @@ export function PickResult({ leg, live = null }: { leg: Leg; live?: LivePick | n
         {showsActual && !isYesOrNo(leg) && <Scale leg={leg} actual={actual} isLive={live !== null} />}
         {leg.result === 'miss' && <MissEvidence leg={leg} />}
         {leg.result === 'void' && leg.resultSource === 'auto' && <RefundReason leg={leg} />}
-        {live && <div className={styles.live}>Live · {live.statusText}</div>}
+        {live && <div className={styles.live}>Live · {live.statusText}{isYesOrNo(leg) && ` · ${live.actual} ${unit.replace(/s$/, '')}${live.actual === 1 ? '' : 's'} so far`}</div>}
         {isOut && <div className={ui.warn}>🚑 Ruled out of today's game. That's usually a refund, so check Bet365.</div>}
         {leg.needsReview && <div className={ui.warn}>No stats, and we can't tell yet if they played. One snap makes it {leg.isUnder ? 'a hit' : 'a miss'}, and none makes it a refund.</div>}
       </div>

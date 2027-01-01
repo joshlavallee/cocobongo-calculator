@@ -6,7 +6,7 @@ import type { Exit } from './exits.ts'
 import { breakdown, settledLegs } from './insights.ts'
 import { emptyLine } from './model/markets.ts'
 import { combineOdds, decimalToAmerican, parseAmericanOdds } from './odds.ts'
-import { eventsToGrade, eventsToReview, gradeLeg, keepResults, livePick, personalPayout, progressOf, refundEarlyExits, settleByRoster, ticketPayout, ticketResult } from './tickets.ts'
+import { eventsToGrade, eventsToReview, gamesInPlay, gradeLeg, keepResults, livePick, personalPayout, progressOf, refundEarlyExits, settleByRoster, ticketPayout, ticketResult } from './tickets.ts'
 
 const game = (changes: Partial<GameResult> = {}): GameResult => ({
   eventId: '100',
@@ -105,6 +105,17 @@ describe('grading', () => {
   it('checks each started game once', () => {
     const legs = [leg(), leg({ id: 'b' }), leg({ id: 'c', eventId: '200', kickoff: '2027-01-01T18:00Z' })]
     expect(eventsToGrade([ticket({ legs })], Date.parse('2026-12-21T00:00Z'))).toEqual(['100'])
+  })
+})
+
+describe('games in play', () => {
+  const [first, second] = ['100', '200'].map((eventId) => game({ eventId, completed: false, state: 'in', statusText: '8:22 - 3rd' })) as [GameResult, GameResult]
+  it("keeps a game that couldn't be checked this time", () => {
+    const newer = { ...first, statusText: '7:10 - 3rd' }
+    expect(gamesInPlay([newer], [first, second])).toEqual([newer, second])
+  })
+  it('drops a game that ended', () => {
+    expect(gamesInPlay([game()], [first, second])).toEqual([second])
   })
 })
 

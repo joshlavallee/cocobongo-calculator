@@ -6,6 +6,12 @@ What the group will notice, newest first. Every night at 10 PM Winnipeg time the
 - An entry is posted once. Editing it later doesn't post it again.
 - Keep an entry under 2,000 characters, Discord's limit. A test checks this.
 
+## 2026-12-31: Fresher pages and live touchdown counts
+
+- 📅 A page left open now moves to the new week by itself on Tuesday, within five minutes of the switch. Before, it stayed on the old week until you reloaded
+- 🟠 Picks no longer get stuck on the clock icon once their game has started. If a score check stalls, the page now gives up and tries again
+- 🏈 Touchdown and sack picks now show a live count during games, such as "0 touchdowns so far"
+
 ## 2026-12-27: Price checker
 
 - 💲 Open a game on This Week and scroll to **Price checker** to see the lowest price worth taking on each pick
